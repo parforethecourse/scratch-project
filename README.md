@@ -1,0 +1,59 @@
+# The Scratch Project — V2 continuation
+
+Live setup updated December 6, 2026: database migrations and both backend functions are deployed; live SQL isolation and unauthorized HTTP checks passed. Website publishing and Gemini activation still require repository access and private key setup. See [live verification and remaining steps](docs/LIVE-STATUS.md).
+
+Measure. Practice. Improve. • The Data Caddy
+
+This continues the user-supplied **Scratch-Project-V2-Fresh.zip**, preserving its working forms, charts, colors, local storage and manual cloud backup. It is an enhancement of that supplied archive, not a claim that the earlier sandbox download was recovered byte-for-byte. Start with [the original-code audit](docs/AUDIT.md) and [current verification](docs/TESTING.md).
+
+## Run locally
+
+Use Node.js 24 or newer. From this project folder:
+
+```
+node scripts/serve.cjs
+```
+
+Open http://127.0.0.1:8080. No frontend packages, paid APIs or build steps are required for local features. The site starts empty. The synthetic CSV is for testing only. Use Settings → Export JSON before migrating existing records or moving between domains. A browser preview and GitHub Pages have different local storage; records do not transfer automatically.
+
+## Implemented in this continuation
+
+- Reviewable local voice drafts, contextual rounds/practice, structured target/carry/total shot fields and last-shot corrections.
+- Known FIR/GIR opportunities include holes whose scores are not yet entered.
+- Defensive nested backup validation, preservation of invalid original storage, and explicit account partitions.
+- Existing weighted club averages plus individual measured-shot median, 20th-percentile carry and standard deviation.
+- CSV column mapping, review before import, unit conversion, file/shot-identity duplicate checks and session assignment without adding measured shots to stated range volume.
+- Scorecard photo attachment, optional private original upload and Gemini extraction/reconciliation UI.
+- Course geometry import with provenance; mathematical GPS/green/hazard distances, target selection, carry comparison and distance-only competition mode.
+- Server-side Gemini handler with verified user auth, constrained action plans, response validation, idempotency and a 30-request daily user cap.
+- Retry-safe, revocable, expiring Watch token RPCs and a separate deterministic Watch caddie endpoint.
+- Weekly repetition/round goals and active-session resume.
+
+**Implemented does not mean live-verified.** See the testing report for the distinction. No real SC4 export, real watch, live Gemini request or deployed Supabase project was available during local testing. Watch logs currently enter an inbox for website review; they do not automatically apply structured changes to the cloud snapshot. Browser AI drafts must be reviewed before saving. Cloud synchronization remains explicit push/pull with revision checks.
+
+## Live setup
+
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md). Do not run SQL against an unknown populated project. Inspect the existing schema, export existing data, apply additive migrations in order, and verify the actual API grants/RLS. The foundation migration retains V2 RPC signatures. New devices should use the retry-safe endpoint.
+
+Gemini secrets belong in Supabase function secrets, never web files or Git. The server deliberately refuses AI until `GEMINI_FREE_TIER_CONFIRMED=true` and a currently verified free model is configured. No model is assumed permanently free. The AI opt-in describes free-tier data use. Missing quota or configuration falls back to local drafts, with no paid fallback.
+
+Only `web/` is published by the Pages workflow. The full project includes backend source, migrations and tests. GitHub Pages cannot run the server functions. Keep the repository public only if intended; free Pages availability depends on the account/repository plan. No paid service was activated by preparing these files.
+
+## Course data and devices
+
+Charwood was found in OpenGolfAPI, but its returned record had no hole coordinates, green polygons or hazards and inconsistent tee totals. No such yardages are seeded as verified. [COURSE-DATA.md](docs/COURSE-DATA.md) explains the format, research and limits. No commercial map tiles are used.
+
+Follow [APPLE-WATCH.md](docs/APPLE-WATCH.md) after backend deployment. Actual dictation, location, networking, authentication and speech require testing on the user's hardware. SC4 compatibility remains pending an actual Voice Caddie export. Synthetic test CSVs do not establish device compatibility.
+
+## Verification
+
+```
+node scripts/prepare-functions.cjs
+node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs
+```
+
+Browser tests additionally require Playwright and Chrome (or adapt the launch channel for an installed test browser): `node tests/browser.cjs`. Database tests require `@electric-sql/pglite`: `node tests/database.cjs`. Set `NODE_PATH` / `PGLITE_MODULE` if using externally installed test tools. Production frontend/backend have no npm runtime dependencies. PGlite uses explicit Supabase auth/storage stubs and is not a replacement for live tests.
+
+Local records remain readable to someone with access to this browser profile; owner partitions prevent accidental account mixing, not local encryption. Export and securely retain backups. A signed-out reload is an offline local workspace, not an encrypted vault.
+
+See [ROADMAP.md](docs/ROADMAP.md) for all unimplemented and unverified requirements.
