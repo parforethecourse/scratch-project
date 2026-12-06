@@ -1,5 +1,7 @@
 # Live setup status — December 6, 2026
 
+LATEST FRONTEND RESULT: https://parforethecourse.github.io/scratch-project/ is live. Fresh workflow run https://github.com/parforethecourse/scratch-project/actions/runs/47663029758 succeeded at commit `5864ffec300680074f95b454b8d9a6b60a3016f6`. HTTPS returned 200 for the homepage and all four JavaScript assets. The actual Chrome page rendered the empty performance dashboard and all ten navigation controls; screenshot layout was inspected. This is a deployment/render smoke check, not a new full browser regression run. The earlier transient Pages deployment failure below was resolved by a fresh workflow. Gemini and signed-in end-to-end tests remain pending.
+
 Continued from the restored audited source; no rebuild. Supabase organization `The Scratch Project` is confirmed `free/tier_free`; project `fotkvsygsikspergigix` is the only connected project.
 
 ## Database check
