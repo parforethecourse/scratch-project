@@ -25,6 +25,8 @@ Local deterministic/mocked endpoint suite: 25 passed again. Browser/PGlite depen
 
 ## GitHub and frontend check
 
+Repository created and audited source published: https://github.com/parforethecourse/scratch-project, source commit `4c81d730f2167ba34588d97c8f405a489a6f0391`. Public upload excludes private handoff, continuation notes, original archive, backups and preview images. GitHub Actions also passed all 25 tests. Pages source was enabled as GitHub Actions through the signed-in browser. The initial run preceded Pages enablement; its retry built/uploaded web/ successfully but GitHub's deployment service returned "Deployment failed, try again later." A fresh deployment is being attempted; public URL verification is pending. Earlier empty-repository statements below are historical.
+
 Connected GitHub login: `parforethecourse`. Accessible repository listing returned empty. The current plugin exposes file/Git writes but no repository creation or Pages administration tool. No local gh/Supabase CLI was found. User confirms a repository still needs creating. No public website URL or frontend deployment is claimed.
 
 User action: create a public empty repository `scratch-project` at https://github.com/new and grant the connected GitHub app repository access. Return the repository URL. Publish only web/ through the existing Pages workflow after source upload and Pages Actions configuration. Do not upload the original ZIP, private handoff, backups, real photos/exports or credentials.
@@ -46,3 +48,4 @@ There are no app Auth users. User must securely establish their personal app log
 2. User creates a Gemini free-tier key with billing disabled and enters it only in Supabase secrets; verify model/quota and configure exact origins.
 3. User securely establishes app login; verify signup configuration, authenticate through the website and test cloud sync/photo isolation and real AI.
 4. Test actual Watch/iPhone and SC4 export when available; verified Charwood geometry and advanced roadmap work remain incomplete.
+
