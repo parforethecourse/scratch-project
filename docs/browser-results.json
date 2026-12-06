@@ -1,0 +1,25 @@
+{
+  "checks": [
+    "all ten pages render without browser errors",
+    "voice draft changes nothing until accepted",
+    "target distance stays separate from actual distance",
+    "shot correction updates existing record",
+    "unambiguous narrative produces five strokes and two putts",
+    "hole correction and context are preserved",
+    "range total does not double count club breakdown",
+    "putting chipping and bunker percentages are correct",
+    "import attaches measurements without inflating range count",
+    "CSV mapping previews converted units and preserves distinct identical shots",
+    "known unscored FIR opportunity counted",
+    "records and active context survive reload",
+    "no invented Charwood yardages when geometry absent",
+    "synthetic course map and stale GPS gate",
+    "competition blocks target selection",
+    "photo preview attaches to existing round",
+    "scorecard reconciliation retains confirmed scores unless edited",
+    "account switching never silently imports another owner records",
+    "malformed saved JSON is protected from overwrite",
+    "mobile layout has no page-width overflow"
+  ],
+  "errors": []
+}

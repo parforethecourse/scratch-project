@@ -1,0 +1,25 @@
+{
+  "engine": "PGlite (local PostgreSQL with Supabase auth/storage stubs; not a live Supabase project)",
+  "checks": [
+    "Applied 202612060001_v2_foundation.sql",
+    "Applied 202612060002_caddy_devices_courses.sql",
+    "Applied 202612060003_private_scorecards.sql",
+    "Applied 202612060004_watch_caddie.sql",
+    "Second user cannot read first user snapshot",
+    "Anonymous snapshot read denied",
+    "Direct snapshot mutation denied",
+    "Stale cloud revision rejected",
+    "Device token hashes are not client-readable",
+    "Watch retries return one inbox record",
+    "Same Watch request ID with changed content rejected",
+    "Device cannot directly read full snapshot",
+    "Watch inbox isolated between users",
+    "Private image paths cannot be read or written by another user",
+    "Clients cannot bypass AI quota ledger",
+    "AI request cached without duplicate work",
+    "AI request-ID collision rejected",
+    "Revoked device token rejected",
+    "Expired device token rejected",
+    "31st daily AI request denied"
+  ]
+}

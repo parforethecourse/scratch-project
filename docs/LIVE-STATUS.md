@@ -1,0 +1,48 @@
+# Live setup status — December 6, 2026
+
+Continued from the restored audited source; no rebuild. Supabase organization `The Scratch Project` is confirmed `free/tier_free`; project `fotkvsygsikspergigix` is the only connected project.
+
+## Database check
+
+Preflight found no public tables, app data, auth users, buckets or storage objects. The existing automatic-RLS event-trigger function was inspected and preserved. Preflight evidence is stored in ignored `backups/live-preflight-2026-12-06.json`.
+
+Applied four baseline migrations through the connected Supabase migration tool, plus `live_hardening`: revoke direct API execution of the existing automatic-RLS helper and use scalar auth lookups in owner policies. All five private tables have RLS. The scorecards bucket is private, JPEG/PNG only, maximum 5,000,000 bytes.
+
+`tests/live-database.sql` passed against the actual Supabase database using SQL roles and synthetic users inside a rolled-back transaction. Checks cover snapshot owner isolation, anonymous denial, direct-write denial, stale revisions, token-hash secrecy, service-only grants, private storage paths, Watch retry deduplication/content collision and revoked tokens. Final counts confirmed zero users, snapshots, inbox entries, device tokens and storage objects. This is live SQL verification, not authenticated browser/PostgREST or Storage HTTP end-to-end testing.
+
+Advisors completed security/performance/health checks. The automatic-RLS helper and policy performance warnings were fixed. Remaining security-definer warnings concern deliberately constrained client RPCs: user-scoped snapshot save/token rotation/revocation and token-authenticated Watch submission. Deny-all RLS on token hashes/AI ledger is intentional; no client policies should be added merely to clear the informational warning. The remaining unused AI ledger index should stay for quota queries. See https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable and https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable.
+
+## Backend deployment check
+
+Deployed `data-caddy` and `watch-caddy`, version 1, status ACTIVE. Gateway JWT verification is false because the source handlers enforce Auth-user validation and scoped device-token validation themselves. Do not remove those handler checks.
+
+Live HTTP POST checks:
+- data-caddy without credentials: 401, Sign in required.
+- data-caddy with an untrusted Origin: 403, Origin not allowed.
+- watch-caddy without a device token: 401, Device token required.
+
+Local deterministic/mocked endpoint suite: 25 passed again. Browser/PGlite dependencies are absent in this restored workspace; prior browser/PGlite results remain historical evidence and were not rerun. No real Gemini invocation was made.
+
+## GitHub and frontend check
+
+Connected GitHub login: `parforethecourse`. Accessible repository listing returned empty. The current plugin exposes file/Git writes but no repository creation or Pages administration tool. No local gh/Supabase CLI was found. User confirms a repository still needs creating. No public website URL or frontend deployment is claimed.
+
+User action: create a public empty repository `scratch-project` at https://github.com/new and grant the connected GitHub app repository access. Return the repository URL. Publish only web/ through the existing Pages workflow after source upload and Pages Actions configuration. Do not upload the original ZIP, private handoff, backups, real photos/exports or credentials.
+
+## Gemini and authentication check
+
+User confirms no Gemini key/project is configured. No secrets were entered, no billing was enabled, and no paid service was selected. AI remains disabled until secure configuration is complete.
+
+Official pricing checked December 6: `gemini-3.1-flash-lite` lists free input/output and supports image input and structured outputs. This is a candidate, not proof of eligibility or available quota for the user's future project. Sources: https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite and https://aistudio.google.com/docs/models/gemini-3.1-flash-lite. Free-tier content may be used to improve Google's products. Check actual project tier, regional eligibility, terms and limits, with billing disabled, before setting the operator confirmation flag.
+
+Secure entry destination: https://supabase.com/dashboard/project/fotkvsygsikspergigix/functions/secrets
+Required values: GEMINI_API_KEY (private), GEMINI_MODEL (verified free model), GEMINI_FREE_TIER_CONFIRMED=true only after verification, ALLOWED_ORIGINS=https://parforethecourse.github.io once this is the actual hosting origin. No secret-management or Auth-configuration action is exposed by the current Supabase plugin.
+
+There are no app Auth users. User must securely establish their personal app login in Supabase Auth. Public signup, redirect URLs, Data API HTTP grants, signed-in browser sync, real private image upload, Gemini voice/image behavior and two-device revision conflict remain unverified.
+
+## Next steps
+
+1. User creates repository and grants connector access; upload reviewed source, enable Pages Actions, verify HTTPS and subpath assets.
+2. User creates a Gemini free-tier key with billing disabled and enters it only in Supabase secrets; verify model/quota and configure exact origins.
+3. User securely establishes app login; verify signup configuration, authenticate through the website and test cloud sync/photo isolation and real AI.
+4. Test actual Watch/iPhone and SC4 export when available; verified Charwood geometry and advanced roadmap work remain incomplete.

@@ -1,0 +1,10 @@
+project_id = "scratch-project"
+
+[functions.data-caddy]
+# The handler validates the bearer token with Supabase Auth for every request.
+# This supports modern publishable keys without relying on legacy gateway JWT behavior.
+verify_jwt = false
+
+[functions.watch-caddy]
+# Write-only/scoped device token validated by the handler and database on every request.
+verify_jwt = false

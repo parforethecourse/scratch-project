@@ -1,0 +1,129 @@
+[
+  {
+    "name": "Start round / context",
+    "result": {
+      "course": "Charwood Golf Course",
+      "tees": "green",
+      "hole": 1
+    }
+  },
+  {
+    "name": "Target distance vs actual shot",
+    "result": [
+      {
+        "hole": "1",
+        "notes": "I'm 145 yards out and hitting my eight iron.\nFirst hole, sliced my driver into the trees, punched out with a five iron, hit a wedge onto the green and two-putted for bogey.",
+        "putts": 2
+      }
+    ]
+  },
+  {
+    "name": "Complete narrative hole",
+    "result": [
+      {
+        "hole": "1",
+        "notes": "I'm 145 yards out and hitting my eight iron.\nFirst hole, sliced my driver into the trees, punched out with a five iron, hit a wedge onto the green and two-putted for bogey.",
+        "putts": 2
+      }
+    ]
+  },
+  {
+    "name": "Range volume",
+    "result": {
+      "range": 90,
+      "putt": 0,
+      "chip": 0,
+      "bunker": 0,
+      "imported": 0,
+      "breakdown": 45
+    }
+  },
+  {
+    "name": "Putting 68 percent",
+    "result": {
+      "id": "d2d31bae-8fe4-44f0-9511-983d1fc1c786",
+      "kind": "Putting",
+      "attempts": 25,
+      "success": 17,
+      "distance": 6,
+      "unit": "ft",
+      "radius": null
+    }
+  },
+  {
+    "name": "Chipping 60 percent",
+    "result": {
+      "id": "29788043-e553-416a-b6cb-cb7bde7a5cfa",
+      "kind": "Chipping",
+      "attempts": 30,
+      "success": 18,
+      "distance": 15,
+      "unit": "yd",
+      "radius": 6
+    }
+  },
+  {
+    "name": "Bunker 80 percent",
+    "result": {
+      "id": "a4219bdb-bacc-4655-8ff3-7e87412b418a",
+      "kind": "Bunker",
+      "attempts": 10,
+      "success": 8,
+      "distance": null,
+      "unit": "ft",
+      "radius": null
+    }
+  },
+  {
+    "name": "Scored holes omit other known FIR",
+    "result": {
+      "holes": 9,
+      "holeData": [
+        {
+          "hole": 1,
+          "score": 4,
+          "fir": "yes"
+        },
+        {
+          "hole": 2,
+          "fir": "no"
+        }
+      ],
+      "score": 4,
+      "par": null,
+      "putts": null,
+      "chips": null,
+      "penalties": null,
+      "fir": 1,
+      "fairways": 1,
+      "gir": null,
+      "girOpp": 0,
+      "played": 1
+    }
+  },
+  {
+    "name": "Weighted mean",
+    "result": 190
+  },
+  {
+    "name": "Quoted CSV",
+    "result": [
+      [
+        "Club",
+        "Carry"
+      ],
+      [
+        "7 Iron",
+        "155"
+      ]
+    ]
+  },
+  {
+    "name": "Unsafe nested drill accepted",
+    "result": {
+      "distance": "<img src=x onerror=alert(1)>",
+      "attempts": 1,
+      "success": 1
+    }
+  }
+]

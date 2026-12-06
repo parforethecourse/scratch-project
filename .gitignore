@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+test-results/
+*.log
+backups/
+.supabase/
+docs/master-development-handoff.txt

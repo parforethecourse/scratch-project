@@ -1,0 +1,34 @@
+CURRENT LIVE STATUS (December 6, 2026): See docs/LIVE-STATUS.md. Five migrations applied; both backend functions deployed and unauthorized HTTP rejection verified; live rollback SQL isolation tests passed. Frontend publication, Auth configuration and Gemini secret/inference are still pending. Prior no-deployment statements below are historical.
+
+# Development roadmap and feature status
+
+The master brief is the product specification. This continuation does not mark all 21 sections complete. Audit, local behavior and mocked services are distinct from live verification.
+
+| Area | Implemented / locally verified | Remaining or blocked |
+|---|---|---|
+| Foundation | Supplied V2 preserved; audit before edits; modular additions; regression tests | Live schema inspection and migration history, actual deployment |
+| Branding/navigation | Original palette/theme; all 10 page generators render on mobile | User feedback outdoors and real phone usability |
+| Dashboard | Existing stats, trends, recent activity; active-session resume; repetition/round goals | Personal record overview, AI insight feed, duration goals, exact session-open navigation |
+| Voice | Contextual local parser, draft review, structured target/actual distances, prior-shot and hole corrections, sample narrative, transcripts | Broad phrasing requires real Gemini; mixed/multiple drills and full narratives remain limited locally; ambiguity UI refinement |
+| Rounds | Existing summaries/holes/FIR/GIR/putts/chips/penalties; structured shots/source notes; zero display fixed | Comprehensive recovery/bunker/lie/miss direction editing, validated scrambling/up-and-down opportunity models |
+| Scorecards | Local compressed photo; optional private original upload; server extraction and review/reconciliation UI; existing values protected | Actual Gemini image test, live Storage isolation, access/download/retention cleanup for originals |
+| Practice | Correct stated-vs-measured volume; putting/chipping/bunker weighted rates; goals | Full drill-edit UI, durations/objectives, dates/filter improvements, practice-to-round comparisons |
+| SC4 | Generic mapped CSV, unit normalization, preview, exact-file and reliable identity dedupe | Actual SC4 export schema/device test; no direct sync/API; ambiguous overlapping files cannot be reliably deduplicated |
+| My Bag | Existing weighted averages; individual-shot median/reliable carry/SD | Full source/swing filters, wedge matrix, dispersion when supported, reliable group-vs-row source classification |
+| Caddie Mode | Reviewed geometry import, deterministic GPS/green/hazard distances, target map, approach estimate, evidence-limited carry comparisons, competition restrictions | Verified Charwood geometry, safe dogleg/landing-zone strategy, hole history, auto course/hole selection, field GPS validation |
+| Course Library | Provenance/review metadata and safe missing-data state; import corrections | Automatic licensed provider adapters, visual editing/version history, broader course coverage |
+| Watch | Expiring/revocable scoped tokens, idempotent inbox, deterministic spoken-response endpoint | Shortcut creation/device tests, automatic structured cloud scoring, context reconciliation, offline queue |
+| Path to Par | Existing separated 9/18 trends and short-game rates | Comprehensive date/course/tee/club filters, penalties/scrambling charts, practice outcome comparisons |
+| AI analyst | Secure replaceable HTTP endpoint, no direct model SQL, server validators, quota/idempotency guards | Real free-tier configuration and model/output checks; coaching quality evaluation |
+| Database/privacy | Four migrations execute locally; cross-user/RPC/storage tests pass; owner partitions | Actual project advisors and grants, live two-device sync, refresh/session lifecycle, more robust merge synchronization |
+| Publishing | Pages workflow prepared and local source ready | GitHub/Supabase action tools not exposed in active chat despite confirmed connections; repository/Pages/function deployment pending |
+
+## Next order of work
+
+1. Restore live connector actions and inspect the intended existing project/repository.
+2. Back up existing data, adapt/apply migrations, run live isolation and revision-conflict tests.
+3. Configure Gemini privately with billing disabled and a verified free model; deploy functions and test real voice/image requests.
+4. Publish the frontend and verify HTTPS/subpath/auth/CORS across two devices.
+5. Obtain and review licensed Charwood geometry; no invented substitute yardages.
+6. Test the Watch shortcut on the actual watch. Finalize SC4 mapping when a real export is available.
+7. Complete the remaining advanced analytics and practice interfaces listed above, preserving all master requirements.
