@@ -9,7 +9,8 @@ const TYPES: Record<string, string[]> = {
  start_practice:['title'],range:['total','club','count','additional'],drill:['kind','attempts','success','distance','unit','radius'],correct_drill:['drillId','kind','attempts','success','distance','unit','radius'],note:['text'],end:[]
 };
 const numeric=new Set(['holes','hole','par','score','putts','chips','penalties','carry','total','target','proximity','count','attempts','success','distance','radius']);
-const planSchema={type:'object',properties:{message:{type:'string'},needsReview:{type:'boolean'},operations:{type:'array',maxItems:30,items:{anyOf:Object.entries(TYPES).map(([type,fields])=>({type:'object',properties:{type:{type:'string',enum:[type]},...Object.fromEntries(fields.map(f=>[f,{type:numeric.has(f)?'number':f==='additional'?'boolean':'string'}]))},required:['type'],additionalProperties:false}))}}},required:['message','needsReview','operations'],additionalProperties:false};
+// Keep the provider grammar unbounded; Core.validatePlan enforces the 30-operation limit.
+const planSchema={type:'object',properties:{message:{type:'string'},needsReview:{type:'boolean'},operations:{type:'array',items:{anyOf:Object.entries(TYPES).map(([type,fields])=>({type:'object',properties:{type:{type:'string',enum:[type]},...Object.fromEntries(fields.map(f=>[f,{type:numeric.has(f)?'number':f==='additional'?'boolean':'string'}]))},required:['type'],additionalProperties:false}))}}},required:['message','needsReview','operations'],additionalProperties:false};
 const scorecardSchema={type:'object',properties:{course:{type:['string','null']},tees:{type:['string','null']},holes:{type:'array',maxItems:18,items:{type:'object',properties:{hole:{type:'integer',minimum:1,maximum:18},par:{type:['integer','null']},score:{type:['integer','null']},yardage:{type:['integer','null']}},required:['hole','par','score','yardage'],additionalProperties:false}}},required:['course','tees','holes'],additionalProperties:false};
 function sanitize(value:unknown):unknown {
  if(Array.isArray(value))return value.slice(0,1000).map(sanitize);
@@ -53,7 +54,14 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
   parts.unshift({text:prompt});
   try{
    const r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:4000}}),signal:AbortSignal.timeout(20000)});
-   if(!r.ok)return finish({error:r.status===429?'Gemini quota reached. Use local logging.':'Gemini unavailable. Use local logging.'},r.status===429?429:502);
+   if(!r.ok){
+    // Classify errors without returning Google's raw message, which can contain request data.
+    let provider:any;try{provider=await r.json();}catch{}
+    const schemaRejected=r.status===400&&/schema|generation_config|generationConfig/i.test(provider?.error?.message||'');
+    const message=r.status===429?'Gemini quota reached. Use local logging.':schemaRejected?'Gemini rejected the response format. Use local logging.':r.status===400?'Gemini rejected the request or API key. Use local logging.':[401,403].includes(r.status)?'Gemini API key or project access was rejected. Use local logging.':r.status===404?'Configured Gemini model is unavailable. Use local logging.':'Gemini unavailable. Use local logging.';
+    console.warn('Gemini request rejected',JSON.stringify({status:r.status,mode:body.mode,schemaRejected}));
+    return finish({error:message,providerStatus:r.status},r.status===429?429:502);
+   }
    const result=await r.json(),raw=(result.candidates?.[0]?.content?.parts||[]).map((p:any)=>p.text||'').join('');if(raw.length>50000)throw Error('Oversized response.');const parsed=JSON.parse(raw);
    if(body.mode==='voice'){Core.validatePlan(parsed);return finish({plan:parsed});}
    if(body.mode==='analysis'){if(typeof parsed.answer!=='string'||parsed.answer.length>20000)throw Error('Invalid answer.');return finish({answer:parsed.answer});}

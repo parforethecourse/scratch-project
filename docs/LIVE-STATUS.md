@@ -1,5 +1,7 @@
 # Live setup status — December 6, 2026
 
+LATEST GEMINI RESULT: User saved all four function secrets privately and confirmed Google billing is disabled/free tier. Signed-in website authentication was observed working. Gemini voice interpretation passed a real authenticated website-to-function-to-Google request: the synthetic Charwood/green tees/hole one transcript returned a validated start-round draft. The draft was cancelled; no round, practice record or voice-history entry was saved. Competition mode blocked the analyst test as designed, so analyst generation and image extraction are still unverified. The first voice request exposed provider schema complexity (HTTP 400); removing provider-side maxItems from the action array fixed it, while Core.validatePlan retains the 30-operation limit. Backend version 7 includes this fix and safe provider error classification. Prior no-Gemini/no-user statements below are historical. Secrets and passwords were never copied into source or chat.
+
 LATEST FRONTEND RESULT: https://parforethecourse.github.io/scratch-project/ is live. Fresh workflow run https://github.com/parforethecourse/scratch-project/actions/runs/47663029758 succeeded at commit `5864ffec300680074f95b454b8d9a6b60a3016f6`. HTTPS returned 200 for the homepage and all four JavaScript assets. The actual Chrome page rendered the empty performance dashboard and all ten navigation controls; screenshot layout was inspected. This is a deployment/render smoke check, not a new full browser regression run. The earlier transient Pages deployment failure below was resolved by a fresh workflow. Gemini and signed-in end-to-end tests remain pending.
 
 Continued from the restored audited source; no rebuild. Supabase organization `The Scratch Project` is confirmed `free/tier_free`; project `fotkvsygsikspergigix` is the only connected project.
@@ -50,4 +52,3 @@ There are no app Auth users. User must securely establish their personal app log
 2. User creates a Gemini free-tier key with billing disabled and enters it only in Supabase secrets; verify model/quota and configure exact origins.
 3. User securely establishes app login; verify signup configuration, authenticate through the website and test cloud sync/photo isolation and real AI.
 4. Test actual Watch/iPhone and SC4 export when available; verified Charwood geometry and advanced roadmap work remain incomplete.
-
