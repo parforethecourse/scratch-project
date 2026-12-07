@@ -13,6 +13,7 @@
     "practice uses the same journal without double-counting volume",
     "interrupted AI entries keep their words and retry with one saved record",
     "journal and Undo survive verified reload",
+    "storage failure preserves memory records and avoids a false saved confirmation",
     "mobile and desktop conversation layouts have no page overflow"
   ],
   "errors": []
