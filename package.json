@@ -8,7 +8,8 @@
     "prepare:functions": "node scripts/prepare-functions.cjs",
     "start": "node scripts/serve.cjs",
     "test:round-caddie": "node tests/round-caddie-browser.cjs",
-    "test:member": "node tests/member-browser.cjs"
+    "test:member": "node tests/member-browser.cjs",
+    "test:course": "node tests/course-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

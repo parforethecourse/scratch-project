@@ -1,0 +1,14 @@
+{
+  "scope": "isolated Chrome; synthetic course responses, GPS and speech callbacks; no real location or microphone",
+  "checks": [
+    "location and provider reads only start from explicit actions",
+    "GPS updates preserve typed and dictated text",
+    "ready for shot two returns center yardage without recording a shot",
+    "stale and denied location never produce a GPS yardage",
+    "microphone errors remain visible and preserve text for fallback",
+    "free course lookup preserves existing mapping and never substitutes clubhouse coordinates",
+    "marking a green requires physical-position confirmation and strong GPS accuracy",
+    "late GPS callbacks after sign-out cannot restore location"
+  ],
+  "errors": []
+}

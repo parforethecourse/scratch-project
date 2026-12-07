@@ -45,6 +45,8 @@ Only `web/` is published by the Pages workflow. The full project includes backen
 
 ## Course data and devices
 
+Course Library supports free OpenGolfAPI name lookup. Location permission is requested only when Use GPS is tapped. Ready-to-hit questions use a recent fix plus a reviewed green center; manual target distances also work. GPS status updates preserve unsent dictation. Charwood still lacks provider green coordinates; optional user-marked centers require an on-course check. Microphone permission errors are shown with keyboard-dictation fallback.
+
 Charwood was found in OpenGolfAPI, but its returned record had no hole coordinates, green polygons or hazards and inconsistent tee totals. No such yardages are seeded as verified. [COURSE-DATA.md](docs/COURSE-DATA.md) explains the format, research and limits. No commercial map tiles are used.
 
 Follow [APPLE-WATCH.md](docs/APPLE-WATCH.md) after backend deployment. Actual dictation, location, networking, authentication and speech require testing on the user's hardware. SC4 compatibility remains pending an actual Voice Caddie export. Synthetic test CSVs do not establish device compatibility.
@@ -58,6 +60,6 @@ node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs
 
 Browser tests additionally require Playwright and Chrome (or adapt the launch channel for an installed test browser): `node tests/browser.cjs`. Database tests require `@electric-sql/pglite`: `node tests/database.cjs`. Set `NODE_PATH` / `PGLITE_MODULE` if using externally installed test tools. Production frontend/backend have no npm runtime dependencies. PGlite uses explicit Supabase auth/storage stubs and is not a replacement for live tests.
 
-Local records remain readable to someone with access to this browser profile; owner partitions prevent accidental account mixing, not local encryption. Export and securely retain backups. A signed-out reload is an offline local workspace, not an encrypted vault.
+Local records remain readable to someone with access to this browser profile; owner partitions prevent accidental account mixing, not local encryption. Export and securely retain backups. A signed-out reload opens the member landing page; saved browser caches are not an encrypted vault.
 
 See [ROADMAP.md](docs/ROADMAP.md) for all unimplemented and unverified requirements.
