@@ -1,0 +1,19 @@
+{
+  "scope": "isolated Chrome with synthetic Auth, speech, GPS and AI; physical devices not verified",
+  "checks": [
+    "five main tabs and account button replace the old navigation",
+    "default round screen has one microphone and no message form or review panel",
+    "one microphone tap starts a round and speaks a confirmation automatically",
+    "clear logging saves once, corrections update the same hole and Undo restores it",
+    "uncertain entries stay memos without inventing scores or shots",
+    "questions use measured yardage without saving a shot or a score",
+    "GPS updates preserve keyboard drafts without submitting them",
+    "resume round and secondary history remain accessible from Dashboard",
+    "ending a partial round gives an honest recap without inventing a total",
+    "practice uses the same journal without double-counting volume",
+    "interrupted AI entries keep their words and retry with one saved record",
+    "journal and Undo survive verified reload",
+    "mobile and desktop conversation layouts have no page overflow"
+  ],
+  "errors": []
+}

@@ -1,9 +1,9 @@
 {
   "checks": [
     "club metadata can be added, edited and restored without losing measurements",
-    "one tap captures and submits speech into a draft without saving",
+    "one tap saves a clear spoken entry automatically",
     "next tap answers a club question in the same screen without changing score",
-    "mixed context and question only changes the hole after review",
+    "spoken corrections update the current hole without a review step",
     "unsupported microphone keeps keyboard entry usable"
   ],
   "errors": [],

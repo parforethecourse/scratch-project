@@ -3,13 +3,14 @@
   "version": "2.2.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs",
+    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "prepare:functions": "node scripts/prepare-functions.cjs",
     "start": "node scripts/serve.cjs",
     "test:round-caddie": "node tests/round-caddie-browser.cjs",
     "test:member": "node tests/member-browser.cjs",
-    "test:course": "node tests/course-browser.cjs"
+    "test:course": "node tests/course-browser.cjs",
+    "test:conversation": "node tests/conversation-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

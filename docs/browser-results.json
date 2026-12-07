@@ -1,10 +1,10 @@
 {
   "checks": [
     "all ten pages render without browser errors",
-    "voice draft changes nothing until accepted",
+    "clear voice entry is saved automatically",
     "target distance stays separate from actual distance",
     "shot correction updates existing record",
-    "unambiguous narrative produces five strokes and two putts",
+    "uncertain narrative remains a memo and explicit scores save",
     "hole correction and context are preserved",
     "range total does not double count club breakdown",
     "putting chipping and bunker percentages are correct",
@@ -18,7 +18,7 @@
     "photo preview attaches to existing round",
     "scorecard reconciliation retains confirmed scores unless edited",
     "account switching never silently imports another owner records",
-    "malformed saved JSON is protected from overwrite",
+    "malformed original storage is retained as recovery data",
     "mobile layout has no page-width overflow"
   ],
   "errors": []

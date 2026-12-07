@@ -16,6 +16,10 @@ node scripts/serve.cjs
 
 Open http://127.0.0.1:8080. No frontend packages, paid APIs or build steps are required for local features. The site starts empty. The synthetic CSV is for testing only. Use Settings → Export JSON before migrating existing records or moving between domains. A browser preview and GitHub Pages have different local storage; records do not transfer automatically.
 
+## Conversational update — December 7, 2026
+
+Round Caddie now combines tap-to-talk, automatic saving of clear commands, concise spoken replies and a journal with conditional Undo. Keyboard entry is optional. Dashboard contains history/progress, and Account holds competition mode (off unless explicitly saved on). Clear local commands work without Gemini; broader interpretation requires the existing private opt-in. Uncertain speech remains a memo. Device saves and manual cloud backups are distinct; Watch notes still require website application. Physical voice/GPS behavior requires device acceptance.
+
 ## Implemented in this continuation
 
 - My Bag equipment setup: club/slot, brand, loft, optional model, shaft, grip and modifications, with edit/remove and retained historical shots.

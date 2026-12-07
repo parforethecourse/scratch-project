@@ -24,7 +24,7 @@ jobs:
       - name: Prepare shared backend validator
         run: node scripts/prepare-functions.cjs
       - name: Run deterministic and mocked endpoint tests
-        run: node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs
+        run: node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
