@@ -1,0 +1,17 @@
+{
+  "scope": "isolated Chrome with synthetic accounts and mocked Auth/API responses; no real passwords or emails",
+  "checks": [
+    "signed-out landing hides previous local records and navigation",
+    "failed sign-in stays private and gives a normal error",
+    "a new member never imports the previous member history or AI preference",
+    "sign-out clears data, drafts, answers and private navigation",
+    "original member recovers only their own records and verified reload preserves them",
+    "all member pages omit database and deployment setup instructions",
+    "expired session refresh stays bound to the current user",
+    "late AI responses cannot stage the old member transcript in another account",
+    "account changes in another tab lock the old account view",
+    "unverified stored sessions never expose local records",
+    "password reset uses a generic confirmation"
+  ],
+  "errors": []
+}

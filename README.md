@@ -1,6 +1,6 @@
 # The Scratch Project — V2 continuation
 
-Live setup updated December 6, 2026: database migrations and both backend functions are deployed; live SQL isolation and unauthorized HTTP checks passed. Website publishing and Gemini activation still require repository access and private key setup. See [live verification and remaining steps](docs/LIVE-STATUS.md).
+Live website: https://parforethecourse.github.io/scratch-project/. Database, authenticated Gemini voice interpretation and deployment have been verified. The member landing page adds private account access; see [current verification and remaining steps](docs/LIVE-STATUS.md).
 
 Measure. Practice. Improve. • The Data Caddy
 

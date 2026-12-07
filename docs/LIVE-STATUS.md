@@ -1,3 +1,5 @@
+MEMBER EXPERIENCE UPDATE — December 6, 2026: Added a professional sign-in landing page and private account screens; removed database/deployment setup copy from member pages. Session verification, account-specific caches, sign-out cleanup and async ownership guards preserve account separation. 33 unit/backend tests, 20 existing browser checks, 5 Round Caddie checks and 11 new mocked-Auth member checks pass. Live rollback SQL owner-isolation checks passed again. Browser caches are not encrypted storage. Password recovery is locally tested, but the live redirect configuration and delivery remain unverified. Public signup is still enabled at the Auth service; changing that policy was blocked by automatic approval review and requires explicit user approval. No schema/data or billing changes were made.
+
 # Live setup status — December 6, 2026
 
 ROUND CADDIE DEPLOYED: Commit `52bdb1de45ad1537303c96967a344d8869293fc1`, workflow https://github.com/parforethecourse/scratch-project/actions/runs/47733359165 succeeded. The live homepage and core.js/round-caddie.js/imports.js/upgrades.js returned HTTPS 200 and matched workspace SHA-256 content. Public My Bag form and unified Round Caddie screen were inspected live. data-caddy version 8 and watch-caddy version 6 are ACTIVE. User explicitly accepted the 20-shot/3-date starting rule. No schema/data migration, private data export, billing change or credential disclosure occurred. Physical device acceptance and automatic Watch score application remain pending.
@@ -56,4 +58,3 @@ There are no app Auth users. User must securely establish their personal app log
 2. User creates a Gemini free-tier key with billing disabled and enters it only in Supabase secrets; verify model/quota and configure exact origins.
 3. User securely establishes app login; verify signup configuration, authenticate through the website and test cloud sync/photo isolation and real AI.
 4. Test actual Watch/iPhone and SC4 export when available; verified Charwood geometry and advanced roadmap work remain incomplete.
-

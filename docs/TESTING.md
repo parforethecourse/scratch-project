@@ -1,3 +1,5 @@
+MEMBER EXPERIENCE UPDATE — December 6, 2026: Added a professional sign-in landing page and private account screens; removed database/deployment setup copy from member pages. Session verification, account-specific caches, sign-out cleanup and async ownership guards preserve account separation. 33 unit/backend tests, 20 existing browser checks, 5 Round Caddie checks and 11 new mocked-Auth member checks pass. Live rollback SQL owner-isolation checks passed again. Browser caches are not encrypted storage. Password recovery is locally tested, but the live redirect configuration and delivery remain unverified. Public signup is still enabled at the Auth service; changing that policy was blocked by automatic approval review and requires explicit user approval. No schema/data or billing changes were made.
+
 CURRENT LIVE STATUS (December 6, 2026): See docs/LIVE-STATUS.md. Five migrations applied; both backend functions deployed and unauthorized HTTP rejection verified; live rollback SQL isolation tests passed. Frontend publication, Auth configuration and Gemini secret/inference are still pending. Prior no-deployment statements below are historical.
 
 # Verification report
