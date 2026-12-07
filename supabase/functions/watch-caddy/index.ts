@@ -5,7 +5,7 @@ function watchMessage(transcript:string,state:any,context:any,now:number):string
  if(!question)return 'Saved to your inbox. Review on the website.';
  if(!state)return 'Push your website backup first. Your question is saved for review.';
  if(!/how far|distance to|yardage/i.test(transcript))return Core.golfReply(transcript,state,context,now);
- const active=state.rounds?.find((r:any)=>r.id===state.active?.roundId),course=state.courses?.find((c:any)=>c.id===context.courseId)||state.courses?.find((c:any)=>c.name.toLowerCase()===active?.course?.toLowerCase()),hole=Number(context.hole||state.active?.hole);
+ const active=state.rounds?.find((r:any)=>r.id===state.active?.roundId),course=state.courses?.find((c:any)=>c.id===(context.courseId||active?.courseMapId))||state.courses?.find((c:any)=>c.name.toLowerCase()===active?.course?.toLowerCase()),hole=Number(context.hole||state.active?.hole);
  if(!course)return 'No reviewed course mapping is available. Your question is saved.';
  try{Core.validateCourse(course)}catch{return 'Course mapping needs review. No yardage available.';}
  const h=course.holes.find((h:any)=>h.number===hole),location=context.location;

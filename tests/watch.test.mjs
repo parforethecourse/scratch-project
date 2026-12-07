@@ -13,3 +13,5 @@ test('watch logging confirms inbox receipt, not automatic scoring',async()=>{con
 test('missing device token denied without reading private state',async()=>{const {handler,calls}=setup();const r=await handler(new Request('https://test.supabase.co',{method:'POST',body:'{}'}));assert.equal(r.status,401);assert.equal(calls.length,0);});
 
 test('one watch endpoint answers club questions with the shared evidence gate',async()=>{const {handler}=setup({...state,clubs:[{id:'seven',name:'7 Iron',brand:'Test',loft:32}]});const body=await (await handler(req('What should I hit for 140 yards?',{competition:false}))).json();assert.match(body.message,/Not enough measured club data/);assert.ok(!body.message.includes('compare 7 Iron'));});
+
+test('watch uses the saved round map when spoken course names differ',async()=>{const linked={...state,rounds:[{id:'round',course:'Spoken name',courseMapId:'test'}]};const {handler}=setup(linked);const body=await(await handler(req('How far to the green?',{courseId:undefined}))).json();assert.match(body.message,/front.*center.*back/);});
