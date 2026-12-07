@@ -2,6 +2,10 @@ CURRENT LIVE STATUS (December 6, 2026): See docs/LIVE-STATUS.md. Five migrations
 
 # Verification report
 
+## Round Caddie and equipment update — December 6
+
+33 deterministic/mocked endpoint tests pass, including bag backup validation, 20-shot/3-date/180-day readiness boundaries, source/carry/swing exclusion, equipment baseline separation, nonmutating questions and the shared Watch gate. The existing 20 isolated Chrome browser checks pass again. Five additional mobile checks in tests/round-caddie-browser.cjs pass: equipment add/edit/reload and HTML escaping; single-tap mocked speech submission; a second tap answering in place without mutation; mixed hole context awaiting review; unsupported-speech keyboard fallback. Screenshots were inspected at 390px width. Browser speech was mocked; no actual microphone, iOS Safari or Watch test is claimed. No real account records were used. No database migration or data deletion is required by this update.
+
 December 6, 2026. Tests use disposable synthetic data; no personal history is seeded into the website.
 
 ## Original source audit

@@ -2,6 +2,8 @@ CURRENT LIVE STATUS (December 6, 2026): See docs/LIVE-STATUS.md. Five migrations
 
 # Development roadmap and feature status
 
+December 6 update: My Bag equipment CRUD and a unified Round Caddie screen are implemented and tested locally. Phone tap-to-talk routes questions to deterministic evidence-based answers and logging to the existing review-before-save flow. Shared readiness: 20 measured full shots / 3 practice dates / 180 days, known bag equipment, carry SD at most 25% of mean. This is a product guardrail, not a calibrated confidence interval. Equipment edits preserve history and require a new measurement baseline. Watch uses one endpoint for both intents; raw logging remains inbox-for-review, not automatic structured scoring. Real phone/Watch microphone/GPS tests and verified Charwood geometry remain pending. Historical status rows below predate this update.
+
 The master brief is the product specification. This continuation does not mark all 21 sections complete. Audit, local behavior and mocked services are distinct from live verification.
 
 | Area | Implemented / locally verified | Remaining or blocked |

@@ -1,9 +1,10 @@
 import './core.js';
 const Core=(globalThis as any).ScratchCore;
 function watchMessage(transcript:string,state:any,context:any,now:number):string {
- const question=/\?|\b(?:how far|what club|carry the|carry water|best way|cut the corner|where should|lay up)\b/i.test(transcript);
+ const question=Core.isGolfQuestion(transcript);
  if(!question)return 'Saved to your inbox. Review on the website.';
  if(!state)return 'Push your website backup first. Your question is saved for review.';
+ if(!/how far|distance to|yardage/i.test(transcript))return Core.golfReply(transcript,state,context,now);
  const active=state.rounds?.find((r:any)=>r.id===state.active?.roundId),course=state.courses?.find((c:any)=>c.id===context.courseId)||state.courses?.find((c:any)=>c.name.toLowerCase()===active?.course?.toLowerCase()),hole=Number(context.hole||state.active?.hole);
  if(!course)return 'No reviewed course mapping is available. Your question is saved.';
  try{Core.validateCourse(course)}catch{return 'Course mapping needs review. No yardage available.';}
@@ -14,7 +15,7 @@ function watchMessage(transcript:string,state:any,context:any,now:number):string
  if(/best way|cut the corner|lay up|where should/i.test(transcript))return context.competition!==false?'Strategic advice is disabled in competition mode.':'This map cannot verify a safe line or tree clearance. Review the course map on your phone.';
  if(/what club/i.test(transcript)){
   if(context.competition!==false)return 'Club recommendations are disabled in competition mode.';
-  const target=Core.distance(position,h.center),profiles=[...new Set(state.practice.map((p:any)=>p.club))].filter(Boolean).map(club=>({club,...Core.clubProfile(state.practice,club)})).filter(p=>p.n>=10&&p.reliable>=target).sort((a,b)=>a.reliable-b.reliable),p=profiles[0];
+  const target=Core.distance(position,h.center),profiles=[...new Set(state.practice.map((p:any)=>p.club))].filter(Boolean).map(club=>({club,...Core.adviceProfile(state,club,now)})).filter(p=>p.ready&&p.reliable>=target).sort((a,b)=>a.reliable-b.reliable),p=profiles[0];
   return p?`${p.club} has a reliable carry of ${Math.round(p.reliable)} yards across ${p.n} measured full shots. The mapped green center is ${Math.round(target)} yards. This does not establish a clear line.`:'Not enough measured club data for a reliable carry comparison.';
  }
  if(/bunker|water|hazard/i.test(transcript)){

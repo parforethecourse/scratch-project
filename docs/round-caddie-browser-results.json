@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "club metadata can be added, edited and restored without losing measurements",
+    "one tap captures and submits speech into a draft without saving",
+    "next tap answers a club question in the same screen without changing score",
+    "mixed context and question only changes the hole after review",
+    "unsupported microphone keeps keyboard entry usable"
+  ],
+  "errors": [],
+  "scope": "isolated synthetic headless Chrome; speech is mocked, not iOS or hardware"
+}

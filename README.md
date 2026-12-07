@@ -18,6 +18,10 @@ Open http://127.0.0.1:8080. No frontend packages, paid APIs or build steps are r
 
 ## Implemented in this continuation
 
+- My Bag equipment setup: club/slot, brand, loft, optional model, shaft, grip and modifications, with edit/remove and retained historical shots.
+- Round Caddie under Voice Log: one tap-to-talk entry point for on-course questions and reviewed logging. Automatic speech submission uses supported browser speech recognition; keyboard dictation remains available. Advice uses shared deterministic evidence checks on phone/map/Watch. Watch logs still need website inbox review and physical-device tests.
+- Personalized carry comparisons require 20 measured full shots per club across 3 practice dates within 180 days, known equipment and acceptable carry variation. This starting rule does not guarantee prediction accuracy. Equipment edits reset advice eligibility while preserving history.
+
 - Reviewable local voice drafts, contextual rounds/practice, structured target/carry/total shot fields and last-shot corrections.
 - Known FIR/GIR opportunities include holes whose scores are not yet entered.
 - Defensive nested backup validation, preservation of invalid original storage, and explicit account partitions.

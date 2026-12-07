@@ -1,5 +1,26 @@
 # Apple Watch / Siri setup
 
+## Recommended: one Round Caddie shortcut
+
+Use one Shortcut named **Round Caddie** for both questions and logging; do not create separate advice/logging shortcuts. The same endpoint recognizes the intent. Assign it to a Watch complication or supported Watch action button, and optionally an iPhone shortcut button. Tap once, dictate, and pause to submit. A later tap starts the next interaction.
+
+1. Dictate Text.
+2. Generate one UUID per utterance; reuse it on a retry.
+3. Optional: Get Current Location if the device provides permission, real accuracy in meters and capture time in Unix milliseconds. Never insert placeholder coordinates or accuracy.
+4. POST to https://fotkvsygsikspergigix.supabase.co/functions/v1/watch-caddy with headers Content-Type: application/json and x-device-token: your private Watch token from website Settings.
+5. JSON fields: requestId = UUID, transcript = Dictated Text, context = dictionary with hole/courseId/competition and optional location.
+6. On a successful HTTP response, extract message and Speak Text / Show Result. On failure, report the failure and keep the same UUID for retry.
+7. Enable Show on Apple Watch and test the assigned complication on your hardware.
+
+Examples: “What club for 145 yards?” and then, on the next tap, “Hole one, score five, two putts.” The endpoint reads your last pushed website backup for active course/hole, bag and measured trends. Explicit context supplied by the Shortcut overrides the snapshot hole. Watch logging stores the original utterance for website review; it does not yet apply scores or update active-round context automatically. Review/import chronologically on the website and push the new snapshot before relying on it for subsequent Watch context.
+
+Personalized comparisons require configured bag equipment and at least 20 recent measured full shots per club across 3 dates within 180 days, with carry SD no more than 25% of mean. This is a cautious product gate, not an accuracy guarantee. Missing geometry, stale GPS and insufficient club data produce an unavailable answer. Competition defaults to distances/logging only.
+
+Phone: use Voice Log → Round Caddie. Tap to talk submits after a pause where browser speech recognition is supported; another tap stops capture. Unsupported browsers use keyboard dictation and Log entry. Questions and score/shot drafts appear on the same screen. Review record changes before saving. No continuous background listening or wake word is implemented.
+
+The older setup descriptions below are retained for compatibility with existing shortcuts.
+
+
 Status: server code and mocked endpoint tests prepared. No signed `.shortcut` artifact is supplied, and no physical watch test has occurred. Apple supports Watch-compatible Shortcuts, but actions, GPS source, authentication, phone dependence and speech must be checked on the actual device.
 
 ## Initial reliable logging
@@ -20,7 +41,7 @@ This saves original dictation into the inbox. Fetch notes in the website, apply 
 
 ## Caddie questions with spoken distances
 
-After deploying **watch-caddy**, a second shortcut (or a menu choice in Log Golf) can POST to:
+After deploying **watch-caddy**, the same Round Caddie shortcut can POST to:
 
 `https://PROJECT.supabase.co/functions/v1/watch-caddy`
 
@@ -50,7 +71,7 @@ The coordinates/timestamp above are placeholders, not Charwood or usable GPS inp
 
 Read and speak the returned `message`. Do not speak the whole JSON object or announce success on HTTP/network failure. The endpoint reads only this token owner's most recently pushed cloud snapshot and returns a narrow answer, not the private snapshot. Push reviewed courses and updated club data before a round. Questions also enter the inbox with retry-safe response storage.
 
-The handler calculates green and hazard distances locally from coordinates. Hazard edges are along the line to the mapped green center, not a claimed safe path. Club carry comparisons require an explicit `competition:false` and at least 10 measured full shots; competition defaults to true. Tree clearance and detailed dogleg strategy remain unverified/unimplemented. This is not a certified competition-compliance tool.
+The handler calculates green and hazard distances locally from coordinates. Hazard edges are along the line to the mapped green center, not a claimed safe path. Club carry comparisons require an explicit `competition:false` and the shared 20-shot / 3-date readiness baseline; competition defaults to true. Tree clearance and detailed dogleg strategy remain unverified/unimplemented. This is not a certified competition-compliance tool.
 
 ## Hardware acceptance
 

@@ -1,7 +1,16 @@
 {
- "name":"the-scratch-project",
- "version":"2.1.0",
- "private":true,
- "scripts":{"test":"node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs","test:browser":"node tests/browser.cjs","prepare:functions":"node scripts/prepare-functions.cjs","start":"node scripts/serve.cjs"},
- "devDependencies":{"playwright":"1.62.1","@electric-sql/pglite":"0.6.1"}
+  "name": "the-scratch-project",
+  "version": "2.2.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs",
+    "test:browser": "node tests/browser.cjs",
+    "prepare:functions": "node scripts/prepare-functions.cjs",
+    "start": "node scripts/serve.cjs",
+    "test:round-caddie": "node tests/round-caddie-browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "@electric-sql/pglite": "0.6.1"
+  }
 }
