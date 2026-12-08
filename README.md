@@ -1,3 +1,5 @@
+Voice update December 7: Keep Gemini; exact contextual golf commands now have a fast validated path, short follow-ups remember the current hole and recent subject, and reply voices/timing are configurable under Round Caddie. Quick device voice is default; optional free-tier Gemini natural-voice preview may be slower and is not physically verified. No local model server or paid service is required.
+
 December 7 assistant update: Round Caddie now requires course/tees/hole setup, identifies local versus AI understanding, offers connection/playback tests, and supports an explicit opt-in direct Gemini audio path. Audio/device acceptance is still pending. See docs/LIVE-STATUS.md for exact verification.
 
 # The Scratch Project — V2 continuation

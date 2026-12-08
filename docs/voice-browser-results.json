@@ -1,0 +1,14 @@
+{
+  "scope": "isolated Chrome; mocked Auth, voice generation, playback and speech recognition. No real natural voice or physical iPhone timing claim.",
+  "checks": [
+    "five-turn golf conversation preserves context without model calls for exact commands",
+    "bare corrections after a question ask instead of changing a score",
+    "missing hole layouts get a brief honest answer with no round changes",
+    "compact AI context excludes photos and accumulated transcripts while keeping record IDs",
+    "natural voice previews are cached in memory and interrupted by navigation",
+    "a late natural voice response cannot speak over the next microphone turn",
+    "natural voice failure falls back to the best available device voice",
+    "voice choice persists per account and cached audio clears on sign-out"
+  ],
+  "errors": []
+}

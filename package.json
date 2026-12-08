@@ -3,7 +3,7 @@
   "version": "2.2.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs",
+    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs tests/conversation-engine.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "prepare:functions": "node scripts/prepare-functions.cjs",
     "start": "node scripts/serve.cjs",
@@ -11,7 +11,8 @@
     "test:member": "node tests/member-browser.cjs",
     "test:course": "node tests/course-browser.cjs",
     "test:conversation": "node tests/conversation-browser.cjs",
-    "test:assistant": "node tests/assistant-browser.cjs"
+    "test:assistant": "node tests/assistant-browser.cjs",
+    "test:voice": "node tests/voice-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",
