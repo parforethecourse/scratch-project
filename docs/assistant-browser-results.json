@@ -1,0 +1,14 @@
+{
+  "scope": "isolated Chrome with synthetic Auth, provider responses and playback errors; no physical iPhone capture or real provider audio",
+  "checks": [
+    "course setup is required before round microphone or logging",
+    "round setup rejects starting hole outside the selected length without data changes",
+    "AI-enabled text goes through Gemini instead of silently choosing the local parser",
+    "the connection test invokes the backend without creating a journal record",
+    "WAV conversion is mono 16k PCM with bounded payload length",
+    "direct audio uses one AI request and applies its plan without a second interpretation",
+    "playback errors are visible instead of silently dropping the caddie response",
+    "audio opt-in persists per account and pending audio is cleared on sign-out"
+  ],
+  "errors": []
+}

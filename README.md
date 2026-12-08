@@ -1,3 +1,5 @@
+December 7 assistant update: Round Caddie now requires course/tees/hole setup, identifies local versus AI understanding, offers connection/playback tests, and supports an explicit opt-in direct Gemini audio path. Audio/device acceptance is still pending. See docs/LIVE-STATUS.md for exact verification.
+
 # The Scratch Project — V2 continuation
 
 Live website: https://parforethecourse.github.io/scratch-project/. Database, authenticated Gemini voice interpretation and deployment have been verified. The member landing page adds private account access; see [current verification and remaining steps](docs/LIVE-STATUS.md).

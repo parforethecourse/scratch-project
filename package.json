@@ -10,7 +10,8 @@
     "test:round-caddie": "node tests/round-caddie-browser.cjs",
     "test:member": "node tests/member-browser.cjs",
     "test:course": "node tests/course-browser.cjs",
-    "test:conversation": "node tests/conversation-browser.cjs"
+    "test:conversation": "node tests/conversation-browser.cjs",
+    "test:assistant": "node tests/assistant-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",
