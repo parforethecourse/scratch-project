@@ -1,0 +1,15 @@
+{
+  "scope": "Chrome with mocked Auth, token mint, audio and Live WebSocket. Not physical iPhone or live Google acceptance.",
+  "checks": [
+    "Live never starts without an explicit tap; regular microphone remains",
+    "Live connects with ephemeral token, context consent, and matching setup",
+    "microphone PCM is streamed without browser dictation or exposing API key",
+    "Google audio and text play in temporary journal with no score mutation",
+    "interruptions cancel queued speech and continue listening",
+    "disconnect cleans microphone and audio without automatic reconnect or data edits",
+    "late microphone permissions cannot reopen a cancelled trial",
+    "permission denial is actionable and leaves round unchanged",
+    "navigation and sign-out stop an active session and clear temporary journal"
+  ],
+  "errors": []
+}
