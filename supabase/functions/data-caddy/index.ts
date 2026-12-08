@@ -36,6 +36,7 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
   let body:any;try{if(Number(req.headers.get('Content-Length'))>1500000)return reply({error:'Request too large.'},413);const raw=await req.text();if(raw.length>1500000)return reply({error:'Request too large.'},413);body=JSON.parse(raw);}catch{return reply({error:'Invalid JSON.'},400);}
   if(!UUID.test(body?.requestId||'')||!['voice','audio','health','speech','analysis','scorecard'].includes(body?.mode))return reply({error:'Invalid request.'},400);
   if(!apiKey||!model||env('GEMINI_FREE_TIER_CONFIRMED')!=='true')return reply({error:'Gemini free-tier configuration has not been verified. Use local logging.'},503);
+  if(body.mode==='speech'&&env('GEMINI_NATURAL_VOICE_ENABLED')!=='true')return reply({error:'Experimental voice generation is paused. Use the phone voice.'},503);
   if(!/^[a-z0-9.-]{1,100}$/.test(model))return reply({error:'Invalid model configuration.'},503);
   if(body.mode==='voice'&&(typeof body.transcript!=='string'||body.transcript.length<1||body.transcript.length>4000))return reply({error:'Transcript must contain 1–4000 characters.'},400);
   if(body.mode==='audio'&&(body.mimeType!=='audio/wav'||typeof body.audio!=='string'||body.audio.length<60||body.audio.length>1000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.audio)))return reply({error:'Use a short WAV recording under 700 KB.'},400);
@@ -66,12 +67,14 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
   parts.unshift({text:prompt});
   let phase='provider',finishReason='unknown';
   try{
-   const r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:4000}}),signal:AbortSignal.timeout(20000)});
+   const deadline=AbortSignal.timeout(20000),input={method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:4000}}),signal:deadline};
+   let r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);
+   if([502,503].includes(r.status)&&!deadline.aborted){console.info('Caddy transient retry',JSON.stringify({mode:body.mode,status:r.status}));await r.body?.cancel();await new Promise(resolve=>setTimeout(resolve,350));r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);}
    if(!r.ok){
     // Classify errors without returning Google's raw message, which can contain request data.
     let provider:any;try{provider=await r.json();}catch{}
     const schemaRejected=r.status===400&&/schema|generation_config|generationConfig/i.test(provider?.error?.message||'');
-    const message=r.status===429?'Gemini quota reached. Use local logging.':schemaRejected?'Gemini rejected the response format. Use local logging.':r.status===400?'Gemini rejected the request or API key. Use local logging.':[401,403].includes(r.status)?'Gemini API key or project access was rejected. Use local logging.':r.status===404?'Configured Gemini model is unavailable. Use local logging.':'Gemini unavailable. Use local logging.';
+    const message=r.status===503?'The assistant is busy right now. This entry was not processed. Please try again.':r.status===429?'Gemini quota reached. Use local logging.':schemaRejected?'Gemini rejected the response format. Use local logging.':r.status===400?'Gemini rejected the request or API key. Use local logging.':[401,403].includes(r.status)?'Gemini API key or project access was rejected. Use local logging.':r.status===404?'Configured Gemini model is unavailable. Use local logging.':'Gemini unavailable. Use local logging.';
     console.warn('Gemini request rejected',JSON.stringify({status:r.status,mode:body.mode,schemaRejected}));
     return finish({error:message,providerStatus:r.status},r.status===429?429:502);
    }

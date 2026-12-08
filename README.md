@@ -1,3 +1,5 @@
+Current December 7 stabilization: Experimental voices are paused; replies use the phone default. Failed AI entries are clearly Not processed and do not imply a saved score. Existing records are retained. See docs/LIVE-STATUS.md for current evidence; earlier natural-voice preview notes are historical.
+
 Voice update December 7: Keep Gemini; exact contextual golf commands now have a fast validated path, short follow-ups remember the current hole and recent subject, and reply voices/timing are configurable under Round Caddie. Quick device voice is default; optional free-tier Gemini natural-voice preview may be slower and is not physically verified. No local model server or paid service is required.
 
 December 7 assistant update: Round Caddie now requires course/tees/hole setup, identifies local versus AI understanding, offers connection/playback tests, and supports an explicit opt-in direct Gemini audio path. Audio/device acceptance is still pending. See docs/LIVE-STATUS.md for exact verification.
