@@ -1,5 +1,5 @@
 {
-  "scope": "Chrome with mocked Auth, token mint, audio and Live WebSocket. Not physical iPhone or live Google acceptance.",
+  "scope": "Chrome with mocked Auth, token mint, audio, interpretation and Live WebSocket. Not physical iPhone tool-calling acceptance.",
   "checks": [
     "Live never starts without an explicit tap; regular microphone remains",
     "Live connects with ephemeral token, context consent, and matching setup",
@@ -9,6 +9,15 @@
     "disconnect cleans microphone and audio without automatic reconnect or data edits",
     "late microphone permissions cannot reopen a cancelled trial",
     "permission denial is actionable and leaves round unchanged",
+    "chosen voice is persisted and the main microphone starts and stops Live",
+    "Live saves a transcribed score through the existing journal and Undo path",
+    "a repeated tool call or new call ID for the same utterance cannot log twice",
+    "spoken correction updates one hole and spoken Undo restores its earlier value",
+    "questions and uncertain speech do not create structured statistics",
+    "server-cancelled actions cannot change records",
+    "failed interpretation keeps a retryable journal entry without a false save",
+    "disconnect during slow interpretation cannot apply its late result",
+    "reload restores voice and microphone preferences only for their account",
     "navigation and sign-out stop an active session and clear temporary journal"
   ],
   "errors": []
