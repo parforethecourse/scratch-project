@@ -1,5 +1,15 @@
 # Gemini Live voice and logging — December 8, 2026
 
+## Current UI update — December 8
+
+Round Caddie shows Default/Kore/Zephyr audition buttons. A tap selects and automatically plays a fixed short Gemini Live sample, without microphone access, course setup or recording tools. First generation uses one shared AI request; subsequent plays for that voice reuse account-bound in-memory audio for the visit. Navigation, sign-out, backgrounding and a new selection stop playback. No audio is automatically generated on page load. Preview tokens have no tools, no input transcription, no course context, a 25-second start window and a 30-second expiry. Recording sessions retain their existing two-minute limit and daily cap. Real iPhone preset audition remains pending.
+
+AI understanding, direct audio, quick commands and Live microphone preferences default on for accounts without saved choices. Explicit false preferences are preserved. All advanced Gemini/voice/timing panels live under Account; the landing page retains only voice auditions and normal round controls. No microphone starts without a tap. The transcript journal is visually replaced with a front/back-nine scorecard showing known par and recorded score, automatically following the current hole. A nine-switch button changes only the display. Incomplete totals are not presented as complete scores. A recent action keeps Undo/retry accessible; full activity and recovery remain under Account. Journal data is retained.
+
+Round setup includes a saved-course dropdown, Add course link and a manual-name fallback. Selecting a saved course attaches its map by ID. Course Library stores the OpenGolfAPI provider ID/fetch time and available green centers together; available valid par is also retained. Saving a provider link again preserves existing/user-marked mapping. Use course opens setup without changing the current round. Missing green coordinates remain unmapped; clubhouse position is never used as a green. Course saves and cloud backups remain manual/local as before.
+
+Verification: 61 unit/backend tests and 106 mocked browser checks pass, including 13 new UI checks for auditions, caching, no microphone/provider call on load, course mapping/selection, scorecard nine switching, Account controls and default-on versus explicit-off preferences. Mobile scorecard screenshot inspected. Actual iPhone autoplay and subjective selected-voice quality require acceptance.
+
 The user tested the deployed Live conversation on an iPhone and reported it was very good. New preset voices and logging tools still require phone acceptance.
 
 ## Current use

@@ -3,3 +3,7 @@ header{position:relative}.account-button{background:transparent;border:1px solid
 .journal{max-height:60vh;overflow-y:auto;padding-right:6px}.journal h2{position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:1}
 
 @media(max-width:700px){nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible}nav button{white-space:normal;font-size:11px;line-height:1.25;padding:8px 2px;min-height:44px}}
+.round-scorecard table{width:100%;table-layout:fixed;min-width:0;font-size:12px}.round-scorecard th,.round-scorecard td{padding:9px 1px;text-align:center;overflow-wrap:anywhere}.round-scorecard .current-hole{background:#e7eddf;font-weight:700}.round-scorecard caption{text-align:left;margin:0 0 12px}.round-last-action{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.round-last-action p{margin:0 0 8px}
+
+.round-scorecard table{white-space:normal}.round-scorecard th:first-child{width:36px}.round-scorecard th:last-child{width:34px}
+.round-scorecard th:first-child{width:44px;white-space:nowrap;font-size:10px}.round-scorecard th:last-child{width:42px;white-space:nowrap;font-size:10px}

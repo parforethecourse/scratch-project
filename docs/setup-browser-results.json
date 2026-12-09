@@ -1,0 +1,19 @@
+{
+  "scope": "Mocked Auth, provider, Live tokens and Web Audio. No real iPhone playback or course geometry acceptance.",
+  "checks": [
+    "landing shows voice buttons, a saved-course dropdown and Add course guidance",
+    "tapping a voice selects it and automatically starts a no-microphone sample",
+    "cached voice taps replay without another AI request and mark the selected voice",
+    "switching voices and navigating away clean up pending playback",
+    "course selection fetches and saves provider identity and available GPS mapping together",
+    "Use course opens setup without changing the active round and dropdown links mapping by ID",
+    "saved courses and mapping work after reload without repeating provider lookup",
+    "re-saving a provider link preserves user mapping and courses without greens stay unmapped",
+    "Round Caddie hides advanced controls and replaces the journal with a scorecard",
+    "scorecard follows the current nine and manual navigation never changes the round",
+    "advanced controls and activity recovery are available only in Account",
+    "new accounts default to AI and Live while explicit off choices survive reactivation",
+    "sign-out clears preview audio and cached samples"
+  ],
+  "errors": []
+}
