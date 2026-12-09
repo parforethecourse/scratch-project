@@ -7,3 +7,4 @@ header{position:relative}.account-button{background:transparent;border:1px solid
 
 .round-scorecard table{white-space:normal}.round-scorecard th:first-child{width:36px}.round-scorecard th:last-child{width:34px}
 .round-scorecard th:first-child{width:44px;white-space:nowrap;font-size:10px}.round-scorecard th:last-child{width:42px;white-space:nowrap;font-size:10px}
+.round-scorecard .score-cell{display:block;width:100%;min-height:36px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--green);font-size:12px;text-decoration:underline;text-decoration-color:#c7b783;text-underline-offset:4px}.round-scorecard .score-cell:focus-visible{outline:2px solid var(--gold)}#manualRoundScore{margin:12px 0}#aiAllowance{padding:8px 0;border-top:1px solid var(--line)}

@@ -1,0 +1,15 @@
+{
+  "scope": "Synthetic Auth and exhausted allowance, mocked provider rejection, offline browser and storage failure. No real records or AI calls.",
+  "checks": [
+    "allowance clearly shows exhaustion and reset without hiding manual entry",
+    "quota-blocked voice still leaves direct score entry available",
+    "manual score and optional putts/par save from the same screen with no AI calls",
+    "tapping a score edits the existing hole while preserving the current playing hole",
+    "invalid counts and stale edits cannot overwrite existing scores",
+    "manual correction supports the same conditional Undo",
+    "offline manual saves survive reload and use no AI quota",
+    "storage failure reports memory-only without falsely confirming a saved score",
+    "sign-out clears manual form state and allowance"
+  ],
+  "errors": []
+}

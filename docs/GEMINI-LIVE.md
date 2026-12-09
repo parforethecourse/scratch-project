@@ -1,5 +1,17 @@
 # Gemini Live voice and logging — December 8, 2026
 
+## Manual scoring and allowance — December 8
+
+The reported limit was confirmed as the application's real 30-request cap, not a tracking outage: owner usage reached 30. The cap and existing ledger records remain unchanged. The current UTC-day allowance resets at 2026-12-10T00:00:00Z (December 9, 7 p.m. Eastern). Google has independent quotas; this is not an unlimited-use guarantee.
+
+Enter score is available next to the microphone; Edit scores and tappable score cells are on the same scorecard. The inline editor accepts hole/strokes and optional putts/par without an AI request, microphone or connection during an active signed-in round. Saves use Core validation, per-account device persistence and conditional Undo. Editing an earlier hole preserves the current playing hole. Invalid counts and edits whose hole changed since opening are rejected. Storage failures say memory-only rather than Saved. No automatic cloud sync is implied.
+
+The new scratch_ai_usage() summary returns only auth.uid()'s daily count, remaining allowance and reset time, without reserving a request or exposing request records. It has no caller-supplied user ID; anonymous execute and raw ledger SELECT remain revoked. SQL rollback checks verified owner usage 30, an unrelated identity 0, missing-identity rejection and private raw-ledger grants. The signed-in SECURITY DEFINER linter notice is reviewed and intentional: this narrow owner-count aggregate needs protected-ledger access, has an empty search_path and explicit auth.uid() restriction. [Supabase lint reference](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable). No existing records were changed.
+
+The UI reads the allowance without consuming AI requests, throttled to once per minute plus refresh after AI actions; the reset is shown in the device timezone. Live and interpretation endpoints now distinguish a verified daily-cap error (429, daily_limit) from unavailable accounting (503, usage_unavailable), without exposing raw database messages. Both point to manual scoring. Provider quotas remain separate. No paid fallback or billing change.
+
+Verification: 63 unit/backend checks and 115 mocked browser checks pass, including nine manual-scoring checks for a blocked allowance, same-screen saves, past-hole edits, stale/invalid edits, Undo, offline persistence, memory-only storage failure and account cleanup. The mobile editor was visually inspected. Live database aggregate/permissions checks passed without editing customer records. Signed-in iPhone manual-entry acceptance remains the final device check.
+
 ## Current UI update — December 8
 
 Round Caddie shows Default/Kore/Zephyr audition buttons. A tap selects and automatically plays a fixed short Gemini Live sample, without microphone access, course setup or recording tools. First generation uses one shared AI request; subsequent plays for that voice reuse account-bound in-memory audio for the visit. Navigation, sign-out, backgrounding and a new selection stop playback. No audio is automatically generated on page load. Preview tokens have no tools, no input transcription, no course context, a 25-second start window and a 30-second expiry. Recording sessions retain their existing two-minute limit and daily cap. Real iPhone preset audition remains pending.
