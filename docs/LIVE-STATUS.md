@@ -110,4 +110,3 @@ There are no app Auth users. User must securely establish their personal app log
 2. User creates a Gemini free-tier key with billing disabled and enters it only in Supabase secrets; verify model/quota and configure exact origins.
 3. User securely establishes app login; verify signup configuration, authenticate through the website and test cloud sync/photo isolation and real AI.
 4. Test actual Watch/iPhone and SC4 export when available; verified Charwood geometry and advanced roadmap work remain incomplete.
-

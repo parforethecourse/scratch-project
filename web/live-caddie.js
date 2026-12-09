@@ -124,4 +124,3 @@ window.addEventListener('pagehide',()=>stopLiveCaddie());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveCaddie('Live stopped when the app went into the background.');});
 window.addEventListener('offline',()=>stopLiveCaddie('Connection lost. Live stopped; check your journal for saved entries.'));
 render();
-

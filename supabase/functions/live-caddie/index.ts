@@ -38,4 +38,3 @@ export function createLiveHandler({env=(k:string)=>Deno.env.get(k),fetcher=fetch
  };
 }
 if(import.meta.main)Deno.serve(createLiveHandler());
-

@@ -61,4 +61,3 @@ Live authenticated token minting, provider audio acceptance, subjective voice qu
 - https://aistudio.google.com/docs/live-api/get-started-websocket
 - https://aistudio.google.com/api-reference/live
 - https://github.com/google-gemini/gemini-live-api-examples/tree/main/gemini-live-ephemeral-tokens-websocket
-
