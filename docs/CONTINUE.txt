@@ -1,3 +1,5 @@
+CURRENT QUIET LOGGING UPDATE — December 11: Quiet voice logging is deployed and hosted browser checks pass. Read docs/QUIET-LOGGING.md and the newest docs/LIVE-STATUS.md. Live speaks only for requested questions or needed clarification; routine device saves use a check and tone. Preserve data and existing quota/security boundaries. Real iPhone acceptance remains pending.
+
 CURRENT DECEMBER 11 UPDATE: Personal course cards, planned-round card reuse, course-filtered performance and visible GPS retirement are deployed and verified. Read docs/COURSE-CARDS.md and the latest docs/LIVE-STATUS.md first. Preserve all existing rounds, snapshots and geometry. Real phone photo/voice acceptance remains pending; shared 30-request AI cap is unchanged.
 
 WORK-HOUR BOUNDARY: Read AGENTS.md before project work. Monday–Thursday, do not work on this project 6:00 AM–12:00 PM or 1:00 PM–4:30 PM America/New_York. During these windows, remind the user and defer project work until the next permitted time. This rule was explicitly requested December 7, 2026.

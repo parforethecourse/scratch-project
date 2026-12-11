@@ -9,3 +9,7 @@ Verification: 76 deterministic/mocked-backend tests and 131 isolated browser che
 ## Phone acceptance
 
 Refresh the website, set up or resume a round, then tap the microphone. Say “Five, two putts.” Expect a check and short tone, without a spoken read-back. Say “Actually, three putts.” Expect a quiet correction, then test Undo. Ask “What was my score on the last hole?” and expect a spoken answer. Try an ambiguous correction such as “Actually, four” after a question and expect one clarification. Interrupt a spoken answer with another log; it should stop talking and save only the new explicit entry. Disconnect during an entry and check the visible recovery state rather than assuming it saved. Do not treat a mocked browser result as real iPhone acceptance.
+
+## API reference
+
+The [Google Live WebSocket reference](https://aistudio.google.com/api-reference/live) documents independent transcription delivery and server turn-completion events. The tested gate waits for the independent user transcript and validated tool policy; pending tools survive an early completion event, while completed or interrupted output cannot reopen stale playback.
