@@ -2,7 +2,7 @@ QUIET VOICE LOGGING — December 11, 2026: Routine logs, corrections, hole chang
 
 Gemini Live adds a per-user-turn playback gate: generated text/audio waits for a validated tool decision, routine output is discarded, and only a requested question or a clarification opens playback. New input, cancellation, interruption, turn completion and account/session cleanup prevent stale speech from carrying over. Buffered output is bounded to 30 seconds/4,000 text characters. Tool replay does not resave or repeat the ding. Server instructions request silent logging too. No new model, billing, schema, stored-round migration, permanent credential or cap changes. Live sessions remain two minutes and the shared application allowance remains 30 AI requests/account/UTC day; quiet playback is not a quota-increase or unlimited-use claim.
 
-Verification: 76 deterministic/mocked-backend tests and 130 isolated browser checks passed, including 23 Live and 16 conversation checks. Real iPhone microphone/Live turn-taking, volume and tone acceptance remain pending. Deployment and public-site verification are recorded separately after publication.
+Verification: 76 deterministic/mocked-backend tests and 131 isolated browser checks passed, including 23 Live and 17 conversation checks. Real iPhone microphone/Live turn-taking, volume and tone acceptance remain pending. Deployment and public-site verification are recorded separately after publication.
 
 # Gemini Live voice and logging — December 8, 2026
 

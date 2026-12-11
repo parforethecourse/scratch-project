@@ -3,6 +3,7 @@
   "checks": [
     "five main tabs and account button replace the old navigation",
     "default round screen has one microphone and no message form or review panel",
+    "Undo with no prior entry is a silent visible notice",
     "course setup enables the microphone and routine logging stays silent",
     "clear logging saves once, corrections update the same hole and Undo restores it",
     "uncertain entries stay memos without inventing scores or shots",
