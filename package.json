@@ -3,7 +3,7 @@
   "version": "2.2.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs tests/conversation-engine.test.cjs tests/live-caddie.test.mjs tests/course-stats.test.cjs",
+    "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs tests/conversation-engine.test.cjs tests/live-caddie.test.mjs tests/course-stats.test.cjs tests/bag-inputs.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "prepare:functions": "node scripts/prepare-functions.cjs",
     "start": "node scripts/serve.cjs",
@@ -13,7 +13,8 @@
     "test:conversation": "node tests/conversation-browser.cjs",
     "test:assistant": "node tests/assistant-browser.cjs",
     "test:voice": "node tests/voice-browser.cjs",
-    "test:course-cards": "node tests/course-cards-browser.cjs"
+    "test:course-cards": "node tests/course-cards-browser.cjs",
+    "test:friendly-inputs": "node tests/friendly-inputs-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

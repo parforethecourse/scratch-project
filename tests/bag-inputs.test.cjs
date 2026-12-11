@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('assert/strict'),C=require('../web/core.js');
+const state=club=>({rounds:[],practice:[],notes:[],clubs:[club]});
+test('putter accepts an unknown loft without inventing a zero-degree specification',()=>{const c={id:'putter',name:'Putter',brand:'Test',loft:null};assert.equal(C.validateState(state(c)).clubs[0].loft,null);assert.equal(c.loft,null);});
+test('full-swing clubs still require a real loft',()=>{assert.throws(()=>C.validateState(state({id:'driver',name:'Driver',brand:'Test',loft:null})),/loft/);});
+test('putters never become full-swing club recommendations even with measured carry data',()=>{for(const name of ['Putter','PUTTER']){const s=state({id:'putter',name,brand:'Test',loft:null}),now=Date.parse('2026-12-11T12:00:00Z');s.practice=Array.from({length:20},(_,i)=>({id:'p-'+i,date:['2026-12-08','2026-12-09','2026-12-10'][i%3],club:name,carry:150,shots:1,source:'Measured',swing:'Full'}));assert.equal(C.adviceProfile(s,name,now).ready,false);assert.doesNotMatch(C.golfReply('What club for 150 yards?',s,{competition:false},now),/compare Putter|compare PUTTER/);}});

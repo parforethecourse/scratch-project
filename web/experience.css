@@ -11,3 +11,5 @@ header{position:relative}.account-button{background:transparent;border:1px solid
 .course-card-editor{table-layout:fixed;white-space:normal}.course-card-editor th:first-child{width:36px}.course-card-editor th,.course-card-editor td{padding:5px 3px}.course-card-editor input{min-width:0;padding:8px 3px;font-size:13px}.course-highlights p{overflow-wrap:anywhere}.course-highlights h3{margin-top:18px}.entry>div{min-width:0;overflow-wrap:anywhere}
 
 .entry-feedback{min-height:1.5em;font-weight:650;color:#805b28}.entry-feedback.entry-saved{color:#236442}
+
+.course-upload fieldset{border:0;padding:0;margin:0;min-width:0}.course-upload fieldset:disabled{opacity:.75}.photo-pick{border:1px dashed #c7b783;border-radius:10px;padding:16px}.card-read-status{color:#265440} [hidden]{display:none!important}

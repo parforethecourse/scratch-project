@@ -1,0 +1,17 @@
+{
+  "scope": "Isolated mobile Chrome; mocked Auth, directory and image reading. Actual camera/Google OCR acceptance is not claimed.",
+  "checks": [
+    "bag uses standard club choices and keeps optional specifications folded away",
+    "putter does not require loft and shows putting records instead of carry readiness",
+    "existing custom club names and historical measurements remain editable",
+    "course names search as typed without requesting GPS or sending private data",
+    "upload automatically reads all tee choices once, without a second Read action",
+    "choosing tees reuses the read result and can review values without further inference",
+    "a second side fills missing holes while retaining reviewed tee values",
+    "saved course lookup goes straight to round setup with its existing scorecard",
+    "provider busy errors retain the photo and show only a retry action",
+    "manual fallback remains available without AI and preserves a separate card",
+    "leaving during reading cancels the draft and ignores a late result"
+  ],
+  "errors": []
+}
