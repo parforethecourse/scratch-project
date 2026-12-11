@@ -1,0 +1,16 @@
+{
+  "scope": "Isolated mobile Chrome with mocked authentication and image extraction. No real user records, iPhone camera or live Google photo call.",
+  "checks": [
+    "manual course card saves printed values without creating played statistics",
+    "course selection loads preferred tee card and planning is separate from played rounds",
+    "updating a course preserves the planned card; starting pins only pars and yardages",
+    "resume keeps the current hole and card snapshots do not follow later edits",
+    "a new round uses the newest preferred card while old rounds remain unchanged",
+    "GPS never starts and readiness asks for user distance without logging a shot",
+    "photo extraction is a reviewed draft, keeps existing side values and saves no player scores",
+    "saved cards and plans survive reload and dashboard filters remain course-specific",
+    "adding the first card after starting attaches it without overwriting a recorded score",
+    "account changes clear course drafts and filter context; late extraction cannot write"
+  ],
+  "errors": []
+}
