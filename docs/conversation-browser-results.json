@@ -7,7 +7,7 @@
     "clear logging saves once, corrections update the same hole and Undo restores it",
     "uncertain entries stay memos without inventing scores or shots",
     "questions use measured yardage without saving a shot or a score",
-    "GPS updates preserve keyboard drafts without submitting them",
+    "retired GPS controls preserve keyboard drafts without submitting them",
     "resume round and secondary history remain accessible from Dashboard",
     "ending a partial round gives an honest recap without inventing a total",
     "practice uses the same journal without double-counting volume",

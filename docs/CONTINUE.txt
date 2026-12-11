@@ -1,0 +1,33 @@
+CURRENT DECEMBER 11 UPDATE: Personal course cards, planned-round card reuse, course-filtered performance and visible GPS retirement are deployed and verified. Read docs/COURSE-CARDS.md and the latest docs/LIVE-STATUS.md first. Preserve all existing rounds, snapshots and geometry. Real phone photo/voice acceptance remains pending; shared 30-request AI cap is unchanged.
+
+WORK-HOUR BOUNDARY: Read AGENTS.md before project work. Monday–Thursday, do not work on this project 6:00 AM–12:00 PM or 1:00 PM–4:30 PM America/New_York. During these windows, remind the user and defer project work until the next permitted time. This rule was explicitly requested December 7, 2026.
+
+CURRENT DECEMBER 7 UPDATE: See docs/LIVE-STATUS.md for the conversational redesign, current tests and deployment evidence. Earlier pending-setup statements below are historical. Preserve all existing data; device acceptance remains pending.
+
+CURRENT LIVE STATUS (December 6, 2026): See docs/LIVE-STATUS.md. Five migrations applied; both backend functions deployed and unauthorized HTTP rejection verified; live rollback SQL isolation tests passed. Frontend publication, Auth configuration and Gemini secret/inference are still pending. Prior no-deployment statements below are historical.
+
+CURRENT WORKSPACE RESTORATION — December 6, 2026
+The audited source has been restored into this workspace from the saved, clean audited project at commit d9ec2456679f1b75fef1a1d7c28d6b1bb847b431. All 42 restored files matched their source SHA-256 hashes before this status note was added. See docs/restored-source-manifest.json for the restored baseline; this handoff has intentionally gained this current-status note after verification.
+
+The original Scratch-Project-V2-Fresh.zip and this workspace's existing .git directory were preserved. No commits, remote, data changes or service changes were introduced by the restoration. The 25 logic/mocked-endpoint tests were rerun from this workspace and all passed. Previously recorded browser/database test evidence is included; those suites were not rerun during restoration.
+
+Supabase and GitHub action tools are now exposed in this chat. The earlier tool-availability blocker described below is historical. The latest user reports one healthy Supabase project and no accessible GitHub repositories. Inspect current service state before making changes; no GitHub URL or repository access is being assumed. The application source is now present locally, so do not rebuild or request the old missing downloads.
+
+--- PRIOR DEVELOPMENT HANDOFF ---
+
+Continue The Scratch Project from this folder. Supabase and GitHub are already connected; discover and use their tools now. Do not recreate the application or request the old missing sandbox files.
+
+Read README.md, docs/AUDIT.md, docs/TESTING.md, docs/ROADMAP.md and docs/DEPLOYMENT.md first, plus the local docs/master-development-handoff.txt. The baseline is the user's supplied Scratch-Project-V2-Fresh.zip, not an authenticated recovery of the old sandbox ZIP. Preserve all working source and user data.
+
+Completed locally: code audit before edits; upgraded V2 frontend; reviewable contextual voice drafts and structured shots; validation/account-isolation/calculation fixes; generic CSV preview/conversion/dedupe; scorecard review; GPS geometry/distance tools; authenticated Gemini function; expiring/revocable/idempotent Watch endpoints; four additive SQL files; Pages workflow; documentation/tests. 25 logic/mocked endpoint tests, 20 browser checks and 20 local database checks passed. Exact evidence is in docs. Do not call these live integration tests.
+
+The previous active chat could confirm both plugins installed/connected, including Supabase scopes, but did not expose their project/repository action tools. Official plugin documentation recommends starting a new chat after installation. The native browser fallback was minimized and could not be inspected. No live database modification, function deploy, repository push or Pages deployment was performed.
+
+Next: inspect the intended Supabase free project and GitHub repository/account; back up existing data/schema; reconcile/apply additive SQL safely; run live two-user/grants/storage/revision tests and advisors; configure Gemini privately with an actual currently free model and billing disabled; deploy backend functions and frontend; verify real auth/sync/voice/image behavior. Only web/ should be served publicly. Never commit passwords, real exports/photos, .env, watch tokens or private credentials. No paid plans or subscriptions without approval.
+
+Charwood public provider record has zero usable hole/green/hazard geometry and inconsistent tee totals. Do not fabricate or preload those values as verified. The course import/GPS code is tested with synthetic geometry only. Watch logs remain inbox-for-review, not automatic structured cloud scoring. Actual Apple Watch behavior and real SC4 CSV compatibility remain pending hardware/export tests. Advanced master-brief gaps are itemized in ROADMAP.md.
+
+Perform development/configuration/deployment directly when authorized. Ask for involvement only for necessary authentication, secure secret entry, device testing or important decisions. Distinguish local implementation, live verification, placeholders and incomplete requirements in every status report.
+
+Official plugin guidance checked: https://learn.chatgpt.com/docs/plugins (start a new chat after installation).
+
