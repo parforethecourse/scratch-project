@@ -5,7 +5,7 @@
     "Live connects with ephemeral token, context consent, and matching setup",
     "microphone PCM is streamed without browser dictation or exposing API key",
     "unsolicited logging acknowledgement is held silent before a validated tool result",
-    "a genuine question releases buffered speech only after its context tool",
+    "a question waits for its transcript and context tool despite early turn completion",
     "interruptions cancel queued speech and continue listening",
     "disconnect cleans microphone and audio without automatic reconnect or data edits",
     "late microphone permissions cannot reopen a cancelled trial",
