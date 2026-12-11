@@ -4,13 +4,13 @@ let liveTrial=null,liveNotice='Choose a voice, then talk. Clear logs save on thi
 const liveAssistantControls=assistantControls,liveGo=go,liveClear=clearMemberTransient,liveRegularMic=startMic,liveConverse=converse,liveChoice=saveAssistantChoice,liveStopCapture=stopAssistantCapture,liveDeviceReply=spokenReply,liveUpdateState=updateConversationState,liveUndo=undoConversation,liveRead=readJournal;
 undoConversation=function(...args){if(!liveTrial?.executing)stopLiveCaddie('Live stopped.');return liveUndo(...args);};
 readJournal=function(...args){stopLiveCaddie('Live stopped.');return liveRead(...args);};
-startMic=function(...args){if(aiSettings.enabled&&aiSettings.liveMic&&conversationMode==='round')return toggleLiveCaddie();stopLiveCaddie('Live stopped. Phone microphone is ready.');return liveRegularMic(...args);};
+startMic=function(...args){clearEntryFeedback();if(aiSettings.enabled&&aiSettings.liveMic&&conversationMode==='round')return toggleLiveCaddie();stopLiveCaddie('Live stopped. Phone microphone is ready.');return liveRegularMic(...args);};
 spokenReply=function(text){if(liveTrial?.executing){roundReply=text;liveTrial.confirmation=text;return;}return liveDeviceReply(text);};
 updateConversationState=function(){liveUpdateState();if(liveTrial){const b=$('roundTalkButton');if(b){b.disabled=false;b.dataset.state='listening';b.setAttribute('aria-label','Stop Live conversation');b.textContent='■';}const status=$('conversationState');if(status)status.textContent=liveNotice;}};
 converse=function(...args){stopLiveCaddie('Live stopped. Regular round logging is ready.');return liveConverse(...args);};
 stopAssistantCapture=function(...args){stopLiveCaddie();return liveStopCapture(...args);};
 saveAssistantChoice=function(name,value){if(name==='enabled'&&!value||name==='liveVoice'||name==='liveMic')stopLiveCaddie('Voice preference changed. Tap the microphone to start.');return liveChoice(name,value);};
-assistantControls=function(){return liveAssistantControls()+`<details class="round-tools" ${liveTrial?'open':''}><summary>Gemini Live · voice and logging</summary><label><input type="checkbox" style="display:inline;width:auto;min-height:0" ${aiSettings.liveMic?'checked':''} onchange="saveAssistantChoice('liveMic',this.checked)"> Use Gemini Live for the round microphone</label><label>Caddie voice<select id="liveVoiceChoice" onchange="saveAssistantChoice('liveVoice',this.value)">${[['default','Default'],['Kore','Kore'],['Zephyr','Zephyr']].map(([v,label])=>'<option value="'+v+'" '+((aiSettings.liveVoice||'default')===v?'selected':'')+'>'+label+'</option>').join('')}</select></label><p>Tap the main microphone to start or stop after enabling Live. Talk naturally and interrupt replies. The microphone stays on while connected, up to two minutes. Changing voice starts a new session.</p><p>Audio, course context and requested score/distance answers go to Google; free-tier content may be used to improve its products. No precise GPS or photos are sent. Clear logs save on this device with Undo in your journal. Cloud backup is still manual.</p><div class="actions">${button(liveTrial?'Stop Live conversation':'Start Live conversation','toggleLiveCaddie()')}</div><p id="liveTrialStatus" role="status">${esc(liveNotice)}</p><div id="liveTrialJournal" aria-label="Live conversation">${liveLines.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></details>`;};
+assistantControls=function(){return liveAssistantControls()+`<details class="round-tools" ${liveTrial?'open':''}><summary>Gemini Live · voice and logging</summary><label><input type="checkbox" style="display:inline;width:auto;min-height:0" ${aiSettings.liveMic?'checked':''} onchange="saveAssistantChoice('liveMic',this.checked)"> Use Gemini Live for the round microphone</label><label>Caddie voice<select id="liveVoiceChoice" onchange="saveAssistantChoice('liveVoice',this.value)">${[['default','Default'],['Kore','Kore'],['Zephyr','Zephyr']].map(([v,label])=>'<option value="'+v+'" '+((aiSettings.liveVoice||'default')===v?'selected':'')+'>'+label+'</option>').join('')}</select></label><p>Tap the main microphone to start or stop after enabling Live. Routine logs use a check and quiet tone. Spoken replies are for questions or missing details. Talk naturally and interrupt replies. The microphone stays on while connected, up to two minutes. Changing voice starts a new session.</p><p>Audio, course context and requested score/distance answers go to Google; free-tier content may be used to improve its products. No precise GPS or photos are sent. Clear logs save on this device with Undo in your journal. Cloud backup is still manual.</p><div class="actions">${button(liveTrial?'Stop Live conversation':'Start Live conversation','toggleLiveCaddie()')}</div><p id="liveTrialStatus" role="status">${esc(liveNotice)}</p><div id="liveTrialJournal" aria-label="Live conversation">${liveLines.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></details>`;};
 go=function(...args){stopLiveCaddie('Live stopped. Check your journal for saved entries.');return liveGo(...args);};
 clearMemberTransient=function(...args){stopLiveCaddie('Live stopped.');liveLines=[];return liveClear(...args);};
 function liveStatus(text){liveNotice=text;const el=$('liveTrialStatus');if(el)el.textContent=text;if(liveTrial)updateConversationState();}
@@ -23,6 +23,12 @@ function liveIsCurrent(s){return liveTrial===s&&s.epoch===accountEpoch&&s.owner=
 function liveRoundContext(raw=''){
  const r=currentRound(),quick=raw?ScratchConversation.quickTurn(normalized(raw),data):null,answer=quick&&!quick.operations.length?quick.message:raw&&golfQuestionNeedsMath(raw)?conciseGolfReply(raw):null;return {course:r?.course||null,tees:r?.tees||null,hole:data.active?.hole||null,competition,scores:(r?.holeData||[]).map(h=>({hole:h.hole,score:h.score??null,putts:h.putts??null})),answer,saveLocation:'device; cloud backup is manual'};
 }
+
+function playLiveReplyAudio(s,audio){if(!liveIsCurrent(s))return;if(!/^audio\/pcm(?:;|$)/.test(audio.mimeType||''))throw Error('Unsupported Live audio format.');const rate=Number(/rate=(\d+)/.exec(audio.mimeType)?.[1]||24000);if(rate!==24000)throw Error('Unsupported Live audio rate.');const rawAudio=atob(audio.data);if(rawAudio.length%2)throw Error('Invalid Live audio.');const buffer=s.ctx.createBuffer(1,rawAudio.length/2,rate),out=buffer.getChannelData(0);for(let i=0;i<out.length;i++){let value=rawAudio.charCodeAt(i*2)|(rawAudio.charCodeAt(i*2+1)<<8);if(value>=32768)value-=65536;out[i]=value/32768;}const start=Math.max(s.ctx.currentTime,s.playAt||0);if(start-s.ctx.currentTime+buffer.duration>30)throw Error('Live reply exceeded the playback limit.');const node=s.ctx.createBufferSource();node.buffer=buffer;node.connect(s.ctx.destination);s.sources.add(node);node.onended=()=>{s.sources.delete(node);node.disconnect();if(liveIsCurrent(s)&&!s.sources.size)liveStatus('Listening · Live microphone is on.');};node.start(start);s.playAt=start+buffer.duration;liveStatus('Speaking · you can interrupt.');}
+function flushLiveReply(s){const g=s.replyGate;if(!g||g.mode==='pending')return;const texts=g.texts.splice(0),audio=g.audio.splice(0);if(g.mode!=='speak')return;if(texts.length)liveLine('Caddie',texts.join(''),false);for(const part of audio)playLiveReplyAudio(s,part);}
+function queueLiveReply(s,c){const g=s.replyGate;if(!g||g.mode==='silent')return;if(c.outputTranscription?.text){g.textLength+=c.outputTranscription.text.length;if(g.textLength>4000)throw Error('Live reply exceeded the text limit.');g.texts.push(c.outputTranscription.text);}for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){g.audioSeconds+=p.inlineData.data.length*.75/48000;if(g.audioSeconds>30)throw Error('Live reply exceeded the playback limit.');g.audio.push(p.inlineData);}flushLiveReply(s);}
+function liveReplyPolicy(s,result){const g=s.replyGate;if(!g||g.closed||g.inputId!==result.userTurnId||s.inputs.at(-1)?.id!==g.inputId)return;g.mode=result.replyMode==='answer'||result.replyMode==='clarify'?'speak':'silent';flushLiveReply(s);if(g.mode==='silent'&&!s.sources.size)liveStatus('Listening · Live microphone is on.');}
+
 async function liveInputFor(s){
  const end=Date.now()+1800;let input;
  while(liveIsCurrent(s)&&Date.now()<end){input=s.inputs.at(-1);if(input&&!s.entries.has(input.id)&&(input.finished||Date.now()-input.at>400))return {...input};await new Promise(ok=>setTimeout(ok,40));}
@@ -37,14 +43,14 @@ async function handleLiveTools(s,calls){
   if(s.cancelled.has(call.id))continue;
   let result=s.calls.get(call.id),attemptedInput=null;
   if(!result){try{
-   if(call.name==='get_round_context'){result={status:'context',...liveRoundContext(s.inputs.at(-1)?.text||'')};}
+   if(call.name==='get_round_context'){attemptedInput=s.inputs.at(-1);result={status:'context',...liveRoundContext(attemptedInput?.text||'')};}
    else if(call.name==='record_round_entry'){
     const input=await liveInputFor(s);attemptedInput=input;
     if(!liveIsCurrent(s)||s.cancelled.has(call.id))continue;
     if(!input)result={status:'not_saved',message:'No complete user transcript arrived. Ask the golfer to repeat; do not infer their words.'};
     else if(s.entries.has(input.id))result=s.entries.get(input.id);
     else{
-     const raw=input.text.trim(),explicit=/^(?:please\s+)?(?:can|could|would) you (?:please )?(?:log|record|save|mark|correct|update|finish)\b/i.test(raw),question=!explicit&&(Core.isGolfQuestion(raw)||/^(?:what|why|how|should|would|could|can|tell me|show me|ready to|i(?:'m| am) ready)\b/i.test(raw)),undo=/^(?:undo(?: that)?|scratch that|cancel (?:the )?last entry)[.!]?$/i.test(raw);
+     const raw=input.text.trim(),question=requestedCaddieReply(raw),undo=/^(?:undo(?: that)?|scratch that|cancel (?:the )?last entry)[.!]?$/i.test(raw);
      if(question)result={status:'question',message:'No record created.',...liveRoundContext(raw)};
      else if(!roundIsConfigured())result={status:'not_saved',message:'Set up or resume the round before logging.'};
      else if(aiBusy)result={status:'not_saved',message:'Another entry is being processed. Wait before trying again.'};
@@ -61,15 +67,17 @@ async function handleLiveTools(s,calls){
       s.executing=true;s.confirmation='';
       try{await liveConverse(raw,{providedPlan:plan,engine:'Gemini Live'});}finally{s.executing=false;}
       if(!liveIsCurrent(s))return;
-      const note=data.notes.find(n=>!beforeNotes.has(n.id)),changed=snapshot!==JSON.stringify(data),reply=s.confirmation||note?.result||'No change was made.';
+      const note=data.notes.find(n=>!beforeNotes.has(n.id)),changed=snapshot!==JSON.stringify(data),reply=entryFeedback?.message||s.confirmation||note?.result||'No change was made.';
       result={status:!storageOK?'memory_only':note?.kind==='waiting'?'not_saved':note?.kind==='note'?'memo':note?.kind==='question'?'question':changed?'saved_on_device':'not_saved',message:reply,entryId:note?.id||null,...liveRoundContext()};
       s.entries.set(input.id,result);
      }
     }
    }else result={status:'not_saved',message:'Unsupported action. No record created.'};
   }catch(e){const message=e.message||'Entry not processed. Please repeat.';let entryId=null;if(attemptedInput&&liveIsCurrent(s)&&!s.cancelled.has(call.id)&&!s.entries.has(attemptedInput.id)){entryId=uid();data.notes.push({id:entryId,date:today(),createdAt:new Date().toISOString(),mode:'Conversation',notes:attemptedInput.text,result:'Not processed — no scores changed. '+message,kind:'waiting',engine:'Gemini Live',roundId:currentRound()?.id||null,hole:data.active?.hole||null,undo:[]});persist();render();}result={status:'not_saved',message,entryId};if(attemptedInput)s.entries.set(attemptedInput.id,result);}
+  result.userTurnId=attemptedInput?.id||result.userTurnId||null;result.replyMode=(result.status==='context'||result.status==='question')&&requestedCaddieReply(attemptedInput?.text||'')?'answer':result.status==='memo'?'clarify':'silent';
   s.calls.set(call.id,result);
   }
+  if(liveIsCurrent(s)&&!s.cancelled.has(call.id))liveReplyPolicy(s,result);
   if(liveIsCurrent(s)&&!s.cancelled.has(call.id)&&s.ws.readyState===WebSocket.OPEN)s.ws.send(JSON.stringify({toolResponse:{functionResponses:[{id:call.id,name:call.name,response:result}]}}));
  }
 }
@@ -105,15 +113,14 @@ async function toggleLiveCaddie(){
    try{const raw=typeof event.data==='string'?event.data:await event.data.text();if(!current())return;if(raw.length>2000000)throw Error('Live response was too large.');const message=JSON.parse(raw);
     if(message.error)throw Error('Google Live could not continue. Please start a new trial.');
     if(message.setupComplete){s.ready=true;clearTimeout(s.timeout);s.timeout=setTimeout(()=>stopLiveCaddie('Live session finished. Saved entries are in your journal. Tap to reconnect.'),Math.max(1,Math.min(120000,Date.parse(token.expireTime)-Date.now())));liveStatus('Listening · Live microphone is on. Speak naturally, or tap Stop.');}
-    for(const id of message.toolCallCancellation?.ids||[])s.cancelled.add(id);
+    for(const id of message.toolCallCancellation?.ids||[]){s.cancelled.add(id);if(s.replyGate){s.replyGate.mode='silent';flushLiveReply(s);}stopLivePlayback(s);}
     if(message.toolCall?.functionCalls){const calls=message.toolCall.functionCalls;s.toolQueue=s.toolQueue.then(()=>handleLiveTools(s,calls)).catch(()=>{if(current())liveStatus('That entry could not be processed. Please check the journal.');});}
     if(message.goAway){stopLiveCaddie('Google ended this Live session. Tap Start for a new conversation.');return;}
     const c=message.serverContent;if(!c)return;
-    if(c.interrupted){stopLivePlayback(s);s.lastRole=null;liveStatus('Listening · reply interrupted.');}
-    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}
-    if(c.outputTranscription?.text)liveLine('Caddie',c.outputTranscription.text,c.outputTranscription.finished);
-    if(!c.interrupted)for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){const audio=p.inlineData;if(!/^audio\/pcm(?:;|$)/.test(audio.mimeType||''))throw Error('Unsupported Live audio format.');const rate=Number(/rate=(\d+)/.exec(audio.mimeType)?.[1]||24000);if(rate!==24000)throw Error('Unsupported Live audio rate.');const rawAudio=atob(audio.data);if(rawAudio.length%2)throw Error('Invalid Live audio.');const buffer=s.ctx.createBuffer(1,rawAudio.length/2,rate),out=buffer.getChannelData(0);for(let i=0;i<out.length;i++){let value=rawAudio.charCodeAt(i*2)|(rawAudio.charCodeAt(i*2+1)<<8);if(value>=32768)value-=65536;out[i]=value/32768;}const start=Math.max(s.ctx.currentTime,s.playAt||0);if(start-s.ctx.currentTime+buffer.duration>30)throw Error('Live reply exceeded the playback limit.');const node=s.ctx.createBufferSource();node.buffer=buffer;node.connect(s.ctx.destination);s.sources.add(node);node.onended=()=>{s.sources.delete(node);node.disconnect();if(current()&&!s.sources.size)liveStatus('Listening · Live microphone is on.');};node.start(start);s.playAt=start+buffer.duration;liveStatus('Speaking · you can interrupt.');}
-    if(c.turnComplete){s.lastRole=null;if(s.inputs.at(-1))s.inputs.at(-1).finished=true;if(!data.active){stopLiveCaddie('Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
+    if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
+    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}
+    if(!c.interrupted)queueLiveReply(s,c);
+    if(c.turnComplete){if(s.replyGate){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;if(s.inputs.at(-1))s.inputs.at(-1).finished=true;if(!data.active){stopLiveCaddie('Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
    }catch(e){if(current())stopLiveCaddie(e.message||'Live stopped. Check your journal for saved entries.');}
   };
   s.ws.onerror=()=>{if(current())stopLiveCaddie('Live connection failed. Tap Start to try again; check your journal for saved entries.');};
