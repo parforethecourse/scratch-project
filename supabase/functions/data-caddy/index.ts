@@ -69,11 +69,11 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
   if(prompt.length>60000)return finish({error:'Golf context is too large.'},400);
   if(['voice','audio','analysis'].includes(body.mode))prompt+=' Speak like a calm golf companion, not a report. Usually use one or two short sentences, under 35 words, unless detail was explicitly requested. Ask at most one question. Do not repeat sample-size rules during play; briefly say when club data or mapping is missing.';
   parts.unshift({text:prompt});
-  let phase='provider',finishReason='unknown';
+  let phase='provider',finishReason='unknown',upstreamAttempts=0;
   try{
    const deadline=AbortSignal.timeout(20000),input={method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:body.mode==='course_card'&&body.auto===true?6000:4000}}),signal:deadline};
-   let r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);
-   for(let retry=0;[502,503].includes(r.status)&&!deadline.aborted&&retry<(body.mode==='course_card'?2:1);retry++){console.info('Caddy transient retry',JSON.stringify({mode:body.mode,status:r.status,attempt:retry+1}));await r.body?.cancel();await new Promise(resolve=>setTimeout(resolve,body.mode==='course_card'?800*Math.pow(2,retry)+Math.floor(Math.random()*200):350));if(deadline.aborted)throw new DOMException('Timed out','TimeoutError');r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);}
+   upstreamAttempts++;let r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);
+   for(let retry=0;[502,503].includes(r.status)&&!deadline.aborted&&retry<(body.mode==='course_card'?2:1);retry++){console.info('Caddy transient retry',JSON.stringify({mode:body.mode,status:r.status,attempt:retry+1}));await r.body?.cancel();await new Promise(resolve=>setTimeout(resolve,body.mode==='course_card'?800*Math.pow(2,retry)+Math.floor(Math.random()*200):350));if(deadline.aborted)throw new DOMException('Timed out','TimeoutError');upstreamAttempts++;r=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',input);}
    if(!r.ok){
     // Classify errors without returning Google's raw message, which can contain request data.
     let provider:any;try{provider=await r.json();}catch{}
@@ -87,7 +87,14 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
    if(['voice','health','audio'].includes(body.mode)){
     let plan=parsed;if(body.mode==='audio'){if(typeof parsed.transcript!=='string'||parsed.transcript.length>4000)throw Error('Invalid transcript.');const {transcript,...rest}=parsed;plan=rest;}
     Core.validatePlan(plan);
-    if(body.mode==='health')return finish({ready:true,message:'Your AI caddie is connected and responding.'});
+    if(body.mode==='health'){
+     // Owner-authenticated synthetic test only. Preserve bounded provider identifiers/counts
+     // for reconciliation; never include credentials, prompts, headers or generated text.
+     // Missing metadata stays null: a successful reply does not prove project/dashboard attribution.
+     const safeId=(x:unknown)=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,200}$/.test(x)?x:null;
+     const count=(key:string)=>Number.isSafeInteger(result.usageMetadata?.[key])&&result.usageMetadata[key]>=0?result.usageMetadata[key]:null;
+     return finish({ready:true,message:'A real Google response passed validation. Project usage reconciliation is separate.',providerEvidence:{requestId:body.requestId,completedAt:new Date().toISOString(),provider:'Google Gemini',endpoint:'generateContent',httpStatus:r.status,upstreamAttempts,responseId:safeId(result.responseId),modelVersion:safeId(result.modelVersion),usageMetadata:{promptTokenCount:count('promptTokenCount'),candidatesTokenCount:count('candidatesTokenCount'),thoughtsTokenCount:count('thoughtsTokenCount'),totalTokenCount:count('totalTokenCount')}}});
+    }
     return finish(body.mode==='audio'?{transcript:parsed.transcript,plan}:{plan});
    }
    if(body.mode==='analysis'){if(typeof parsed.answer!=='string'||parsed.answer.length>20000)throw Error('Invalid answer.');return finish({answer:parsed.answer});}
