@@ -11,6 +11,7 @@
     "saved cards and plans survive reload and dashboard filters remain course-specific",
     "adding the first card after starting attaches it without overwriting a recorded score",
     "starting a round recovers a dangling active reference without removing saved records",
+    "saved tee dropdown selects exact card and permits unknown tees without guessing",
     "account changes clear course drafts and filter context; late extraction cannot write"
   ],
   "errors": []
