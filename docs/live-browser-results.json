@@ -18,10 +18,10 @@
     "spoken correction updates one hole and spoken Undo restores its earlier value",
     "questions and uncertain speech do not create structured statistics",
     "an ambiguous log permits one clarification while a new save silences that reply",
-    "server-cancelled actions cannot change records",
+    "model tool cancellation does not erase independently captured scores",
     "failed interpretation keeps a retryable journal entry without a false save",
     "memory-only Live saves stay silent and never play a success ding",
-    "disconnect during slow interpretation cannot apply its late result",
+    "disconnect during slow interpretation keeps processing the captured entry",
     "reload restores voice and microphone preferences only for their account",
     "navigation and sign-out stop an active session and clear temporary journal"
   ],

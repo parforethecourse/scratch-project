@@ -1,0 +1,23 @@
+{
+  "scope": "Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.",
+  "checks": [
+    "saved green tee card populates by stable course ID with pars, lengths, indexes and rating",
+    "Stop ends microphone capture while six-hole interpretation continues",
+    "another recording can start while earlier work finishes, and a correction is applied in order",
+    "natural catch-up statement produces total 26 without inferring non-score statistics",
+    "phone-dictation fallback captures consecutive results until Stop and then updates all six holes",
+    "course and scores are acknowledged by revision-protected account storage",
+    "missing par retains a pending relative result and resolves when reviewed course data arrives",
+    "numerical-relative discrepancy requires review and preserves shots",
+    "failed interpretation retains words; retry uses the same entry and does not duplicate holes",
+    "direct-audio reservations retain recording order even if the later recording decodes first",
+    "lost account acknowledgement reconciles a committed revision without duplicate writes",
+    "verified account state survives a refresh",
+    "a fresh device retrieves the saved course snapshot and score records",
+    "an external cloud revision is not silently overwritten",
+    "a reviewed course card is reused for another round without modifying history",
+    "a legacy transcription mismatch is linked explicitly, while ambiguous tee colors are never guessed",
+    "Stop after an already processed entry settles to completion rather than a permanent processing indicator"
+  ],
+  "errors": []
+}

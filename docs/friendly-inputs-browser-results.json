@@ -9,6 +9,7 @@
     "choosing tees reuses the read result and can review values without further inference",
     "a second side fills missing holes while retaining reviewed tee values",
     "saved course lookup goes straight to round setup with its existing scorecard",
+    "other extracted tee rows can be reviewed and saved without uploading or reading again",
     "provider busy errors retain the photo and show only a retry action",
     "manual fallback remains available without AI and preserves a separate card",
     "leaving during reading cancels the draft and ignores a late result"

@@ -82,7 +82,7 @@ async function handleLiveTools(s,calls){
  }
 }
 async function toggleLiveCaddie(){
- if(liveTrial){stopLiveCaddie();return;}
+ if(liveTrial){stopRoundRecording();return;}
  if(!memberVerified||!session)return;
  if(!roundIsConfigured()){roundSetupOpen=true;render();return;}
  if(!aiSettings.enabled){liveStatus('Enable AI understanding above before starting Live.');return;}
@@ -92,40 +92,40 @@ async function toggleLiveCaddie(){
  stopAssistantCapture(true);const oldMic=micSession;micSession=null;oldMic?.abort?.();stopCaddieVoice();
  aiSettings={...aiSettings,liveMic:true};localStorage.setItem(key+'-ai-'+session.user.id,JSON.stringify(aiSettings));
  const s={epoch:accountEpoch,owner:localOwner,abort:new AbortController(),sources:new Set(),playAt:0,lastRole:null,inputs:[],calls:new Map(),entries:new Map(),cancelled:new Set(),toolQueue:Promise.resolve()};liveTrial=s;liveLines=[];
- const current=()=>liveTrial===s&&accountEpoch===s.epoch&&memberVerified&&page==='Voice Log';
+ const current=()=>liveIsCurrent(s);
  try{
   // Resume output within the button gesture for Safari audio permissions.
   const AC=window.AudioContext||window.webkitAudioContext;s.ctx=new AC();const resumed=s.ctx.resume();
   render();$('liveTrialStatus')?.closest('details')?.setAttribute('open','');liveStatus('Allow microphone access to start Live…');
-  s.timeout=setTimeout(()=>stopLiveCaddie('Live connection timed out. Tap Start to try again.'),20000);
+  s.timeout=setTimeout(()=>endRoundLive(s,'Live connection timed out. Tap Start to try again.'),20000);
   s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  if(!current()){s.stream.getTracks().forEach(t=>t.stop());return;}await resumed;
-  await s.ctx.audioWorklet.addModule('./live-capture-worklet.js?v=20261207-live');if(!current())return;
+  if(!current()||s.draining){s.stream.getTracks().forEach(t=>t.stop());return;}await resumed;
+  await s.ctx.audioWorklet.addModule('./live-capture-worklet.js?v=20261207-live');if(!current()||s.draining)return;
   const r=currentRound(),response=await fetch(cloudConfig.url+'/functions/v1/live-caddie',{method:'POST',headers:{'Content-Type':'application/json',apikey:cloudConfig.key,Authorization:'Bearer '+session.access_token},signal:s.abort.signal,body:JSON.stringify({requestId:uid(),consent:true,voice:aiSettings.liveVoice||'default',context:{course:r.course,tees:r.tees,hole:data.active.hole,competition}})});
-  const token=await response.json();if(!current())return;if(!response.ok)throw Error(token.error||'Live is unavailable.');
+  const token=await response.json();if(!current()||s.draining)return;if(!response.ok)throw Error(token.error||'Live is unavailable.');
   if(typeof token.token!=='string'||!token.token.startsWith('auth_tokens/')||!token.setup||token.maxSeconds!==120||!token.logging)throw Error('Live logging is unavailable. Refresh before trying again.');
   s.source=s.ctx.createMediaStreamSource(s.stream);s.capture=new AudioWorkletNode(s.ctx,'scratch-live-capture');s.mute=s.ctx.createGain();s.mute.gain.value=0;s.source.connect(s.capture);s.capture.connect(s.mute);s.mute.connect(s.ctx.destination);
   s.ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token.token));
   liveStatus('Connecting to Gemini Live…');
   s.ws.onopen=()=>{if(current())s.ws.send(JSON.stringify({setup:token.setup}));};
-  s.capture.port.onmessage=e=>{if(!current()||!s.ready||s.ws.readyState!==WebSocket.OPEN)return;if(s.ws.bufferedAmount>128000){stopLiveCaddie('Connection is too slow. Live stopped; check your journal for saved entries.');return;}const bytes=new Uint8Array(e.data);let raw='';for(let i=0;i<bytes.length;i++)raw+=String.fromCharCode(bytes[i]);s.ws.send(JSON.stringify({realtimeInput:{audio:{data:btoa(raw),mimeType:'audio/pcm;rate=16000'}}}));};
+  s.capture.port.onmessage=e=>{if(!current()||!s.ready||s.ws.readyState!==WebSocket.OPEN)return;if(s.ws.bufferedAmount>128000){endRoundLive(s,'Connection is too slow. Live stopped; check your journal for saved entries.');return;}const bytes=new Uint8Array(e.data);let raw='';for(let i=0;i<bytes.length;i++)raw+=String.fromCharCode(bytes[i]);s.ws.send(JSON.stringify({realtimeInput:{audio:{data:btoa(raw),mimeType:'audio/pcm;rate=16000'}}}));};
   s.ws.onmessage=async event=>{
    try{const raw=typeof event.data==='string'?event.data:await event.data.text();if(!current())return;if(raw.length>2000000)throw Error('Live response was too large.');const message=JSON.parse(raw);
     if(message.error)throw Error('Google Live could not continue. Please start a new trial.');
-    if(message.setupComplete){s.ready=true;clearTimeout(s.timeout);s.timeout=setTimeout(()=>stopLiveCaddie('Live session finished. Saved entries are in your journal. Tap to reconnect.'),Math.max(1,Math.min(120000,Date.parse(token.expireTime)-Date.now())));liveStatus('Listening · Live microphone is on. Speak naturally, or tap Stop.');}
+    if(message.setupComplete){s.ready=true;clearTimeout(s.timeout);s.timeout=setTimeout(()=>endRoundLive(s,'Live session finished. Saved entries are in your journal. Tap to reconnect.'),Math.max(1,Math.min(120000,Date.parse(token.expireTime)-Date.now())));liveStatus('Listening · Live microphone is on. Speak naturally, or tap Stop.');}
     for(const id of message.toolCallCancellation?.ids||[]){s.cancelled.add(id);if(s.replyGate){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}stopLivePlayback(s);}
     if(message.toolCall?.functionCalls){const calls=message.toolCall.functionCalls;s.pendingTools=(s.pendingTools||0)+1;s.toolQueue=s.toolQueue.then(()=>handleLiveTools(s,calls)).catch(()=>{if(current())liveStatus('That entry could not be processed. Please check the journal.');}).finally(()=>{s.pendingTools--;});}
-    if(message.goAway){stopLiveCaddie('Google ended this Live session. Tap Start for a new conversation.');return;}
+    if(message.goAway){endRoundLive(s,'Google ended this Live session. Tap Start for a new conversation.');return;}
     const c=message.serverContent;if(!c)return;
     if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
-    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}
-    if(!c.interrupted)queueLiveReply(s,c);
-    if(c.turnComplete){if(s.replyGate&&!(s.replyGate.mode==='pending'&&s.pendingTools>0)){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;if(s.inputs.at(-1))s.inputs.at(-1).finished=true;if(!data.active){stopLiveCaddie('Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
-   }catch(e){if(current())stopLiveCaddie(e.message||'Live stopped. Check your journal for saved entries.');}
+    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:currentRound()?.id,hole:data.active?.hole};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
+    if(!c.interrupted&&(!liveTrial||liveTrial===s))queueLiveReply(s,c);
+    if(c.turnComplete){if(s.replyGate&&!(s.replyGate.mode==='pending'&&s.pendingTools>0)){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;if(s.inputs.at(-1)){s.inputs.at(-1).finished=true;submitLiveTranscript(s,s.inputs.at(-1));}if(!data.active){endRoundLive(s,'Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
+   }catch(e){if(current())endRoundLive(s,e.message||'Live stopped. Check your journal for saved entries.');}
   };
-  s.ws.onerror=()=>{if(current())stopLiveCaddie('Live connection failed. Tap Start to try again; check your journal for saved entries.');};
+  s.ws.onerror=()=>{if(current())endRoundLive(s,'Live connection failed. Tap Start to try again; check your journal for saved entries.');};
   s.ws.onclose=()=>{if(current())stopLiveCaddie('Live disconnected. Tap Start to reconnect; check your journal for saved entries.');};
- }catch(e){if(current())stopLiveCaddie(e.name==='NotAllowedError'?'Microphone access was denied. Allow it in Safari website settings.':e.message||'Live could not start.');}
+ }catch(e){if(current())endRoundLive(s,e.name==='NotAllowedError'?'Microphone access was denied. Allow it in Safari website settings.':e.message||'Live could not start.');}
 }
 window.addEventListener('pagehide',()=>stopLiveCaddie());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveCaddie('Live stopped when the app went into the background.');});
