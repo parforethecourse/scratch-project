@@ -32,7 +32,7 @@ const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222
  await fail(()=>note());checks.push('Revoked device token rejected');
  token=(await as('authenticated',a,()=>db.query('select public.scratch_rotate_watch_token() token'))).rows[0].token;
  await db.query("update public.scratch_watch_tokens set expires_at=now()-interval '1 second' where user_id=$1",[a]);await fail(()=>note());checks.push('Expired device token rejected');
- for(let i=0;i<29;i++)await as('service_role',null,()=>db.query('select public.scratch_claim_ai($1,$2,$3)',[a,`44444444-4444-4444-8444-${String(i).padStart(12,'0')}`,'c'.repeat(64)]));
- await fail(()=>as('service_role',null,()=>db.query('select public.scratch_claim_ai($1,$2,$3)',[a,'55555555-5555-4555-8555-555555555555','d'.repeat(64)])));checks.push('31st daily AI request denied');
+ for(let i=0;i<249;i++)await as('service_role',null,()=>db.query('select public.scratch_claim_ai($1,$2,$3)',[a,`44444444-4444-4444-8444-${String(i).padStart(12,'0')}`,'c'.repeat(64)]));
+ await fail(()=>as('service_role',null,()=>db.query('select public.scratch_claim_ai($1,$2,$3)',[a,'55555555-5555-4555-8555-555555555555','d'.repeat(64)])));checks.push('251st daily AI request denied');
  fs.writeFileSync(path.resolve(__dirname,'../docs/database-results.json'),JSON.stringify({engine:'PGlite (local PostgreSQL with Supabase auth/storage stubs; not a live Supabase project)',checks},null,2));console.log(checks.map(x=>'PASS '+x).join('\n'));
  }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1});

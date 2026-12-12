@@ -15,7 +15,8 @@
     "test:voice": "node tests/voice-browser.cjs",
     "test:course-cards": "node tests/course-cards-browser.cjs",
     "test:friendly-inputs": "node tests/friendly-inputs-browser.cjs",
-    "test:round-pipeline": "node tests/round-pipeline-browser.cjs"
+    "test:round-pipeline": "node tests/round-pipeline-browser.cjs",
+    "test:allowance": "node tests/ai-allowance.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",
