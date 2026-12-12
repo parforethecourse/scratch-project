@@ -18,7 +18,9 @@
     "a reviewed course card is reused for another round without modifying history",
     "a legacy transcription mismatch is linked explicitly, while ambiguous tee colors are never guessed",
     "Stop after an already processed entry settles to completion rather than a permanent processing indicator",
-    "whole-hole recap saves shots and putts and renders snapshot pars and yardages"
+    "whole-hole recap saves shots and putts and renders snapshot pars and yardages",
+    "exhausted AI allowance uses phone dictation and logs without provider requests",
+    "empty saved cards explain missing values and cannot be saved again without numbers"
   ],
   "errors": []
 }
