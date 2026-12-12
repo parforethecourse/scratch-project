@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-11 America/New_York",
+  "commit": "f8ec731041a07aab1b742f9c47482f909a1a3af2",
+  "workflow": "https://github.com/parforethecourse/scratch-project/actions/runs/48917237420",
+  "workflowConclusion": "success",
+  "functions": {
+    "data-caddy": 17,
+    "watch-caddy": 11,
+    "live-caddie": 6
+  },
+  "hostedMatchingAssets": 12,
+  "unsignedRejectionStatus": 401,
+  "local": {
+    "logic": 97,
+    "browser": 160
+  },
+  "hostedSyntheticChecks": {
+    "roundPipeline": 17,
+    "live": 23,
+    "courseInputs": 12,
+    "manualWithoutAllowance": 1
+  },
+  "database": "Real transaction: six scores total 26, playing hole 10, saved tee, stale revision rejection, cross-owner isolation; rolled back; zero fixtures remained.",
+  "limitations": [
+    "Physical iPhone and actual Google Live/photo acceptance pending",
+    "No cloud state/card was available to recover; phone-local records not inspected",
+    "30 shared AI requests/starts per UTC day and two-minute Live limit unchanged",
+    "Raw audio is not persisted; reload before transcription requires recording again"
+  ]
+}
