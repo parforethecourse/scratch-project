@@ -20,7 +20,14 @@
     "Stop after an already processed entry settles to completion rather than a permanent processing indicator",
     "whole-hole recap saves shots and putts and renders snapshot pars and yardages",
     "exhausted AI allowance uses phone dictation and logs without provider requests",
-    "empty saved cards explain missing values and cannot be saved again without numbers"
+    "empty saved cards explain missing values and cannot be saved again without numbers",
+    "per-hole shot state distinguishes saved shots from final score and answers from records",
+    "an unrelated provider score plan is refused and previous-round conversation is excluded",
+    "Stop waits for late completion instead of interpreting an unfinished final score",
+    "Live recording-status question returns actual saved state and permits a spoken response",
+    "voice retry reuses the current hole without duplicating shots, and connection readiness is honest",
+    "a transcript first arriving after Stop is accepted without showing the prior save as new",
+    "connection loss retains incomplete words without saving an inferred score"
   ],
   "errors": []
 }
