@@ -11,6 +11,7 @@
     "late microphone permissions cannot reopen a cancelled trial",
     "permission denial is actionable and leaves round unchanged",
     "chosen voice is persisted and the main microphone starts and stops Live",
+    "a Live socket retains its original round when the active round changes before transcription",
     "Live saves a transcribed score through the existing journal and Undo path",
     "routine saves discard generated speech and text even after tool success",
     "a repeated tool call or new call ID for the same utterance cannot log twice",

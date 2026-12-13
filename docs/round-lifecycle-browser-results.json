@@ -3,7 +3,7 @@
   "checks": [
     "deleting the active round clears its pointer and survives reload without removing courses or notes",
     "a new course starts at hole one after deletion",
-    "changing course resets hole while same-course setup resumes and planned starts remain explicit",
+    "new setup starts at one regardless of course; explicit resume and planned starts retain their holes",
     "finish and delete cannot interrupt queued processing",
     "Finish round saves a partial recap with only recorded stats and no false report promise",
     "finished recap survives reload and another round begins at hole one",

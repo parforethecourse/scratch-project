@@ -91,7 +91,7 @@ async function toggleLiveCaddie(){
  if(aiBusy){liveStatus('Wait for the current caddie reply before starting Live.');return;}
  stopAssistantCapture(true);const oldMic=micSession;micSession=null;oldMic?.abort?.();stopCaddieVoice();
  aiSettings={...aiSettings,liveMic:true};localStorage.setItem(key+'-ai-'+session.user.id,JSON.stringify(aiSettings));
- const s={epoch:accountEpoch,owner:localOwner,abort:new AbortController(),sources:new Set(),playAt:0,lastRole:null,inputs:[],calls:new Map(),entries:new Map(),cancelled:new Set(),toolQueue:Promise.resolve()};liveTrial=s;liveLines=[];
+ const s={epoch:accountEpoch,owner:localOwner,roundId:currentRound()?.id,practiceId:data.active?.practiceId,abort:new AbortController(),sources:new Set(),playAt:0,lastRole:null,inputs:[],calls:new Map(),entries:new Map(),cancelled:new Set(),toolQueue:Promise.resolve()};liveTrial=s;liveLines=[];
  const current=()=>liveIsCurrent(s);
  try{
   // Resume output within the button gesture for Safari audio permissions.
@@ -118,7 +118,7 @@ async function toggleLiveCaddie(){
     if(message.goAway){endRoundLive(s,'Google ended this Live session. Tap Start for a new conversation.');return;}
     const c=message.serverContent;if(!c)return;
     if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
-    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:currentRound()?.id,hole:data.active?.hole};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
+    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:s.roundId,hole:data.active?.hole};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
     if(!c.interrupted&&(!liveTrial||liveTrial===s))queueLiveReply(s,c);
     if(c.turnComplete){if(s.draining)s.stopAcknowledged=true;if(s.replyGate&&!(s.replyGate.mode==='pending'&&s.pendingTools>0)){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;if(s.inputs.at(-1)){s.inputs.at(-1).finished=true;submitLiveTranscript(s,s.inputs.at(-1));}if(!data.active){endRoundLive(s,'Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
    }catch(e){if(current())endRoundLive(s,e.message||'Live stopped. Check your journal for saved entries.');}

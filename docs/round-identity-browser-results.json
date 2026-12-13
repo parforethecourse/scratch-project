@@ -1,0 +1,18 @@
+{
+  "scope": "Synthetic Chrome Auth/provider/storage; no customer data, physical iPhone or real inference.",
+  "checks": [
+    "Start at same course and tees creates a new ID and blank scores without altering prior history",
+    "Resume is explicit and keeps the selected round ID, scores and playing hole",
+    "course card reuse copies printed metadata, never another round scores",
+    "an entry bound to a previous round cannot change the active round or be retargeted by ID reuse",
+    "unknown offline round phrases stay notes instead of using the legacy unscoped writer",
+    "round change while inference is pending rejects the response instead of applying it to the new round",
+    "late Live transcript keeps its original round ID after switching rounds",
+    "native dictation keeps the round captured when listening began",
+    "direct audio reservation preserves its captured round rather than the later active round",
+    "spoken Undo in a new round never chooses a saved interaction from another round",
+    "round references and old history survive reload without merging same-course rounds",
+    "refused Live input is never replayed implicitly after resuming, but explicit retry updates its original round once"
+  ],
+  "errors": []
+}

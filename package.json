@@ -17,7 +17,8 @@
     "test:friendly-inputs": "node tests/friendly-inputs-browser.cjs",
     "test:round-pipeline": "node tests/round-pipeline-browser.cjs",
     "test:allowance": "node tests/ai-allowance.test.cjs",
-    "test:round-lifecycle": "node tests/round-lifecycle-browser.cjs"
+    "test:round-lifecycle": "node tests/round-lifecycle-browser.cjs",
+    "test:round-identity": "node tests/round-identity-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

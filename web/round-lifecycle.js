@@ -1,11 +1,21 @@
 'use strict';
 // Round lifecycle controls. All writes use the existing owner-scoped save path.
 let finishedRecapId=null;
+// Resume selects the specific stored ID shown by the button, never a course match.
+function resumeConfiguredRound(id){
+ const r=data.rounds.find(r=>r.id===id);if(!memberVerified||!r||r.closed){toast('This round is not available to resume.');return;}
+ if(roundLifecycleBusy(currentRound()?.id)){toast('Stop recording and finish captured entries before changing rounds.');return;}
+ const latest=[...data.notes].reverse().find(n=>n.roundId===id&&!n.undone&&n.kind==='saved');
+ const hole=data.active?.roundId===id?data.active.hole:latest?.nextHole||latest?.hole||1;
+ data.active={mode:'round',roundId:id,hole:Math.max(1,Math.min(Number(r.holes),Number(hole)))};
+ setupPlanId='';roundSetupCourseId='';roundSetupOpen=false;conversationMode='round';persist();
+}
 function roundLifecycleBusy(id){if(currentRound()?.id!==id&&!roundWork.some(j=>j.roundId===id))return false;return !!(roundWorker||roundWork.length||liveTrial||drainingRounds.size||micSession||audioCapture||audioOpening||aiBusy||data.notes.some(n=>n.roundId===id&&['queued','capturing'].includes(n.kind)));}
 function clearRoundView(){finishedRecapId=null;setupPlanId='';roundSetupCourseId='';roundSetupOpen=false;manualScoreDraft=null;scorecardRound=null;scorecardSide=null;scorecardHole=null;selectedCourse='';selectedHole=1;conversationDraft='';conversationMessage='';roundReply='';liveReplyText='';roundProcessStatus='';pendingVoice=null;pendingScorecard=null;clearEntryFeedback();}
 const lifecycleClear=clearMemberTransient;clearMemberTransient=function(...args){finishedRecapId=null;return lifecycleClear(...args);};
 const lifecycleRemove=remove;remove=function(kind,id){if(kind!=='rounds')return lifecycleRemove(kind,id);if(roundLifecycleBusy(id)){toast('Stop recording and let captured entries finish before deleting this round.');return;}if(!confirm('Delete this record?'))return;const next=Core.clone(data);next.rounds=next.rounds.filter(r=>r.id!==id);if(next.active?.mode==='round'&&next.active.roundId===id)next.active=null;for(const plan of next.roundPlans||[])if(plan.startedRoundId===id)delete plan.startedRoundId;data=Core.validateState(next);clearRoundView();editing=null;holeRound=null;persist();toast(storageOK?'Round deleted.':'Deleted in memory only. Export a backup before closing.');};
-function resetStartingHole(form){const r=currentRound(),course=data.courses.find(c=>c.id===form.elements.courseId.value),name=course?.name||form.elements.course.value,same=r&&!r.closed&&courseNameKey(name)===courseNameKey(r.course);form.elements.hole.value=same?String(data.active.hole):'1';form.elements.hole.setAttribute('value',form.elements.hole.value);}
+// New setup always starts at one unless an explicitly planned starting hole is supplied.
+function resetStartingHole(form){form.elements.hole.value='1';form.elements.hole.setAttribute('value',form.elements.hole.value);}
 const lifecycleSelectCourse=selectSetupCourse;selectSetupCourse=function(form){lifecycleSelectCourse(form);resetStartingHole(form);};
 const lifecycleSetup=roundSetup;roundSetup=function(){const t=document.createElement('template');t.innerHTML=lifecycleSetup();const form=t.content.querySelector('form[onsubmit="startConfiguredRound(event)"]');if(form){form.elements.course.setAttribute('onchange','resetStartingHole(this.form)');const plan=data.roundPlans?.find(p=>p.id===setupPlanId);if(!plan)resetStartingHole(form);}return t.innerHTML;};
 // Finish only once all captured work has settled; never silently discard a recording.
