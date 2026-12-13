@@ -78,17 +78,50 @@ const TYPES=['start_round','move_hole','hole','shot','correct_shot','start_pract
 const fields={start_round:['course','tees','holes','hole'],move_hole:['hole'],hole:['hole','par','score','relativeScore','putts','chips','penalties','fir','gir'],shot:['hole','club','carry','total','target','proximity','lie','result','swing'],correct_shot:['hole','shotId','club','carry','total','target','proximity','result'],start_practice:['title'],range:['total','club','count','additional'],drill:['kind','attempts','success','distance','unit','radius'],correct_drill:['drillId','kind','attempts','success','distance','unit','radius'],note:['text'],end:[]};
 function validatePlan(plan){if(!object(plan)||!Array.isArray(plan.operations)||plan.operations.length>30||typeof plan.needsReview!=='boolean')throw Error('Invalid AI response.');text(plan.message,2000);for(const op of plan.operations){if(!object(op)||!TYPES.includes(op.type))throw Error('Unknown action.');for(const k of Object.keys(op))if(k!=='type'&&!fields[op.type].includes(k))throw Error('Unsupported action field: '+k);for(const k of ['hole','holes','par','score','putts','chips','penalties','total','count','attempts','success'])number(op[k],0,100000,k!=='total'||op.type==='range');for(const k of ['carry','target','proximity','distance','radius'])number(op[k]);if(op.type==='hole'&&op.score!=null)number(op.score,1,30,true);number(op.relativeScore,-3,4,true);if(op.hole!=null)number(op.hole,1,18,true);if(op.holes!=null&&![9,18].includes(op.holes))throw Error('Invalid round length.');if(op.par!=null)number(op.par,3,6,true);for(const k of ['course','tees','title','club','lie','result','swing','text','shotId','drillId'])if(op[k]!=null)text(op[k],k==='text'?4000:300);if(op.fir!=null&&!['yes','no','left','right','short','long','na'].includes(op.fir))throw Error('Invalid fairway result.');if(op.gir!=null&&!['yes','no'].includes(op.gir))throw Error('Invalid GIR.');if(op.unit!=null&&!['yd','ft'].includes(op.unit))throw Error('Invalid units.');if(op.kind!=null&&!['Putting','Chipping','Bunker'].includes(op.kind))throw Error('Invalid drill.');if(op.additional!=null&&typeof op.additional!=='boolean')throw Error('Invalid addition flag.');}return plan;}
 // Reject score writes unsupported by this utterance; schema validity alone is insufficient.
-function validateTranscriptIntent(raw,plan){
+// Only a complete, bounded recap grammar can supply an arithmetic score without
+// the score number itself being spoken. Distances never contribute to strokes.
+function narratedHole(raw){
+ const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+ let s=String(raw).toLowerCase().replace(new RegExp('\\b('+words.join('|')+')\\b','g'),w=>String(words.indexOf(w))).replace(/(\d)-putted/g,'$1 putted').replace(/\bperiod\b/g,'').replace(/[.,;!]/g,' ').replace(/\s+/g,' ').trim();
+ if(/\?|\b(?:if|maybe|not|missed|penalty|penalties|provisional|practice|mulligan|another)\b/.test(s))return null;
+ s=s.replace(/ for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/,'').replace(/^(?:recap (?:of )?(?:the |my )?(?:whole )?hole|on hole \d+|hole \d+)\s*/,'');
+ const parts=s.split(/\s+(?:and then|and|then)\s+|\s+(?=i (?:hit|chipped|putted|\d+ putted))/).map(x=>x.replace(/^(?:i )?(?:hit |had )?(?:my |the |a |an )?/,'').trim()).filter(Boolean);
+ if(parts.length<2||!/^driver\b/.test(parts[0]))return null;
+ const shots=[];let chips=0,putts=null;
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i];let m=p.match(/^(mini driver|driver|[2-9][ -]?(?:iron|wood|hybrid)|pitching wedge|approach wedge|gap wedge|sand wedge|lob wedge)(?: (\d+(?:\.\d+)?)(?: yards?)?)?$/);
+  if(m&&putts==null){shots.push({club:m[1].replace(/-/g,' '),...(m[2]?{total:Number(m[2])}:{})});continue;}
+  if(/^(?:chipped|chip)(?: it)? on(?: (?:the|to the) green)?$/.test(p)&&putts==null){chips++;continue;}
+  m=p.match(/^(\d+) (?:putted|putts?)$/);if(m&&i===parts.length-1&&Number(m[1])>=1&&Number(m[1])<=10){putts=Number(m[1]);continue;}
+  if(/^(?:chipped|chip)(?: it)? in$/.test(p)&&i===parts.length-1){chips++;putts=0;continue;}
+  return null;
+ }
+ if(putts==null||!shots.length)return null;
+ return {shots,chips,putts,score:shots.length+chips+putts};
+}
+function validateTranscriptIntent(raw,plan,context={}){
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const text=String(raw).toLowerCase().replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle').replace(new RegExp('\\b('+numbers.join('|')+')\\b','g'),s=>String(numbers.indexOf(s)));
- const scoreIntent=/\b(?:score|scored|strokes?|par|parred|bogey|birdie|eagle|albatross)\b/.test(text)||/\bi shot (?:a )?(?:\d+|all)\b/.test(text)||/\bi (?:got|made) (?:a )?\d+(?: strokes)?[.!]?\s*$/.test(text)||/\bhole\s+\d+\s+(?:was|is)\s+\d+\b/.test(text)||/\ball (?:fours|fives|sixes)\b/.test(text)||/^\s*\d+\s*[,;]\s*(?:and\s+)?\d+\s+putt/.test(text);
+ const scoreIntent=/\bfinished (?:the hole )?with (?:a )?\d+\b/.test(text)||/\b(?:score|scored|strokes?|par|parred|bogey|birdie|eagle|albatross)\b/.test(text)||/\bi shot (?:a )?(?:\d+|all)\b/.test(text)||/\bi (?:got|made) (?:a )?\d+(?: strokes)?[.!]?\s*$/.test(text)||/\bhole\s+\d+\s+(?:was|is)\s+\d+\b/.test(text)||/\ball (?:fours|fives|sixes)\b/.test(text)||/^\s*(?:hole\s+\d+[,; ]+)?\d+\s*[,;]\s*(?:and\s+)?\d+\s+putt/.test(text);
  const mismatch=message=>Object.assign(Error(message+' Your words are kept for review.'),{code:'AI_INTENT_MISMATCH'});
- if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null))&&!scoreIntent)throw mismatch('The interpreted score changes are not supported by this entry.');
+ const tally=narratedHole(raw);
+ if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null))&&!scoreIntent&&!tally)throw mismatch('The interpreted score changes are not supported by this entry.');
+ // Bind every structured write to the active hole or holes explicitly named in
+ // this utterance. A score word or matching digit cannot authorize other holes.
+ const named=new Set(),ordinals=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth'];
+ const scope=text.replace(new RegExp('\\b('+ordinals.join('|')+')\\b','g'),w=>String(ordinals.indexOf(w)+1));
+ for(const m of scope.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
+ for(const m of scope.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
+ for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
+ const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
+ const writes=plan.operations.filter(op=>['hole','shot','correct_shot'].includes(op.type)),targets=new Set(writes.map(op=>Number(op.hole||active)).filter(Number.isFinite));
+ if(!named.size&&targets.size>1)throw mismatch('This entry did not identify multiple holes.');
+ for(const op of writes){const n=Number(op.hole||active);if(named.size?!named.has(n):active>=1&&n!==active)throw mismatch('The interpreted hole was not identified in this entry.');}
  for(const op of plan.operations){
   if(op.type!=='hole'||op.score==null)continue;
   const hasNumber=new RegExp('\\b'+Number(op.score)+'\\b').test(text);
   const plural={4:/\ball fours\b/,5:/\ball fives\b/,6:/\ball sixes\b/}[Number(op.score)];
-  if(!hasNumber&&!plural?.test(text))throw mismatch('The interpreted score was not stated in this entry.');
+  if(!hasNumber&&!plural?.test(text)&&Number(op.score)!==tally?.score)throw mismatch('The interpreted score was not stated in this entry.');
  }
 }
 
@@ -110,6 +143,6 @@ function applyPlan(state,plan,{requestId,makeId,date}={}){validatePlan(plan);if(
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

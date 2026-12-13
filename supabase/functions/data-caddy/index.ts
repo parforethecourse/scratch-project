@@ -86,7 +86,7 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
    const raw=(result.candidates?.[0]?.content?.parts||[]).filter((p:any)=>p.thought!==true).map((p:any)=>p.text||'').join('').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');if(raw.length>50000)throw Error('Oversized response.');const parsed=JSON.parse(raw);phase='validation';
    if(['voice','health','audio'].includes(body.mode)){
     let plan=parsed;if(body.mode==='audio'){if(typeof parsed.transcript!=='string'||parsed.transcript.length>4000)throw Error('Invalid transcript.');const {transcript,...rest}=parsed;plan=rest;}
-    Core.validatePlan(plan);if(body.mode!=='health')Core.validateTranscriptIntent(body.mode==='audio'?parsed.transcript:body.transcript,plan);
+    Core.validatePlan(plan);if(body.mode!=='health')Core.validateTranscriptIntent(body.mode==='audio'?parsed.transcript:body.transcript,plan,body.context);
     if(body.mode==='health'){
      // Owner-authenticated synthetic test only. Preserve bounded provider identifiers/counts
      // for reconciliation; never include credentials, prompts, headers or generated text.

@@ -27,7 +27,10 @@
     "Live recording-status question returns actual saved state and permits a spoken response",
     "voice retry reuses the current hole without duplicating shots, and connection readiness is honest",
     "a transcript first arriving after Stop is accepted without showing the prior save as new",
-    "connection loss retains incomplete words without saving an inferred score"
+    "connection loss retains incomplete words without saving an inferred score",
+    "complete recap advances, next shot targets the next hole, and status remains about the completed result",
+    "completion Undo restores score, shots and playing hole as one action",
+    "queued new shot follows completed hole while repeated score does not score the next hole"
   ],
   "errors": []
 }
