@@ -1,4 +1,15 @@
 const test=require('node:test'),assert=require('assert/strict'),C=require('../web/core.js'),L=require('../web/score-language.js');
+test('spoken relative finishes work after separate shots, with pronouns and dictation hyphens',()=>{
+ for(const [raw,delta,putts] of [['I two-putted for par.',0,2],['I two putted for a bogey.',1,2],['I three-putted for double bogey.',2,3],['I finished with a par.',0,null],['I finished with a bogey.',1,null],['I putted for a par.',0,null],['I finished the hole with a birdie.',-1,null]]){
+  const d=fresh();d.rounds[0].holeData[0].shots=[{id:'tee',club:'Driver',total:240},{id:'approach',club:'7 Iron',total:150}];
+  const p=L.parse(raw,d);assert.ok(p,raw);assert.equal(p.needsReview,false,raw);C.validateTranscriptIntent(raw,p,d);
+  const completed=L.complete(raw,d,p),after=apply(d,completed.plan),h=after.rounds[0].holeData[0];assert.equal(h.score,4+delta,raw);assert.equal(h.putts,putts??undefined,raw);assert.equal(h.shots.length,2);assert.equal(after.active.hole,2);assert.equal(after.rounds[0].holeData[1].score,undefined);
+ }
+});
+test('relative finishes preserve pending unknown par and questions or uncertainty never create scores',()=>{
+ const d=fresh();delete d.rounds[0].holeData[0].par;const raw='I two-putted for par.',p=L.parse(raw,d);assert.ok(p);C.validateTranscriptIntent(raw,p,d);const out=apply(d,L.complete(raw,d,p).plan);assert.equal(out.active.hole,1);assert.equal(out.rounds[0].holeData[0].score,undefined);assert.equal(out.rounds[0].holeData[0].relativeScore,0);assert.equal(out.rounds[0].holeData[0].putts,2);assert.equal(out.rounds[0].holeData[0].scorePending,'course');
+ for(const s of ['Did I two-putt for par?','I think I finished with a par.','Maybe I two-putted for bogey.','I did not finish with par.'])assert.equal(L.parse(s,fresh()),null,s);
+});
 const text='I scored a bogey on four, par on five, double bogey on six, birdie on seven, bogey on eight, and par on nine.';
 const state=()=>({rounds:[{id:'r',date:'2026-12-11',course:'Hypothetical course only',tees:'Green',holes:18,holeData:[4,3,5,4,3,4].map((par,i)=>({hole:i+4,par,...(i===0?{putts:2,fir:'yes',shots:[{id:'shot',club:'Driver',total:230}]}:{})}))}],practice:[],notes:[],active:{mode:'round',roundId:'r',hole:10}});
 function apply(d,plan,id='request'){return C.applyPlan(d,plan,{requestId:id,makeId:()=>crypto.randomUUID(),date:'2026-12-11'});}
