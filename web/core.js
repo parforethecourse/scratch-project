@@ -99,7 +99,19 @@ function narratedHole(raw){
  if(putts==null||!shots.length)return null;
  return {shots,chips,putts,score:shots.length+chips+putts};
 }
+// Validate relative golf vocabulary independently of sentence structure.
+// A doubled distance or tripled practice volume is not a hole result.
+function relativeWords(raw){
+ return String(raw).toLowerCase().replace(/\b(doubl|tripl|quadrupl)ed(?=\s+(?:(?:that|this|the)\s+(?:one|hole)|hole\b)|\s*[.!]?\s*$)/g,'$1e bogey')
+  .replace(/\bparred\b/g,'par').replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle');
+}
 function validateTranscriptIntent(raw,plan,context={}){
+ const verb=relativeWords(raw);
+ if(/\b(?:doubled|tripled|quadrupled)\b/i.test(raw)&&/\b(?:double|triple|quadruple) bogey\b/.test(verb)){
+  const delta=verb.includes('quadruple bogey')?4:verb.includes('triple bogey')?3:2;
+  if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!==delta)))throw Object.assign(Error('Confirm the relative score.'),{code:'AI_INTENT_MISMATCH'});
+  raw=verb;
+ }
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const text=String(raw).toLowerCase().replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle').replace(new RegExp('\\b('+numbers.join('|')+')\\b','g'),s=>String(numbers.indexOf(s)));
  // An explicit stroke count followed by an ordinal hole is also a final score.
@@ -149,6 +161,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

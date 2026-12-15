@@ -35,9 +35,56 @@ function simpleTurn(s,r,active){let text=s.replace(/[.!]+$/,'').replace(/^(?:all
  // Do not infer a putt count from a distance or an ambiguous sequence of misses.
  if(/\bputt\b/.test(text)&&!/(?:\bnot\b|\bmaybe\b|\bprobably\b|\?)/.test(text)){m=text.match(/\bin for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/);if(m)return plan([{type:'hole',hole,relativeScore:deltas[m[1]]}]);}return null;
 }
+// Read-only recap. Only controlled golf terms and numbers enter the Live
+// answer. Never forward arbitrary shot notes or treat the question as a score.
+function scoreQuestion(raw,state,r){
+ const s=normal(raw).trim();
+ if(!/^(?:hey[, ]+)?(?:did|was|is|how|what|can you|could you|tell me|show me|do i)\b/.test(s)||
+    !/\b(?:bogey|bogie|double|triple|birdie|eagle|par|score|recap|walk me through|what did i (?:get|make|shoot)|how did i (?:do|play))\b/.test(s)||
+    /\b(?:should|would|if|need|round|average|handicap|record|log|save|change|update|club|recommend)\b/.test(s))return null;
+ const reply=message=>({message,operations:[],needsReview:false});
+ const active=Number(state.active.hole);
+ const last=[...(state.notes||[])].reverse().find(x=>x.roundId===r.id&&x.kind==='saved'&&!x.undone);
+ const named=s.match(/\bhole (?:number )?(\d+)\b/);
+ const previous=last?.nextHole===active?Number(last.completedHole):null;
+ if(!named&&!previous&&/\b(?:last|previous) hole\b/.test(s))return reply('Which hole should I recap?');
+ const n=named?Number(named[1]):/\bthis hole\b/.test(s)?active:previous||active;
+ const h=r.holeData?.find(x=>Number(x.hole)===n);
+ if(!h)return reply('I have no shots or score recorded for hole '+n+'.');
+ const parts=[],shots=h.shots||[];
+ for(const shot of shots){
+  const club=String(shot.club||'').toLowerCase();
+  const label=/^(?:(?:mini )?driver|[1-9][ -]?(?:iron|wood|hybrid)|(?:pitching|sand|gap|lob|approach) wedge|chip|putter|putt)$/.test(club)?club:'shot';
+  const yards=Number(shot.total),carry=Number(shot.carry);
+  const result=/^(?:fat|fatted|heavy|chunked)$/i.test(shot.result||'')?' caught heavy':'';
+  parts.push(label+(yards>0?' '+yards+' yards':carry>0?' carried '+carry+' yards':'')+result);
+ }
+ // Aggregate chips and putts may already be represented by individual shots.
+ // Describe each category once and never manufacture a final score from a subtotal.
+ const count=(amount,word)=>{if(Number(amount)>0)parts.push(Number(amount)+' '+word+(Number(amount)===1?'':'s'));};
+ if(!shots.some(x=>/chip/i.test(x.club)||/chip/i.test(x.swing)))count(h.chips,'chip');
+ if(!shots.some(x=>/putt/i.test(x.club)))count(h.putts,'putt');
+ count(h.penalties,'penalty stroke');
+ const summary=parts.length?' I have '+parts.slice(0,8).join(', ')+(parts.length>8?', and more':'')+'.':'';
+ if(h.scorePending||!(Number(h.score)>0))return reply('Hole '+n+'.'+summary+' I don’t have a confirmed final score yet.');
+ const score=Number(h.score),par=Number(h.par||r.courseCard?.holes?.find(x=>Number(x.number)===n)?.par);
+ const delta=score-par;
+ const outcome=Object.keys(deltas).find(k=>deltas[k]===delta)||Math.abs(delta)+(delta>0?' over par':' under par');
+ const finish=par>=3&&par<=6?score+' on a par '+par+', '+outcome:score+' strokes. I don’t have the par';
+ const accounted=shots.length+Number(h.chips||0)+Number(h.putts||0)+Number(h.penalties||0);
+ const mismatch=shots.length&&h.putts!=null&&!shots.some(x=>/putt|chip/i.test(x.club)||/chip/i.test(x.swing))&&accounted!==score;
+ return reply('Hole '+n+'.'+summary+' The card shows '+finish+'.'+(mismatch?' The shot details don’t add up to that score.':''));
+}
 function parse(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.roundId);if(state.active?.mode!=='round'||!r)return null;// Remove only leading conversational fillers. Keep negatives and questions intact.
+ const answer=scoreQuestion(raw,state,r);if(answer)return answer;
  if(raw.includes('?'))return null;
  const s=normal(raw).trim().replace(/[.!]+$/,'').trim().replace(/^(?:okay|ok|alright|all right)[, ]+/,'').replace(/^(?:and then|then|and)[, ]+/,'').replace(/\s+/g,' ');if(/\?|^(?:what|why|how|did|do|can|could|should)\b/.test(s)||/\b(?:maybe|perhaps|not sure|i think|if i|don't|do not)\b/.test(s))return null;
+ // Immediately after automatic advancement, "that hole" has two plausible
+ // targets. Ask before sending a write proposal for the newly active hole.
+ if(/\bthat (?:hole|one)\b/.test(s)&&! /\bhole \d+\b/.test(s)){
+  const last=[...(state.notes||[])].reverse().find(n=>n.roundId===r.id&&n.kind==='saved'&&!n.undone);
+  if(last?.completedHole&&last.nextHole===Number(state.active.hole))return {message:'Did you mean hole '+last.completedHole+' or hole '+last.nextHole+'? Please include the hole and result.',needsReview:true,operations:[]};
+ }
  const namedHole=s.match(/^(?:on )?hole (\d+)\b/),activeHole=Number(namedHole?.[1]||state.active.hole),Core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null),ending=s.match(/ for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/),tally=Core.narratedHole(ending?s.slice(0,ending.index):raw),saved=r.holeData?.find(h=>Number(h.hole)===activeHole);
  if(tally){if(ending&&saved?.par!=null&&tally.score!==Number(saved.par)+deltas[ending[1]])return {message:'The strokes total '+tally.score+', which differs from '+ending[1]+'. What was your final score?',needsReview:true,operations:[]};if(saved?.shots?.length||saved?.score!=null)return {message:'I already have shots for this hole. What was your final score?',needsReview:true,operations:[]};return {message:'Complete hole recap recorded.',needsReview:false,operations:[...tally.shots.map(shot=>({type:'shot',hole:activeHole,...shot})),{type:'hole',hole:activeHole,score:tally.score,chips:tally.chips,putts:tally.putts}]};}
  // This terminal phrase supplies a result, not the number of earlier strokes.
@@ -80,6 +127,8 @@ function complete(raw,state,plan){
 function turnState(raw,state,capturedHole,{retry=false}={}){
  const out=JSON.parse(JSON.stringify(state));if(out.active?.mode!=='round')return out;
  const recent=[...(out.notes||[])].reverse().find(n=>n.roundId===out.active.roundId&&!n.undone&&n.kind==='saved'),s=normal(raw).replace(/[.!?]+$/,'').trim();
+ // Resolve ambiguous references before replay logic can retarget the turn.
+ if(recent?.completedHole&&recent.nextHole===Number(out.active.hole)&&/\bthat (?:hole|one)\b/.test(s)&&!/\bhole \d+\b/.test(s))return out;
  const correction=/^(?:actually|correction)\b/.test(s),repeat=recent?.completedHole&&s===normal(recent.notes).replace(/[.!?]+$/,'').trim();
  // Until another shot is logged, a differently worded final score can still
  // be a resubmission. Explicit hole naming always overrides this convention.

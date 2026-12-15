@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHandler} from '../supabase/functions/data-caddy/index.ts';
 const user='11111111-1111-4111-8111-111111111111',requestId='22222222-2222-4222-8222-222222222222';
-function setup(options={}){const calls=[];const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'public-test',SUPABASE_SERVICE_ROLE_KEY:'private-test',GEMINI_API_KEY:'gemini-test',GEMINI_MODEL:'free-test-model',GEMINI_FREE_TIER_CONFIRMED:'true',ALLOWED_ORIGINS:'https://example.github.io',...options.env};const handler=createHandler({env:k=>env[k],fetcher:async(url,init)=>{calls.push({url,init});if(url.endsWith('/auth/v1/user'))return Response.json(options.authError?{error:'invalid'}:{id:user},{status:options.authError?401:200});if(url.endsWith('/scratch_claim_ai'))return options.claimError?Response.json({message:options.claimError},{status:options.claimStatus||500}):Response.json(options.claim||{status:'claimed'});if(url.endsWith('/scratch_finish_ai'))return Response.json(null);if(url.includes('generativelanguage')&&options.providerResponses?.length)return options.providerResponses.shift();if(url.includes('generativelanguage'))return options.geminiResponse?Response.json(options.geminiResponse):options.geminiError?Response.json({error:{message:options.geminiMessage||'quota'}},{status:options.geminiStatus||429}):Response.json({candidates:[{content:{parts:[{text:JSON.stringify(options.plan||{message:'Record',needsReview:false,operations:[{type:'shot',club:'8 Iron',target:145}]})}]}}]});throw Error('Unexpected network call '+url);}});return {handler,calls};}
+function setup(options={}){const calls=[];const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'public-test',SUPABASE_SERVICE_ROLE_KEY:'private-test',GEMINI_API_KEY:'gemini-test',GEMINI_MODEL:'free-test-model',GEMINI_FREE_TIER_CONFIRMED:'true',ALLOWED_ORIGINS:'https://example.github.io',...options.env};const handler=createHandler({env:k=>env[k],fetcher:async(url,init)=>{calls.push({url,init});if(url.endsWith('/auth/v1/user'))return Response.json(options.authError?{error:'invalid'}:{id:user},{status:options.authError?401:200});if(url.endsWith('/scratch_claim_ai'))return options.claimError?Response.json({message:options.claimError},{status:options.claimStatus||500}):Response.json(options.claim||{status:'claimed'});if(url.endsWith('/scratch_finish_ai'))return Response.json(null);if(url.includes('generativelanguage')&&options.providerResponses?.length)return options.providerResponses.shift();if(url.includes('generativelanguage'))return options.geminiResponse?Response.json(options.geminiResponse):options.geminiError?Response.json({error:{message:options.geminiMessage||'quota'}},{status:options.geminiStatus||429}):Response.json({candidates:[{content:{parts:[{text:JSON.stringify({intent:'other',evidence:'',...(options.plan||{message:'Record',needsReview:false,operations:[{type:'shot',club:'8 Iron',target:145}]})})}]}}]});throw Error('Unexpected network call '+url);}});return {handler,calls};}
 const req=(body={},extra={})=>new Request('https://test.supabase.co/functions/v1/data-caddy',{method:'POST',headers:{Origin:'https://example.github.io',Authorization:'Bearer test-user-token','Content-Type':'application/json',...extra},body:JSON.stringify({mode:'voice',requestId,transcript:'145 out hitting eight iron',context:{location:{longitude:1,latitude:2}},...body})});
 const autoCard=()=>({course:'Printed Test',units:'yd',holeCount:18,holes:[{number:1,par:4,strokeIndex:5,score:9}],tees:[{name:'Blue',rating:72,slope:130,yardages:[{hole:1,yardage:385}]},{name:'Green',rating:null,slope:null,yardages:[{hole:1,yardage:340}]}]});
 const autoRequest=()=>req({mode:'course_card',auto:true,image:'data:image/jpeg;base64,AAAA'});
@@ -38,7 +38,7 @@ test('natural speech is authenticated, bounded and not stored in the request led
 test('oversized natural speech is rejected before quota or provider work',async()=>{const {handler,calls}=setup({env:{GEMINI_NATURAL_VOICE_ENABLED:'true'}});assert.equal((await handler(req({mode:'speech',text:'x'.repeat(351)}))).status,400);assert.ok(!calls.some(c=>c.url.includes('scratch_claim_ai')));});
 
 test('experimental voice is disabled by default without consuming quota',async()=>{const {handler,calls}=setup();assert.equal((await handler(req({mode:'speech',text:'Preview'}))).status,503);assert.ok(!calls.some(c=>c.url.includes('scratch_claim_ai')||c.url.includes('generativelanguage')));});
-test('transient model unavailability retries once under one request ledger entry',async()=>{const plan={message:'Recorded.',needsReview:false,operations:[{type:'hole',hole:1,score:5,putts:2}]};const {handler,calls}=setup({providerResponses:[Response.json({error:'busy'},{status:503}),Response.json({candidates:[{content:{parts:[{text:JSON.stringify(plan)}]}}]})]});const r=await handler(req({transcript:'Hole one, score five, two putts.'}));assert.equal(r.status,200);assert.equal(calls.filter(c=>c.url.includes('generativelanguage')).length,2);assert.equal(calls.filter(c=>c.url.includes('scratch_claim_ai')).length,1);assert.equal(calls.filter(c=>c.url.includes('scratch_finish_ai')).length,1);});
+test('transient model unavailability retries once under one request ledger entry',async()=>{const plan={message:'Recorded.',needsReview:false,operations:[{type:'hole',hole:1,score:5,putts:2}]};const {handler,calls}=setup({providerResponses:[Response.json({error:'busy'},{status:503}),Response.json({candidates:[{content:{parts:[{text:JSON.stringify({...plan,intent:"other",evidence:""})}]}}]})]});const r=await handler(req({transcript:'Hole one, score five, two putts.'}));assert.equal(r.status,200);assert.equal(calls.filter(c=>c.url.includes('generativelanguage')).length,2);assert.equal(calls.filter(c=>c.url.includes('scratch_claim_ai')).length,1);assert.equal(calls.filter(c=>c.url.includes('scratch_finish_ai')).length,1);});
 test('persistent unavailability stops after two attempts and says not processed',async()=>{const {handler,calls}=setup({geminiError:true,geminiStatus:503});const r=await handler(req());assert.match((await r.json()).error,/not processed/);assert.equal(calls.filter(c=>c.url.includes('generativelanguage')).length,2);});
 
 test('health reconciliation returns only allowlisted real-response metadata, never secrets or output text',async()=>{const plan={message:'Synthetic output text',needsReview:false,operations:[]};const {handler,calls}=setup({geminiResponse:{responseId:'provider-test-id',modelVersion:'free-test-v1',usageMetadata:{promptTokenCount:100,candidatesTokenCount:20,totalTokenCount:120,privateField:'DO-NOT-RETURN'},candidates:[{content:{parts:[{text:JSON.stringify(plan)}]}}]}});const r=await handler(req({mode:'health'})),x=await r.json();assert.equal(r.status,200);assert.equal(x.providerEvidence.responseId,'provider-test-id');assert.equal(x.providerEvidence.upstreamAttempts,1);assert.equal(x.providerEvidence.usageMetadata.totalTokenCount,120);assert.equal(x.providerEvidence.usageMetadata.thoughtsTokenCount,null);for(const secret of ['gemini-test','private-test','test-user-token','Synthetic output text','DO-NOT-RETURN'])assert.ok(!JSON.stringify(x).includes(secret));const stored=JSON.parse(calls.find(c=>c.url.endsWith('/scratch_finish_ai')).init.body);assert.deepEqual(stored.p_response.body.providerEvidence,x.providerEvidence);});
@@ -49,3 +49,50 @@ test('exhausted app allowance reports 250 and never calls provider',async()=>{co
 test('provider cannot append unrelated score results to a shot-only utterance',async()=>{const {handler}=setup({plan:{message:'Wrong replay',needsReview:false,operations:[{type:'shot',hole:1,club:'7 Iron',carry:152},{type:'hole',hole:3,score:4}]}});const r=await handler(req({transcript:'I hit my seven iron 152 just right of the flag.'}));assert.equal(r.status,502);});
 
 test('a vague request for a score cannot authorize an invented numeric result',async()=>{const {handler}=setup({plan:{message:'Invented',needsReview:false,operations:[{type:'hole',hole:1,score:5}]}});const r=await handler(req({transcript:'Please record my score.'})),x=await r.json();assert.equal(r.status,502);assert.equal(x.code,'AI_INTENT_MISMATCH');});
+
+// Exercise the actual handler with synthetic Gemini outputs. The input wording
+// varies independently from the proposed action. These do not test inference.
+async function semanticTurn(transcript,op,opts={}){
+ const plan={intent:'finish',evidence:transcript,operations:[{type:'hole',hole:1,...op}],message:'Result',needsReview:false,...opts};
+ const {handler,calls}=setup({plan});
+ const r=await handler(req({transcript,context:{active:{mode:'round',hole:1},round:{holeData:[{hole:'1',par:4}]}}}));
+ const body=await r.json();assert.equal(r.status,200,JSON.stringify(body));
+ const inference=calls.filter(c=>c.url.includes('generativelanguage'));
+ assert.equal(inference.length,1);assert.ok(JSON.parse(inference[0].init.body).generationConfig.responseJsonSchema.required.includes('intent'));
+ assert.equal('evidence' in body.plan,false);return body.plan;
+}
+test('varied final results use relative scores without trusting provider arithmetic',async()=>{
+ for(const [raw,score,delta] of [['That wraps it up, a bogey for me.',5,1],['After that scramble, par was the end result.',4,0],['Somehow walked away with a birdie!',3,-1]]){
+  const p=await semanticTurn(raw,{score});assert.deepEqual(p.operations,[{type:'hole',hole:1,relativeScore:delta}]);
+ }
+ const p=await semanticTurn('Well, two putts later I walked off with bogey.',{score:5,putts:2},{evidence:'bogey'});
+ assert.equal(p.operations[0].putts,2);assert.equal(p.operations[0].relativeScore,1);
+});
+test('ambiguity and conflicting evidence ask once with no writes',async()=>{
+ for(const [raw,op,opts] of [['Made a par.',{score:6}],['That was a bogey.',{relativeScore:-1}],['In for bogey.',{score:5,putts:2}],['Five for par.',{score:5}],['I almost saved par.',{score:4}],['That is it for me.',{score:5},{evidence:'a five'}],['It took some doing.',{score:5},{intent:'unclear'}]]){
+  const p=await semanticTurn(raw,op,opts);assert.deepEqual(p.operations,[],raw);assert.equal(p.needsReview,true);assert.match(p.message,/\?/);
+ }
+});
+test('question intent discards even plausible scoring actions',async()=>{
+ const p=await semanticTurn('Would that give me par?',{score:4},{intent:'question'});assert.deepEqual(p.operations,[]);assert.equal(p.needsReview,false);
+});
+test('Gemini proposal for tripled reaches the real score engine and moves only once',async()=>{
+ const C=globalThis.ScratchCore;
+ await import('../web/score-language.js');
+ const L=globalThis.ScratchScoreLanguage,raw='I tripled that hole.';
+ const d={active:{mode:'round',roundId:'r',hole:1},rounds:[{id:'r',date:'2026-12-14',course:'Test',holes:9,tees:'White',holeData:[{hole:'1',par:5,shots:[{id:'tee',club:'Driver'}]},{hole:'2',par:3}]}],notes:[],practice:[]};
+ assert.equal(L.parse(raw,d),null);
+ const p=await semanticTurn(raw,{relativeScore:3});
+ assert.equal(p.needsReview,false);C.validateTranscriptIntent(raw,p,d);
+ const done=L.complete(raw,d,p);
+ const result=C.applyPlan(d,done.plan,{requestId:'test-triple',makeId:()=>crypto.randomUUID(),date:'2026-12-14',roundId:'r'});
+ assert.equal(result.rounds[0].holeData[0].score,8);assert.equal(result.active.hole,2);
+ assert.equal(result.rounds[0].holeData[0].shots.length,1);assert.equal(result.rounds[0].holeData[1].score,undefined);
+ result.notes.push({roundId:'r',kind:'saved',completedHole:1,nextHole:2,notes:raw});
+ assert.equal(L.parse(raw,result).needsReview,true);
+ for(const text of ['I tripled my distance.','I almost tripled that hole.','I tripled that hole?']){
+  const q=await semanticTurn(text,{relativeScore:3});assert.deepEqual(q.operations,[],text);
+ }
+ assert.deepEqual((await semanticTurn(raw,{relativeScore:3,putts:2})).operations,[]);
+ assert.deepEqual((await semanticTurn(raw,{relativeScore:1})).operations,[]);
+});

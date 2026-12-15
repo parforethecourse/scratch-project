@@ -19,7 +19,8 @@ test('spoken relative finishes work after separate shots, with pronouns and dict
 });
 test('relative finishes preserve pending unknown par and questions or uncertainty never create scores',()=>{
  const d=fresh();delete d.rounds[0].holeData[0].par;const raw='I two-putted for par.',p=L.parse(raw,d);assert.ok(p);C.validateTranscriptIntent(raw,p,d);const out=apply(d,L.complete(raw,d,p).plan);assert.equal(out.active.hole,1);assert.equal(out.rounds[0].holeData[0].score,undefined);assert.equal(out.rounds[0].holeData[0].relativeScore,0);assert.equal(out.rounds[0].holeData[0].putts,2);assert.equal(out.rounds[0].holeData[0].scorePending,'course');
- for(const s of ['Did I two-putt for par?','I think I finished with a par.','Maybe I two-putted for bogey.','I did not finish with par.'])assert.equal(L.parse(s,fresh()),null,s);
+ assert.deepEqual(L.parse('Did I two-putt for par?',fresh()).operations,[]);
+ for(const s of ['I think I finished with a par.','Maybe I two-putted for bogey.','I did not finish with par.'])assert.equal(L.parse(s,fresh()),null,s);
 });
 const text='I scored a bogey on four, par on five, double bogey on six, birdie on seven, bogey on eight, and par on nine.';
 const state=()=>({rounds:[{id:'r',date:'2026-12-11',course:'Hypothetical course only',tees:'Green',holes:18,holeData:[4,3,5,4,3,4].map((par,i)=>({hole:i+4,par,...(i===0?{putts:2,fir:'yes',shots:[{id:'shot',club:'Driver',total:230}]}:{})}))}],practice:[],notes:[],active:{mode:'round',roundId:'r',hole:10}});
@@ -50,3 +51,15 @@ test('last hole stays in round and completed next holes are never silently overw
 test('scope rejects multiple inferred holes even with a valid score word and matching numbers',()=>{const d=fresh();for(const raw of ['I shot a five.','In for bogey.','On hole one I scored five.'])assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:1,score:5},{type:'hole',hole:3,score:5}]},d),/holes|hole/);assert.doesNotThrow(()=>C.validateTranscriptIntent('Holes one through three were bogey, par and bogey.',{operations:[1,2,3].map(hole=>({type:'hole',hole,relativeScore:1}))},d));});
 test('named shorthand, spoken bogey and differently worded resubmissions keep explicit score intent',()=>{const d=fresh();assert.doesNotThrow(()=>C.validateTranscriptIntent('Hole one, eight, three putts.',{operations:[{type:'hole',hole:1,score:8,putts:3}]},d));assert.equal(apply(d,L.parse('I shot a bogey.',d)).rounds[0].holeData[0].score,5);d.active.hole=2;d.notes=[{id:'done',roundId:'r',kind:'saved',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I shot a bogey.',d,2).active.hole,1);assert.equal(L.turnState('My final score for hole two is five.',d,2).active.hole,2);});
 test('late queued next shot follows advancement while retries and corrections retain their original hole',()=>{const d=fresh();d.active.hole=2;d.notes=[{id:'done',kind:'saved',roundId:'r',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I hit driver 230.',d,1).active.hole,2);assert.equal(L.turnState('I hit driver 230.',d,1,{retry:true}).active.hole,1);assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,1);assert.equal(L.turnState('I finished with five.',d,2).active.hole,1);d.notes.push({id:'new',kind:'saved',roundId:'r',notes:'I hit driver 230.'});assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,2);});
+
+test('recaps use recorded detail only and flag inconsistent counts without scoring',()=>{
+ const d=fresh(),h=d.rounds[0].holeData[0];
+ Object.assign(h,{shots:[{club:'Driver',total:250},{club:'9 iron',total:145},{club:'Chip',result:'fat'},{club:'Chip',result:'private text'}],chips:2,putts:2,score:6});
+ const before=JSON.stringify(d),answer=L.parse('Did I bogey that hole?',d);
+ assert.deepEqual(answer.operations,[]);assert.match(answer.message,/chip caught heavy, chip, 2 putts.*double bogey/);
+ assert.doesNotMatch(answer.message,/private|2 chips/);assert.equal(JSON.stringify(d),before);
+ h.shots.length=2;h.score=5;
+ const conflict=L.parse('What did I make on hole one?',d);
+ assert.match(conflict.message,/don’t add up/);assert.doesNotMatch(conflict.message,/heavy/);
+ delete h.score;assert.match(L.parse('Did I bogey that hole?',d).message,/confirmed final score/);
+});
