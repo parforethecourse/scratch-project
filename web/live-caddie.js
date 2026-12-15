@@ -117,10 +117,16 @@ async function toggleLiveCaddie(){
     if(message.toolCall?.functionCalls){const calls=message.toolCall.functionCalls;s.pendingTools=(s.pendingTools||0)+1;s.toolQueue=s.toolQueue.then(()=>handleLiveTools(s,calls)).catch(()=>{if(current())liveStatus('That entry could not be processed. Please check the journal.');}).finally(()=>{s.pendingTools--;});}
     if(message.goAway){endRoundLive(s,'Google ended this Live session. Tap Start for a new conversation.');return;}
     const c=message.serverContent;if(!c)return;
-    if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
+    if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
     if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:s.roundId,hole:data.active?.hole};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
     if(!c.interrupted&&(!liveTrial||liveTrial===s))queueLiveReply(s,c);
-    if(c.turnComplete){if(s.draining)s.stopAcknowledged=true;if(s.replyGate&&!(s.replyGate.mode==='pending'&&s.pendingTools>0)){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;if(s.inputs.at(-1)){s.inputs.at(-1).finished=true;submitLiveTranscript(s,s.inputs.at(-1));}if(!data.active){endRoundLive(s,'Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
+    // A question can finish transcribing before the context tool arrives.
+    // Drop unsolicited audio, but let that same question receive a late tool
+    // response. A new input replaces the gate. Interruptions cancel it.
+    if(c.turnComplete){if(s.draining)s.stopAcknowledged=true;if(s.replyGate&&!(s.replyGate.mode==='pending'&&s.pendingTools>0)){const gate=s.replyGate;
+     const awaitingContext=gate.mode==='pending'&&requestedCaddieReply(s.inputs.at(-1)?.text||'');
+     gate.closed=!awaitingContext;gate.mode='silent';flushLiveReply(s);
+    }s.lastRole=null;if(s.inputs.at(-1)){s.inputs.at(-1).finished=true;submitLiveTranscript(s,s.inputs.at(-1));}if(!data.active){endRoundLive(s,'Round finished. Your recap and saved entries are in the journal.');return;}if(!s.sources.size)liveStatus('Listening · Live microphone is on.');}
    }catch(e){if(current())endRoundLive(s,e.message||'Live stopped. Check your journal for saved entries.');}
   };
   s.ws.onerror=()=>{if(current())endRoundLive(s,'Live connection failed. Tap Start to try again; check your journal for saved entries.');};

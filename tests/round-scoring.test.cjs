@@ -1,4 +1,15 @@
 const test=require('node:test'),assert=require('assert/strict'),C=require('../web/core.js'),L=require('../web/score-language.js');
+test('conversational score finishes use only the intended hole',()=>{
+ const d=fresh();
+ for(const [hole,score] of [[2,4],[1,1]])assert.throws(()=>C.validateTranscriptIntent('Okay, I got a four on the first hole.',{operations:[{type:'hole',hole,score}]},d),/hole|strokes/);
+ for(const [hole,score] of [[2,4],[1,1]])assert.throws(()=>C.validateTranscriptIntent('Okay, I got a four on the first hole.',{operations:[{type:'hole',hole,score}]},d),/hole|strokes/);
+ for(const [raw,n] of [['And then I two-putted for par.',4],['2 putt for bogey',5],['Okay, I got a four on the first hole.',4],['Then, I two putted for bogey.',5]]){
+  const p=L.parse(raw,d);assert.ok(p,raw);C.validateTranscriptIntent(raw,p,d);
+  const a=apply(d,L.complete(raw,d,p).plan);assert.equal(a.rounds[0].holeData[0].score,n);assert.equal(a.active.hole,2);assert.equal(a.rounds[0].holeData[1].score,undefined);
+ }
+ d.active.hole=2;const raw='Okay, I got a four on the first hole.',p=L.parse(raw,d);C.validateTranscriptIntent(raw,p,d);assert.equal(apply(d,L.complete(raw,d,p).plan).active.hole,2);
+ for(const q of ['And then I two-putted for par?','Okay, maybe I got four on the first hole.','I did not two-putt for bogey.'])assert.equal(L.parse(q,d),null);
+});
 test('spoken relative finishes work after separate shots, with pronouns and dictation hyphens',()=>{
  for(const [raw,delta,putts] of [['I two-putted for par.',0,2],['I two putted for a bogey.',1,2],['I three-putted for double bogey.',2,3],['I finished with a par.',0,null],['I finished with a bogey.',1,null],['I putted for a par.',0,null],['I finished the hole with a birdie.',-1,null]]){
   const d=fresh();d.rounds[0].holeData[0].shots=[{id:'tee',club:'Driver',total:240},{id:'approach',club:'7 Iron',total:150}];
