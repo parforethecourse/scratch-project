@@ -1,12 +1,15 @@
 /* Conservative grammar for catch-up scoring; no guessed course pars or statistics. */
 (function(root){'use strict';
 const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'],deltas={'albatross':-3,'eagle':-2,'birdie':-1,'par':0,'bogey':1,'double bogey':2,'triple bogey':3,'quadruple bogey':4},result='(?:quadruple bogey|triple bogey|double bogey|albatross|eagle|birdie|bogey|par)',normal=x=>String(x).toLowerCase().replace(/[’‘]/g,"'").replace(/\bbogeyed\b/g,'bogey').replace(/\bparred\b/g,'par').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle').replace(new RegExp('\\b('+words.join('|')+')\\b','g'),s=>String(words.indexOf(s))).replace(/(\d+)\s*[-\u2010-\u2015]\s*(?=putt(?:ed|s)?\b)/g,'$1 ');
+const clubPattern=(root.ScratchCore||require('./core.js')).clubPattern;
+const spokenClub=new RegExp('^'+clubPattern+'$');
+const singleShot=new RegExp('^(?:i )?(?:just )?hit (?:my |a |an )?('+clubPattern+')(?: (\\d+)(?: yards?)?(?: (?:just )?(?:left|right|short|long) of (?:the )?(?:flag|green|pin))?)?$');
 function recap(s,r,active){
  if(!/\b(?:hit|putted)\b/.test(s))return null;
  let hole=active,rest=s.replace(/\bperiod\b/g,'').replace(/[.,;:]/g,' ').replace(/\s+/g,' ').trim();
  const prefix=rest.match(/^(?:(?:recap|describing)(?: my shots)? (?:on |for )?)?(?:on )?hole (\d+)\s*/);if(prefix){hole=Number(prefix[1]);rest=rest.slice(prefix[0].length);}
  if(hole<1||hole>Number(r.holes))return null;
- const shots=[],clubPattern='(?:mini driver|driver|[2-9] (?:iron|wood|hybrid)|pitching wedge|approach wedge|gap wedge|sand wedge|lob wedge)';
+ const shots=[];
  const shotRe=new RegExp('^(?:(?:i )?hit |my )?(?:my )?('+clubPattern+') (\\d+(?:\\.\\d+)?)(?: (?:yards?|yds?))?\\b','i');
  while(rest){rest=rest.replace(/^(?:and |then |i )/,'');const m=rest.match(shotRe);if(!m)break;const club=m[1].replace(/\b\w/g,c=>c.toUpperCase());shots.push({type:'shot',hole,club,total:Number(m[2])});rest=rest.slice(m[0].length).trim();}
  const ending=rest.match(/^(?:and )?(\d+) (?:putted|putts?) for (?:a |an )?(quadruple bogey|triple bogey|double bogey|albatross|eagle|birdie|bogey|par)$/);
@@ -14,9 +17,8 @@ function recap(s,r,active){
  return {message:'Hole recap recorded.',needsReview:false,operations:[...shots,{type:'hole',hole,putts:Number(ending[1]),relativeScore:deltas[ending[2]]}]};
 }
 function simpleTurn(s,r,active){let text=s.replace(/[.!]+$/,'').replace(/^(?:all right|alright)[, ]+/,'').trim(),hole=active;let prefix=text.match(/^hole (\d+) at ([^.!?]{1,100})[.!]\s*(.*)$/);if(prefix){if(!(' '+r.course.toLowerCase()+' ').includes(' '+prefix[2].trim()+' '))return {message:'Confirm the course in round setup before logging this shot.',needsReview:true,operations:[]};hole=Number(prefix[1]);text=prefix[3];}let m=text.match(/^(?:(?:on )?hole (\d+)[, ]+)(.*)$/);if(m){hole=Number(m[1]);text=m[2];}if(hole<1||hole>Number(r.holes))return null;const plan=operations=>({message:'Recorded on hole '+hole+'.',needsReview:false,operations});
- m=text.match(/^(?:i )?(?:just )?hit (?:my |a |an )?(mini driver|driver|[2-9][ -]?(?:iron|wood|hybrid)) (\d+)(?: yards?)?(?: (?:just )?(?:left|right|short|long) of (?:the )?(?:flag|green|pin))?$/);
- if(m)return plan([{type:'shot',hole,club:m[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),total:Number(m[2])}]);
- m=text.match(/^(?:i )?(?:just )?hit (?:my |a |an )?(mini driver|driver|[2-9][ -]?(?:iron|wood|hybrid))$/);if(m)return plan([{type:'shot',hole,club:m[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}]);
+ m=text.match(singleShot);
+ if(m)return plan([{type:'shot',hole,club:m[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),...(m[2]?{total:Number(m[2])}:{})}]);
  m=text.match(/^(?:i )?(?:just )?hit (?:a |my )?(\d+)[ -]yards? drive$/);if(m)return plan([{type:'shot',hole,club:'Driver',total:Number(m[1])}]);
  m=text.match(/^(?:i )?(?:scored|shot|made|finished with|finished (?:the )?hole with|final score(?: is| was)?) (?:a )?(\d+)(?: strokes?)?(?: (?:on|for) hole (\d+))?$/);if(m)return plan([{type:'hole',hole:Number(m[2]||hole),score:Number(m[1])}]);
  // An ordinal identifies the hole, never the stroke count. Validate both.
@@ -46,11 +48,10 @@ function scoreQuestion(raw,state,r){
     /\b(?:should|would|if|need|round|average|handicap|record|log|save|change|update|club|recommend)\b/.test(s))return null;
  const reply=message=>({message,operations:[],needsReview:false});
  const active=Number(state.active.hole);
- const last=[...(state.notes||[])].reverse().find(x=>x.roundId===r.id&&x.kind==='saved'&&!x.undone);
  const ask=()=>reply('Which hole should I recap?');
  // Avoid discarding an explicit target before a question.
  if(s!==full&&/\d|\b(?:hole|holes|first|second|third|previous|last)\b/.test(full.slice(0,full.length-s.length)))return ask();
- const previous=last?.nextHole===active?Number(last.completedHole):null;
+ const previous=previousHole(state,r);
  // Normalize only recap references. Score statements have a separate grammar.
  const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');
  const refs=s.replace(/\b[a-z]+\b/g,w=>ordinals.includes(w)?String(ordinals.indexOf(w)+1):w)
@@ -66,7 +67,7 @@ function scoreQuestion(raw,state,r){
   const rest=refs.replace(/\bthe (score|recap)\b/g,'$1').replace(/\b(?:on )?(?:the )?(?:this|that|previous|last|current) hole\b/,'');
   if(/\b(?:holes?|number|next|before|after|on|the|[a-z]+(?:teenth|tieth))\b|#/.test(rest))return ask();
   if(/\b(?:last|previous) hole\b/.test(refs)&&!previous)return ask();
-  n=/\b(?:this|current) hole\b/.test(refs)?active:previous||active;
+  n=/\b(?:last|previous|that) hole\b/.test(refs)?previous||active:active;
  }
  if(!Number.isInteger(n)||n<1||n>Math.min(18,Number(r.holes||r.courseCard?.holeCount||18)))return ask();
  return reply(savedRecap(r,n));
@@ -78,8 +79,8 @@ function savedRecap(r,n){
  const parts=[],shots=h.shots||[];
  for(const shot of shots){
   const club=String(shot.club||'').toLowerCase();
-  const label=/^(?:(?:mini )?driver|[1-9][ -]?(?:iron|wood|hybrid)|(?:pitching|sand|gap|lob|approach) wedge|chip|putter|putt)$/.test(club)?club:'shot';
-  const yards=Number(shot.total),carry=Number(shot.carry);
+  const label=spokenClub.test(club)||/^(?:chip|putter|putt)$/.test(club)?club:'shot';
+ const yards=Number(shot.total),carry=Number(shot.carry);
   const result=/^(?:fat|fatted|heavy|chunked)$/i.test(shot.result||'')?' caught heavy':'';
   parts.push(label+(yards>0?' '+yards+' yards':carry>0?' carried '+carry+' yards':'')+result);
  }
@@ -101,6 +102,30 @@ function savedRecap(r,n){
 }
 // Only the transcript and actual round activity can disambiguate a finish.
 // A provider-supplied hole number does not establish the golfer's intent.
+function previousHole(state,r){
+ const active=Number(state.active.hole);
+ const link=[...(state.notes||[])].reverse().find(n=>n.roundId===r.id&&n.kind==='saved'&&!n.undone&&n.completedHole&&Number(n.nextHole)===active);
+ if(link&&Number(link.completedHole)===active-1)return active-1;
+ return r.holeData?.some(h=>Number(h.hole)===active-1&&h.score!=null)?active-1:null;
+}
+// Resolve only local, explicit corrections. Never let an unresolved reference
+// fall through to an inferred write on the playing hole.
+function previousTurn(raw,state){
+ if(state.active?.mode!=='round'||!/\b(?:last|previous) hole\b/i.test(raw))return null;
+ const r=state.rounds.find(x=>x.id===state.active.roundId);
+ if(!r)return null;
+ const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
+ const n=previousHole(state,r);
+ const ask={plan:{message:'Please say the hole number and result together.',operations:[],needsReview:true}};
+ if(core.scoreQuestionIntent(raw)||raw.includes('?'))
+  return {plan:parseStatement(raw,state)||{message:'Which hole should I recap?',operations:[],needsReview:false}};
+ const rest=raw.replace(/\b(?:(?:on|for) )?(?:the )?(?:last|previous) hole\b/i,'').trim().replace(/^[, ]+|[, ]+$/g,'');
+ if(!n||explicitNumber(normal(rest))||/\bholes?\b/i.test(rest))return ask;
+ const text='Hole '+n+', '+rest;
+ const plan=parseStatement(text,state);
+ if(plan?.operations.length!==1||plan.operations[0].type!=='hole'||plan.operations[0].hole!==n)return ask;
+ return {text,plan};
+}
 function previousFinish(state){
  const active=state.active;
  if(active?.mode!=='round')return null;
@@ -108,7 +133,7 @@ function previousFinish(state){
  if(!last?.completedHole||Number(last.nextHole)!==Number(active.hole))return null;
  const round=state.rounds?.find(r=>r.id===active.roundId);
  const h=round?.holeData?.find(h=>Number(h.hole)===Number(active.hole));
- if(!round||h?.shots?.length||h?.score!=null||h?.relativeScore!=null||h?.scorePending)return null;
+ if(!round||h?.shots?.length||h?.score!=null||h?.relativeScore!=null||h?.scorePending||h?.putts||h?.chips||h?.penalties)return null;
  return last;
 }
 // Extract a single hole's reported facts. The caller resolves the target.
@@ -193,22 +218,39 @@ function clarifyFinish(raw,state,plan){
  const last=previousFinish(state);
  if(!last)return plan;
  const s=normal(raw).trim();
- if(explicitNumber(s))return plan;
- if(plan?.operations?.some(o=>o.type==='hole'))return askTarget(last,state,raw,plan);
- if(plan)return plan;
- // Unknown result wording can still be recognized as ambiguous before inference.
+ if(explicitNumber(s)||/\b(?:this|current) hole\b/.test(s))return plan;
+ if(plan&&!plan.operations?.some(o=>o.type==='hole'))return plan;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
- if(!core?.scoreQuestionIntent(raw)&&/\b(?:par|bogey|birdie|eagle|albatross|double[d]?|triple[d]?|quadruple[d]?|(?:final )?score[d]?|finished with|putts|putted|chips|penalty|penalties)\b/.test(s))return askTarget(last,state,raw,plan);
- return null;
+ if(core.scoreQuestionIntent(raw)||raw.includes('?'))return plan;
+ if(/^(?:actually|correction|correct|change)\b/.test(s)&&(plan||/\b(?:putts?|putted|chips?|score|par|bogey|birdie|triple|penalties)\b/.test(s)))
+  return askTarget(last,state,raw,plan);
+ const age=Date.now()-Date.parse(last.completedAt||last.createdAt);
+ if(age<0||age>15000)return plan;
+ const clean=x=>normal(x).replace(/[,.!]+/g,' ').trim().replace(/\s+/g,' ');
+ if(clean(raw)===clean(last.notes))return askTarget(last,state,raw,plan);
+ if(!Number.isFinite(age))return plan;
+ const h=state.rounds.find(r=>r.id===state.active.roundId).holeData?.find(x=>Number(x.hole)===Number(last.completedHole));
+ const delta=h?.relativeScore??(h?.score!=null&&h.par!=null?h.score-h.par:null);
+ const op=plan?.operations.find(o=>o.type==='hole');
+ // Compare the saved outcome with a proposed outcome in the same units.
+ // Short restatements are evidence for a clarification only, never a write.
+ const label=clean(s).replace(/^(?:yeah |yes )?(?:i )?(?:a |an )?/,'')
+  .replace(/(?: (?:it|that hole))?(?: again)?$/,'')
+  .replace(/^(doubl|tripl|quadrupl)(?:e|ed)$/,'$1e bogey');
+ const repeatedLabel=Object.hasOwn(deltas,label)&&deltas[label]===delta;
+ const repeatedScore=op&&!detailSummary(op)&&!plan.operations.some(o=>o.type==='shot')&&
+  (op.score!=null&&op.score===h?.score||op.relativeScore!=null&&op.relativeScore===delta);
+ if(repeatedLabel||repeatedScore)return askTarget(last,state,raw,plan);
+ return plan;
 }
 function parse(raw,state){
- return clarifyFinish(raw,state,parseStatement(raw,state));
+ return previousTurn(raw,state)?.plan||clarifyFinish(raw,state,parseStatement(raw,state));
 }
 function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.roundId);if(state.active?.mode!=='round'||!r)return null;// Remove only leading conversational fillers. Keep negatives and questions intact.
  const question=normal(raw).trim();
  if(/^(?:what|which|show me|tell me|recap|remind me)\b/.test(question)&&/\b(?:shots?|putts?|chips?)\b/.test(question)&&/\b(?:previous|last) hole\b/.test(question)&&!/\d/.test(question)){
-  const last=[...(state.notes||[])].reverse().find(n=>n.roundId===r.id&&n.kind==='saved'&&!n.undone);
-  return {message:last?.completedHole&&last.nextHole===Number(state.active.hole)?savedRecap(r,last.completedHole):'Which hole should I recap?',needsReview:false,operations:[]};
+  const previous=previousHole(state,r);
+  return {message:previous?savedRecap(r,previous):'Which hole should I recap?',needsReview:false,operations:[]};
  }
  const answer=scoreQuestion(raw,state,r);if(answer)return answer;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
@@ -237,7 +279,7 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
  const achieved=s.match(/^(?:that was my (?:first )?|i did it[, ]+)(par|birdie|eagle|bogey|double bogey|triple bogey)(?: of the day)?$/);
  if(achieved)return {message:'Hole result recorded.',needsReview:false,operations:[{type:'hole',hole:Number(state.active.hole),relativeScore:deltas[achieved[1]]}]};
  const namedHole=s.match(/^(?:on )?hole (\d+)\b/),activeHole=Number(namedHole?.[1]||state.active.hole),Core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null),ending=s.match(/ for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/),tally=Core.narratedHole(ending?s.slice(0,ending.index):raw),saved=r.holeData?.find(h=>Number(h.hole)===activeHole);
- if(tally){if(ending&&saved?.par!=null&&tally.score!==Number(saved.par)+deltas[ending[1]])return {message:'The strokes total '+tally.score+', which differs from '+ending[1]+'. What was your final score?',needsReview:true,operations:[]};if(saved?.shots?.length||saved?.score!=null)return {message:'I already have shots for this hole. What was your final score?',needsReview:true,operations:[]};return {message:'Complete hole recap recorded.',needsReview:false,operations:[...tally.shots.map(shot=>({type:'shot',hole:activeHole,...shot})),{type:'hole',hole:activeHole,score:tally.score,chips:tally.chips,putts:tally.putts}]};}
+ if(tally){if(ending&&saved?.par!=null&&tally.score!==Number(saved.par)+deltas[ending[1]])return {message:'The strokes total '+tally.score+', which differs from '+ending[1]+'. What was your final score?',needsReview:true,operations:[]};if(saved?.shots?.length||saved?.score!=null||saved?.chips||saved?.putts||saved?.penalties||saved?.scorePending)return {message:'I already have shots for this hole. What was your final score?',needsReview:true,operations:[]};return {message:'Complete hole recap recorded.',needsReview:false,operations:[...tally.shots.map(shot=>({type:'shot',hole:activeHole,...shot})),{type:'hole',hole:activeHole,score:tally.score,chips:tally.chips,putts:tally.putts}]};}
  // This terminal phrase supplies a result, not the number of earlier strokes.
  const terminal=s.replace(/-/g,' ').replace(/[.,]/g,' ').replace(/\s+/g,' ').match(/^(?:then )?(?:i )?chipped on and (\d+) putted for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/);
  if(terminal)return {message:'Hole result recorded.',needsReview:false,operations:[{type:'hole',hole:activeHole,chips:1,putts:Number(terminal[1]),relativeScore:deltas[terminal[2]]}]};
@@ -281,5 +323,5 @@ function turnState(raw,state,capturedHole,{retry=false}={}){
  if(capturedHole&&(retry||Number(recent?.completedHole)!==Number(capturedHole)))out.active.hole=Number(capturedHole);
  return out;
 }
-root.ScratchScoreLanguage={parse,holeReply,previousFinish,detailSummary,clarifyFinish,normal,complete,turnState};if(typeof module!=='undefined')module.exports=root.ScratchScoreLanguage;
+root.ScratchScoreLanguage={parse,previousTurn,holeReply,previousFinish,detailSummary,clarifyFinish,normal,complete,turnState};if(typeof module!=='undefined')module.exports=root.ScratchScoreLanguage;
 })(globalThis);

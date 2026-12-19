@@ -10,7 +10,12 @@ function fixture(advanced){
 for(const path of engines)test(rows.length+' labelled utterances with '+path,()=>{
  require(path);const C=globalThis.ScratchCore;assert.equal(typeof C.validatePlan,'function');
  for(const {say,context,expect,...fields} of rows){
-  const d=fixture(context==='advanced'),before=structuredClone(d);
+  const d=fixture(context!=='playing');
+  if(context==='recent triple'){
+   Object.assign(d.notes[0],{createdAt:new Date().toISOString(),notes:'I tripled it'});
+   d.rounds[0].holeData[0].score=7;
+  }
+  const before=structuredClone(d);
   const p=L.parse(say,d);assert.ok(p,say);
   assert.deepEqual(d,before,say);
   C.validatePlan(p);C.validateTranscriptIntent(say,p,d);
@@ -29,10 +34,10 @@ for(const path of engines)test(rows.length+' labelled utterances with '+path,()=
   if(expect==='shot')assert.equal(h.shots.length,1,say);
  }
 });
-test('T32–36 ambiguity covers all hole writes and respects context',()=>{
+test('T32–36 correction ambiguity covers hole writes and respects context',()=>{
  const d=fixture(true);
  for(const field of ['putts','chips','penalties','score','relativeScore','fir','gir']){
-  for(const raw of ['I made par on this hole','on the current hole','Actually, two putts','I two-putted']){
+  for(const raw of ['Actually, two putts','Correction, two putts']){
    const p=L.clarifyFinish(raw,d,{operations:[{type:'hole',hole:2,[field]:1},{type:'move_hole',hole:3}]});
    assert.deepEqual(p.operations,[]);assert.equal(p.needsReview,true);
   }
@@ -44,7 +49,7 @@ test('T32–36 ambiguity covers all hole writes and respects context',()=>{
  assert.deepEqual(L.parse('Hole one, two putts',d).operations,[{type:'hole',hole:1,putts:2}]);
 });
 test('Previous-hole recap distinguishes missing shots, never writes, and rejects stale choices',()=>{
- const d=fixture(true),raw='I made par',before=structuredClone(d);
+ const d=fixture(true),raw='Actually, I made par',before=structuredClone(d);
  const p=L.parse(raw,d);
  assert.match(p.message,/No shot details recorded.*5 on a par 4.*I heard par/);
  const pending={...p.clarification,raw,sourceId:'done',roundId:'r'};

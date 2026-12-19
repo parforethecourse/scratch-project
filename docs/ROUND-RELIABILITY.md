@@ -16,15 +16,15 @@ Actual signed-in iPhone microphone, Google Live response quality, uploaded real 
 
 Deployment evidence belongs in LIVE-STATUS.md; do not infer a deployment from local test results alone.
 
-## Conversational scoring and clarification · QA 001, Round 7
+## Conversational scoring and clarification · QA 001, Round 8
 
-The owner chose to ask every time a hole result is ambiguous after automatic advancement. Elapsed time never chooses the hole. The most recent saved, non-undone note in the active round must link the completed hole to the active one. A shot, stored score, relative score or pending score on the active hole ends that ambiguity. Other rounds and undone entries cannot establish it.
+The active round and playing hole supply the default target. A fresh shot, putt, chip, penalty or score belongs there even immediately after automatic advancement. An explicit hole still has to exist in this round. An unqualified score question refers to the playing hole. A last-hole question reads the prior record. A clear last-hole correction changes only the stated facts there and preserves the playing position. The resolver uses the linked completion or the preceding scored hole on the same card. An unresolved reference asks for a number.
 
-An unnumbered score, putt count, chip count, penalty or other hole update asks for the target. “This hole”, “current hole” and “actually” are insufficient. Explicit numbered holes still pass through validation. Recording a normal new shot is allowed. The browser checks recognized text before inference and checks proposed actions again before applying them. Audio can require transcription first. Neither a guessed model target nor a repeated phrase is authority to overwrite the previous hole.
+After an automatic advance to an untouched hole, a correction without a target can still be ambiguous. So can an immediate repeat of the previous finish. The repeat check uses a 15-second window from completion, falling back to entry time. Legacy entries without a timestamp support only an exact normalized repeat. The comparison uses stored score and par or the relative result. Naming the playing hole explicitly or starting new play disambiguates a repeat. Ordinary unqualified entries never authorize changing the prior hole.
+
+A supported full shot list begins with a club and ends in a putt count or a chip-in. The same club vocabulary covers individual shots and lists. A complete list counts each stroke once. Existing details or a conflicting stated outcome require review. Separate shot reports alone do not imply a final score. Check every position on both 9- and 18-hole cards with different pars and a second round in history.
 
 The prompt describes saved shots on the completed hole, up to eight details, and the recorded score. Missing shot details stay missing. When the caddie can repeat a single locally parsed proposal, it states what it heard. The next reply may name just the hole. The queue retains the original words in memory for one turn, checks the account, round snapshot and completion note, and reparses with the chosen hole. A different reply consumes the choice. Sign-out and reload clear it. A provider proposal alone cannot be replayed. When no safe proposal is available the prompt requests both hole and result.
-
-Earlier tests expected a repeat and a reworded score to select the previous hole. Both now require no write. Unqualified putt corrections follow the same rule. The T28–T30 browser fixture originally expected two unnecessary voice requests. It now expects zero.
 
 ## Testing golf language
 

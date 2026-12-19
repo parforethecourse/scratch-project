@@ -116,36 +116,38 @@ await check('T12 ledger unavailable still permits manual scoring',async()=>{
   assert.equal(calls,1);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
-await check('T28–T30 ambiguous local and provider finishes preserve both holes until named',async()=>{
- let calls=0;
- const mock=route=>{
-  const raw=route.request().postDataJSON().transcript;
-  calls++;
-  const op={type:'hole',relativeScore:3};
-  if(!raw.includes('omitted'))op.hole=2;
-  return route.fulfill({json:{plan:{message:'Triple',needsReview:false,operations:[op]}}});
- };
- await context.route('**/functions/v1/data-caddy',mock);
- try{
-  await page.evaluate(()=>{
-   currentRound().holeData=[{hole:'1',par:5,score:8,relativeScore:3},{hole:'2',par:4}];
-   data.active.hole=2;
-   const last=data.notes.find(n=>n.completedHole===1);
-   data.notes=[{...last,createdAt:new Date(Date.now()-600000).toISOString()}];
-   aiSettings.enabled=true;aiAllowance=null;render();
-  });
-  for(const raw of ['That was my par','it was a triple bogey','tripled it again','I made par','it was a triple bogey, omitted target']){
-   await page.evaluate(t=>converse(t),raw);await idle();
-   const got=await page.evaluate(()=>[data.active.hole,currentRound().holeData[0].score,currentRound().holeData[1].score??null,data.notes.at(-1).result]);
-   assert.deepEqual(got.slice(0,3),[2,8,null],raw);
-   assert.match(got[3],/hole 1 or hole 2/i,raw);
-  }
-  assert.equal(calls,0);
-  await page.evaluate(()=>converse('Hole two was par'));await idle();
-  assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[8,4]);
- }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+await check('T28–T30 current hole after advance, explicit previous correction and read-only recap',async()=>{
+ const before=provider.length;
+ const reset=()=>page.evaluate(()=>{
+  const r=currentRound();r.holeData=[{hole:1,score:4},{hole:2,score:6},{hole:3,par:4,score:5,putts:2},{hole:4,par:4},{hole:5,par:4}];
+  data.active.hole=4;
+  data.notes=[{id:uid(),date:today(),createdAt:new Date().toISOString(),notes:'Bogey',kind:'saved',roundId:r.id,completedHole:3,nextHole:4}];
+  aiSettings.enabled=true;aiAllowance=null;render();
+ });
+ const say=async t=>{await page.evaluate(x=>converse(x),t);await idle();return page.evaluate(()=>data.notes.at(-1).result);};
+ const card=()=>page.evaluate(()=>[data.active.hole,...currentRound().holeData]);
+ await reset();
+ for(const raw of ['I hit driver 230 yards','I hit my 9 iron 120 yards','I chipped on and three-putted']){
+  assert.doesNotMatch(await say(raw),/or hole/i);
+ }
+ const saved=await card(),four=saved[4];
+ assert.equal(saved[0],4);assert.deepEqual(four.shots.map(s=>s.total),[230,120]);
+ assert.deepEqual([four.chips,four.putts,four.score],[1,3,undefined]);
+ assert.match(await say('What did I score on the last hole?'),/Hole 3.*5 on a par 4/);
+ assert.deepEqual(await card(),saved);
+ await say('Actually, I three-putted on the last hole');
+ const corrected=await card();assert.deepEqual([corrected[0],corrected[3].putts,corrected[3].score],[4,3,5]);
+ assert.deepEqual(corrected[4],four);
+ await reset();await say('I made par');
+ const scored=await card();assert.deepEqual([scored[0],scored[3].score,scored[4].score],[5,5,4]);
+ assert.match(await say('I made par'),/hole 4 or hole 5/i);
+ assert.deepEqual(await card(),scored);
+ await reset();
+ assert.match(await say('I have driver 230 yards, 9 iron 120 yards, 1 chip, 2 putts'),/Hole 4.*5, bogey/i);
+ const recap=await card();assert.deepEqual([recap[0],recap[4].score,recap[4].putts,recap[4].chips],[5,5,2,1]);
+ assert.equal(provider.length,before);
 });
-await check('T32–T36 local details ask before inference and audio cannot select a hole',async()=>{
+await check('T32–T36 corrections ask before inference and audio cannot guess the target',async()=>{
  const before=provider.length;
  await page.evaluate(()=>{
   const r=currentRound();r.holeData=[{hole:1,par:5,score:8},{hole:2,par:4}];data.active.hole=2;
@@ -154,15 +156,13 @@ await check('T32–T36 local details ask before inference and audio cannot selec
  });
  const snapshot=()=>page.evaluate(()=>JSON.stringify([data.active,currentRound().holeData]));
  const initial=await snapshot();
- for(const raw of ['I two-putted','Actually, 2 putts','I made par on this hole','I made par on the current hole','I fatted my chip and had to chip again','Two penalty strokes']){
-  await page.evaluate(t=>converse(t),raw);await idle();
-  assert.equal(await snapshot(),initial,raw);
-  assert.match(await page.evaluate(()=>data.notes.at(-1).result),/hole 1 or hole 2/i,raw);
- }
+ await page.evaluate(()=>converse('Actually, 2 putts'));await idle();
+ assert.equal(await snapshot(),initial);
+ assert.match(await page.evaluate(()=>data.notes.at(-1).result),/hole 1 or hole 2/i);
  assert.equal(provider.length,before);
  let audio=0;
  const mock=route=>{audio++;assert.equal(route.request().postDataJSON().mode,'audio');return route.fulfill({json:{
-  transcript:'Two on the green',plan:{message:'Putting',needsReview:false,operations:[{type:'hole',hole:2,putts:2}]}
+  transcript:'Correction, two putts',plan:{message:'Putting',needsReview:false,operations:[{type:'hole',hole:2,putts:2}]}
  }})};
  await context.route('**/functions/v1/data-caddy',mock);
  try{
@@ -193,8 +193,7 @@ await check('T35 clarification recaps the prior shots and accepts a single hole 
  assert.equal(await page.evaluate(()=>currentRound().holeData[0].putts),2);
  await say('Hole one');
  assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].putts,currentRound().holeData[0].score,data.active.hole]),[3,5,2]);
- assert.match(await say('I made par'),/hole 1 or hole 2/i);
- await say('two');
+ assert.match(await say('I made par'),/hole 2.*4, par/i);
  assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[5,4]);
  assert.equal(provider.length,before);
 });
