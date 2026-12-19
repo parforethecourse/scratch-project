@@ -80,6 +80,15 @@ await check('an open-ended finish uses the provider once, saves eight and asks b
   assert.equal(calls,1);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
+await check('T27 rephrased triple after advancement asks without scoring hole two',async()=>{
+ const before=provider.length;
+ for(const raw of ['I tripled it','yeah, a triple']){
+  await page.evaluate(text=>converse(text),raw);await idle();
+  const snapshot=await page.evaluate(()=>[data.active.hole,currentRound().holeData[0].score,currentRound().holeData[1].score??null,data.notes.at(-1).kind,data.notes.at(-1).result]);
+  assert.deepEqual(snapshot.slice(0,4),[2,8,null,'note']);assert.match(snapshot[4],/hole 1 or hole 2/i);
+ }
+ assert.equal(provider.length,before);
+});
 await check('Live bogey question recaps the previous hole without changing scores',async()=>{await page.evaluate(()=>{const h=currentRound().holeData[0];Object.assign(h,{par:4,relativeScore:2,score:6,shots:[{id:uid(),club:'Driver',total:250},{id:uid(),club:'9 iron',total:145}],chips:2,putts:2});data.active.hole=2;render();});const before=await page.evaluate(()=>JSON.stringify(currentRound().holeData));await start();const audio=await page.evaluate(()=>roundMock.audio);await page.evaluate(()=>roundMock.sockets.at(-1).emit({serverContent:{inputTranscription:{text:'Did I bogey that hole?',finished:true}}}));await idle();await page.evaluate(()=>roundMock.sockets.at(-1).emit({toolCall:{functionCalls:[{id:'verify-recap',name:'get_round_context',args:{}}]}}));await page.waitForFunction(()=>roundMock.sent.some(x=>x.toolResponse?.functionResponses?.some(r=>r.id==='verify-recap')));const reply=await page.evaluate(()=>roundMock.sent.flatMap(x=>x.toolResponse?.functionResponses||[]).find(x=>x.id==='verify-recap').response);assert.equal(reply.replyMode,'answer');assert.match(reply.message,/driver 250 yards.*9 iron 145 yards.*2 chips.*2 putts.*6 on a par 4, double bogey/);assert.equal(await page.evaluate(()=>liveTrial?.replyGate?.mode),'speak',JSON.stringify(await page.evaluate(()=>({gate:liveTrial?.replyGate,inputs:liveTrial?.inputs?.map(i=>({id:i.id,finished:i.finished})),active:!!liveTrial}))));await page.evaluate(()=>roundMock.sockets.at(-1).emit({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:'AAAAAA=='}}]},outputTranscription:{text:'Six on a par four, double bogey.'}}}));await page.waitForFunction(before=>roundMock.audio>before,audio);await page.evaluate(()=>stopRoundRecording());assert.equal(await page.evaluate(()=>JSON.stringify(currentRound().holeData)),before);});
 await check('T11 simultaneous repeated finishes save once and call once',async()=>{
  await page.evaluate(()=>{currentRound().holeData=[{hole:'1',par:5},{hole:'2',par:4}];data.notes=[];data.active.hole=1;render();});

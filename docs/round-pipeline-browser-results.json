@@ -35,6 +35,7 @@
     "a differently worded relative finish updates the same completed hole without scoring the next",
     "missing par retains the relative finish and putts without a numeric score or success check",
     "an open-ended finish uses the provider once, saves eight and asks before touching the next hole",
+    "T27 rephrased triple after advancement asks without scoring hole two",
     "Live bogey question recaps the previous hole without changing scores",
     "T11 simultaneous repeated finishes save once and call once",
     "T12 ledger unavailable still permits manual scoring"

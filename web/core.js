@@ -114,8 +114,17 @@ function uncertainScore(raw){
 // Transcripts often omit punctuation and include a name or filler before the question.
 function scoreQuestionText(raw){
  const s=raw.trim().replace(/[’‘]/g,"'");
- const start=s.search(/\b(?:(?:what|how|which|why|where)\s+(?:did|do|does|was|were|is|are|am|can|could|would|should|have|has)\b|what'?s\b|(?:did|do|can|could|would|should)\s+(?:i|my|it|that|this|we|you|the)\b|(?:was|were|is|are|have|has)\s+(?:i|my|we|you)\b|(?:tell|show|remind|give)\s+me\b)/i);
- return start<0?s:s.slice(start);
+ // Weak auxiliaries only start questions after a conversational lead-in.
+ // Never slice an ordinary subject and verb such as "that was my".
+ const lead=/^(?:(?:so|um+|uh+|and|now|ok(?:ay)?|quick question|cadd?ie|hey)[, :.!-]+)/i;
+ let clause=s;
+ while(lead.test(clause)){
+  const addressed=clause.match(/^hey\s+[a-z]+[, :.!-]+(?=(?:what|how|why|where|which|did|do|is|are|was|were|have|has|can|could|would|should|remind|show|tell|give)\b)/i);
+  clause=clause.slice((addressed||clause.match(lead))[0].length);
+ }
+ // Strong question forms can follow an unrecognized name or explicit target.
+ const start=clause.search(/\b(?:(?:what|how|which|why|where)\s+(?:did|do|does|was|were|is|are|am|can|could|would|should|have|has)\b|what'?s\b|(?:tell|show|remind|give)\s+me\b)/i);
+ return start<0?clause:clause.slice(start);
 }
 function scoreQuestionIntent(raw){
  return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));

@@ -105,10 +105,13 @@ function parse(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.rou
  const s=normal(raw).trim().replace(/[.!]+$/,'').trim().replace(/^(?:okay|ok|alright|all right)[, ]+/,'').replace(/^(?:and then|then|and)[, ]+/,'').replace(/\s+/g,' ');if(/\?|^(?:what|why|how|did|do|can|could|should)\b/.test(s)||/\b(?:maybe|perhaps|not sure|i think|if i|don't|do not)\b/.test(s))return null;
  // Immediately after automatic advancement, "that hole" has two plausible
  // targets. Ask before sending a write proposal for the newly active hole.
- if(/\bthat (?:hole|one)\b/.test(s)&&! /\bhole \d+\b/.test(s)){
+ const possibleRepeat=/^(?:(?:yeah|yes|well)[, ]+)?(?:(?:i )?(?:doubled|tripled|quadrupled)(?: it)?|(?:a )?(?:double|triple|quadruple)(?: bogey)?)$/.test(s);
+ if((possibleRepeat||/\bthat (?:hole|one)\b/.test(s))&&! /\bhole \d+\b/.test(s)){
   const last=[...(state.notes||[])].reverse().find(n=>n.roundId===r.id&&n.kind==='saved'&&!n.undone);
   if(last?.completedHole&&last.nextHole===Number(state.active.hole))return {message:'Did you mean hole '+last.completedHole+' or hole '+last.nextHole+'? Please include the hole and result.',needsReview:true,operations:[]};
  }
+ const achieved=s.match(/^(?:that was my (?:first )?|i did it[, ]+)(par|birdie|eagle|bogey|double bogey|triple bogey)(?: of the day)?$/);
+ if(achieved)return {message:'Hole result recorded.',needsReview:false,operations:[{type:'hole',hole:Number(state.active.hole),relativeScore:deltas[achieved[1]]}]};
  const namedHole=s.match(/^(?:on )?hole (\d+)\b/),activeHole=Number(namedHole?.[1]||state.active.hole),Core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null),ending=s.match(/ for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/),tally=Core.narratedHole(ending?s.slice(0,ending.index):raw),saved=r.holeData?.find(h=>Number(h.hole)===activeHole);
  if(tally){if(ending&&saved?.par!=null&&tally.score!==Number(saved.par)+deltas[ending[1]])return {message:'The strokes total '+tally.score+', which differs from '+ending[1]+'. What was your final score?',needsReview:true,operations:[]};if(saved?.shots?.length||saved?.score!=null)return {message:'I already have shots for this hole. What was your final score?',needsReview:true,operations:[]};return {message:'Complete hole recap recorded.',needsReview:false,operations:[...tally.shots.map(shot=>({type:'shot',hole:activeHole,...shot})),{type:'hole',hole:activeHole,score:tally.score,chips:tally.chips,putts:tally.putts}]};}
  // This terminal phrase supplies a result, not the number of earlier strokes.

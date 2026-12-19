@@ -173,3 +173,12 @@ test('QA-012 pending and mismatched request IDs have separate 409 codes',async()
   assert.equal(r.status,409);assert.equal(x.code,code);assert.doesNotMatch(x.error,/same ID|temporarily unavailable/);assert.equal(calls.length,2);
  }
 });
+test('R2 a reported drive survives other intent',async()=>{
+ const shot={type:'shot',hole:1,club:'Driver',total:280};
+ const p=await semanticTurn('That was my best drive, 280 yards',{}, {intent:'other',operations:[shot]});
+ assert.deepEqual(p.operations,[shot]);
+});
+test('R3 achieved birdie survives finish classification',async()=>{
+ const p=await semanticTurn('That was my birdie',{relativeScore:-1},{evidence:'birdie'});
+ assert.deepEqual(p.operations,[{type:'hole',hole:1,relativeScore:-1}]);
+});

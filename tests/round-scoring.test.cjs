@@ -136,3 +136,13 @@ test('T26 nine-hole correction rejects hole fifteen on client and server',()=>{
  for(const ctx of [d,{round:d.rounds[0],active:d.active}])
   assert.throws(()=>C.validateTranscriptIntent('Actually, hole fifteen was a par, not a birdie',plan,ctx),{code:'AI_INTENT_MISMATCH'});
 });
+test('R1 achieved results are score proposals, never recaps',()=>{
+ const d=fresh(),before=structuredClone(d);
+ for(const [raw,delta] of [['That was my par',0],['That was my first birdie of the day',-1],['I did it, birdie',-1]]){
+  const p=L.parse(raw,d);
+  assert.deepEqual(p.operations,[{type:'hole',hole:1,relativeScore:delta}],raw);
+  C.validateTranscriptIntent(raw,p,d);
+  assert.equal(apply(d,L.complete(raw,d,p).plan).rounds[0].holeData[0].score,4+delta);
+  assert.deepEqual(d,before);
+ }
+});
