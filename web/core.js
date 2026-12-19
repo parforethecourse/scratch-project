@@ -108,11 +108,17 @@ function relativeWords(raw){
 function uncertainScore(raw){
  const text=raw.toLowerCase().replace(/[’‘]/g,"'");
  if(/\bmissed\b/.test(text)&&!/\bin for (?:a |an )?(?:bogey|par|birdie|eagle|double bogey)[.! ]*$/.test(text))return true;
- if(/\b(?:hoping|hopefully|tried|try|will|gonna|going\s+to|want|believe|aiming|planning|expect|wish|might|would|could|should)\b|'ll\b/.test(text))return true;
+ if(/\b(?:wanted|hoped|expected|planned|aimed|needed|wanna|gotta|pretty\s+sure|seems|i'd\s+say|roughly|hoping|hopefully|tried|try|will|gonna|going\s+to|want|believe|aiming|planning|expect|wish|might|would|could|should)\b|'ll\b/.test(text))return true;
  return /n't\b|\b(?:didnt|couldnt|wasnt|havent|dont|isnt|not|no|never|think|probably|possibly|perhaps|guess|about|around|unsure|maybe|if|almost|trying|need|hope|practice|yesterday)\b/.test(text);
 }
+// Transcripts often omit punctuation and include a name or filler before the question.
+function scoreQuestionText(raw){
+ const s=raw.trim().replace(/[’‘]/g,"'");
+ const start=s.search(/\b(?:(?:what|how|which|why|where)\s+(?:did|do|does|was|were|is|are|am|can|could|would|should|have|has)\b|what'?s\b|(?:did|do|can|could|would|should)\s+(?:i|my|it|that|this|we|you|the)\b|(?:was|were|is|are|have|has)\s+(?:i|my|we|you)\b|(?:tell|show|remind|give)\s+me\b)/i);
+ return start<0?s:s.slice(start);
+}
 function scoreQuestionIntent(raw){
- return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me)\b/i.test(raw.trim());
+ return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
 }
 function validateTranscriptIntent(raw,plan,context={}){
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
@@ -120,7 +126,9 @@ function validateTranscriptIntent(raw,plan,context={}){
  // Keep explicit corrections only when the plan selects the affirmative result.
  const correction=raw.toLowerCase().match(/^(?:actually|correction)[, ]+hole (\w+) was (?:a |an )?(par|birdie|bogey|eagle|double bogey),? not (?:a |an )?(?:par|birdie|bogey|eagle|double bogey)[.!]?$/);
  const target=correction&&(/^\d+$/.test(correction[1])?Number(correction[1]):numbers.indexOf(correction[1]));
- const confirmed=correction&&target>=1&&target<=18&&plan.operations.length===1&&
+ const round=context.round||context.rounds?.find(r=>r.id===context.active?.roundId);
+ const limit=Number(round?.holes||round?.courseCard?.holeCount||18);
+ const confirmed=correction&&target>=1&&target<=Math.min(18,limit)&&plan.operations.length===1&&
   Number(plan.operations[0].hole)===target&&plan.operations[0].score==null&&
   plan.operations[0].relativeScore===({par:0,birdie:-1,bogey:1,eagle:-2,'double bogey':2})[correction[2]];
  if(scoring&&!confirmed&&(uncertainScore(raw)||scoreQuestionIntent(raw)))
@@ -149,7 +157,7 @@ function validateTranscriptIntent(raw,plan,context={}){
  const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
  const writes=plan.operations.filter(op=>['hole','shot','correct_shot'].includes(op.type)),targets=new Set(writes.map(op=>Number(op.hole||active)).filter(Number.isFinite));
  if(!named.size&&targets.size>1)throw mismatch('This entry did not identify multiple holes.');
- for(const op of writes){const n=Number(op.hole||active);if(named.size?!named.has(n):active>=1&&n!==active)throw mismatch('The interpreted hole was not identified in this entry.');}
+ for(const op of writes){const n=Number(op.hole||active);if(n>limit||(named.size?!named.has(n):active>=1&&n!==active))throw mismatch('The interpreted hole was not identified in this entry.');}
  for(const op of plan.operations){
   if(op.type!=='hole'||op.score==null)continue;
   if(ordinalScore&&Number(op.score)!==Number(ordinalScore[1]))throw mismatch('Score differs from the stated strokes.');
@@ -179,6 +187,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

@@ -38,14 +38,17 @@ function simpleTurn(s,r,active){let text=s.replace(/[.!]+$/,'').replace(/^(?:all
 // Read-only recap. Only controlled golf terms and numbers enter the Live
 // answer. Never forward arbitrary shot notes or treat the question as a score.
 function scoreQuestion(raw,state,r){
- const s=normal(raw).trim();
- if(!/^(?:hey[, ]+)?(?:did|was|is|how|what|can you|could you|tell me|show me|do i)\b/.test(s)||
-    !/\b(?:bogey|bogie|double|triple|birdie|eagle|par|score|recap|walk me through|what did i (?:get|make|shoot)|how did i (?:do|play))\b/.test(s)||
+ const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
+ const full=normal(raw).trim(),s=core?.scoreQuestionText?.(full)??full;
+ if(!/^(?:hey[, ]+)?(?:did|was|is|how|what|whats|remind me|give me|can you|could you|tell me|show me|do i)\b/.test(s)||
+    !/\b(?:bogey|bogie|double|triple|birdie|eagle|par|score|recap|what i (?:made|got|scored)|walk me through|what did i (?:get|make|shoot)|how did i (?:do|play))\b/.test(s)||
     /\b(?:should|would|if|need|round|average|handicap|record|log|save|change|update|club|recommend)\b/.test(s))return null;
  const reply=message=>({message,operations:[],needsReview:false});
  const active=Number(state.active.hole);
  const last=[...(state.notes||[])].reverse().find(x=>x.roundId===r.id&&x.kind==='saved'&&!x.undone);
  const ask=()=>reply('Which hole should I recap?');
+ // Avoid discarding an explicit target before a question.
+ if(s!==full&&/\d|\b(?:hole|holes|first|second|third|previous|last)\b/.test(full.slice(0,full.length-s.length)))return ask();
  const previous=last?.nextHole===active?Number(last.completedHole):null;
  // Normalize only recap references. Score statements have a separate grammar.
  const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');

@@ -115,3 +115,24 @@ test('T17 returning to 4 with an unchanged completion note names hole 3',()=>{
  const before=structuredClone(d),p=L.parse('What did I get?',d);
  assert.match(p.message,/Hole 3.*5 on a par 4/);assert.deepEqual(p.operations,[]);assert.deepEqual(d,before);
 });
+test('T22/T23 local recaps and uncertain finishes preserve the card',()=>{
+ const d=state();d.rounds[0].holeData.push({hole:3,par:4,score:6},{hole:10,par:4,score:5});
+ const before=structuredClone(d);
+ for(const raw of ['So what did I score on three','Hey Claude, what did I score on three']){
+  const p=L.parse(raw,d);assert.match(p.message,/Hole 3.*6 on a par 4/);assert.deepEqual(p.operations,[]);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:3,score:3}]},d),{code:'AI_INTENT_MISMATCH'});
+ }
+ for(const raw of ['whats my score','remind me what I made','give me my score']){
+  const p=L.parse(raw,d);assert.match(p.message,/Hole 10.*5 on a par 4/);assert.deepEqual(p.operations,[]);
+ }
+ for(const prefix of ['wanted','hoped','expected','planned','aimed','needed','wanna','gotta','pretty sure','seems','I’d say','roughly']){
+  const p=L.parse(prefix+' par',d);assert.equal(p.needsReview,true);assert.deepEqual(p.operations,[]);
+ }
+ assert.deepEqual(d,before);
+});
+test('T26 nine-hole correction rejects hole fifteen on client and server',()=>{
+ const d=state();d.rounds[0].holes=9;d.active.hole=9;
+ const plan={operations:[{type:'hole',hole:15,relativeScore:0}]};
+ for(const ctx of [d,{round:d.rounds[0],active:d.active}])
+  assert.throws(()=>C.validateTranscriptIntent('Actually, hole fifteen was a par, not a birdie',plan,ctx),{code:'AI_INTENT_MISMATCH'});
+});

@@ -158,3 +158,18 @@ test('T20 unfinished request returns 409 without inference',async()=>{
  const {handler,calls}=setup({claim:{status:'pending'}});
  assert.equal((await handler(req())).status,409);assert.equal(calls.length,2);
 });
+test('T22 prefixed questions cannot authorize a score',async()=>{
+ const results=[];
+ for(const raw of ['So what did I score on three','Hey Claude, what did I score on three','Um, quick question, did I score three on three']){
+  const p=await semanticTurn(raw,{hole:3,score:3},{intent:'other'});
+  results.push(p.operations);
+ }
+ console.log('T22 proposed operations after validation',JSON.stringify(results));
+ assert.deepEqual(results,[[],[],[]]);
+});
+test('QA-012 pending and mismatched request IDs have separate 409 codes',async()=>{
+ for(const [opts,code] of [[{claim:{status:'pending'}},'request_pending'],[{claimError:'Request ID already used with different content'},'request_conflict']]){
+  const {handler,calls}=setup(opts),r=await handler(req()),x=await r.json();
+  assert.equal(r.status,409);assert.equal(x.code,code);assert.doesNotMatch(x.error,/same ID|temporarily unavailable/);assert.equal(calls.length,2);
+ }
+});
