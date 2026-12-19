@@ -123,17 +123,18 @@ function scoreQuestionText(raw){
   clause=clause.slice((addressed||clause.match(lead))[0].length);
  }
  // A trailing relative clause describes the result, not a new question.
- if(/^(?:birdie|par|eagle|bogey|double bogey|triple bogey),?\s+which was my best[.!]?$/i.test(clause))return clause;
+ const relative=clause.match(/^(.+\b(?:par|birdie|bogey|eagle|albatross)|(?:par|birdie|bogey|eagle|albatross)),?\s+which\s+(?:is|was|felt|seemed)\b/i);
+ if(relative&&!/\b(?:what|how|where|why|did i|can i)\b/i.test(clause))return clause;
  // Strong question forms can follow an unrecognized name or explicit target.
  const start=clause.search(/\b(?:(?:what|how|which|why|where)\s+(?:did|do|does|was|were|is|are|am|can|could|would|should|have|has)\b|what'?s\b|(?:tell|show|remind|give)\s+me\b)/i);
  return start<0?clause:clause.slice(start);
 }
 function scoreQuestionIntent(raw){
- return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what(?!\s+an?\s+drive\b)|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
+ return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what(?!\s+an?\s)|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
 }
 function validateTranscriptIntent(raw,plan,context={}){
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
- const scoring=plan.operations.some(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
+ const scoring=plan.operations.some(o=>o.type==='hole');
  // Keep explicit corrections only when the plan selects the affirmative result.
  const correction=raw.toLowerCase().match(/^(?:actually|correction)[, ]+hole (\w+) was (?:a |an )?(par|birdie|bogey|eagle|double bogey),? not (?:a |an )?(?:par|birdie|bogey|eagle|double bogey)[.!]?$/);
  const target=correction&&(/^\d+$/.test(correction[1])?Number(correction[1]):numbers.indexOf(correction[1]));

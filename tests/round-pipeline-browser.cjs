@@ -140,9 +140,62 @@ await check('T28–T30 ambiguous local and provider finishes preserve both holes
    assert.deepEqual(got.slice(0,3),[2,8,null],raw);
    assert.match(got[3],/hole 1 or hole 2/i,raw);
   }
-  assert.equal(calls,2);
+  assert.equal(calls,0);
   await page.evaluate(()=>converse('Hole two was par'));await idle();
   assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[8,4]);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('T32–T36 local details ask before inference and audio cannot select a hole',async()=>{
+ const before=provider.length;
+ await page.evaluate(()=>{
+  const r=currentRound();r.holeData=[{hole:1,par:5,score:8},{hole:2,par:4}];data.active.hole=2;
+  data.notes=[{id:uid(),notes:'Triple',kind:'saved',mode:'Conversation',date:today(),roundId:r.id,completedHole:1,nextHole:2}];
+  aiSettings.enabled=true;aiAllowance=null;render();
+ });
+ const snapshot=()=>page.evaluate(()=>JSON.stringify([data.active,currentRound().holeData]));
+ const initial=await snapshot();
+ for(const raw of ['I two-putted','Actually, 2 putts','I made par on this hole','I made par on the current hole','I fatted my chip and had to chip again','Two penalty strokes']){
+  await page.evaluate(t=>converse(t),raw);await idle();
+  assert.equal(await snapshot(),initial,raw);
+  assert.match(await page.evaluate(()=>data.notes.at(-1).result),/hole 1 or hole 2/i,raw);
+ }
+ assert.equal(provider.length,before);
+ let audio=0;
+ const mock=route=>{audio++;assert.equal(route.request().postDataJSON().mode,'audio');return route.fulfill({json:{
+  transcript:'Two on the green',plan:{message:'Putting',needsReview:false,operations:[{type:'hole',hole:2,putts:2}]}
+ }})};
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>enqueueRoundTurn('pending',{audioReady:Promise.resolve({audio:'SYNTHETIC'}),engine:'Gemini audio'}));await idle();
+  assert.equal(audio,1);assert.equal(await snapshot(),initial);
+  assert.match(await page.evaluate(()=>data.notes.at(-1).result),/hole 1 or hole 2/i);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('chip events and putt counts are visible without inventing or adding strokes to a score',async()=>{
+ await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:4},{hole:2,par:4}];data.active.hole=1;render();});
+ const before=provider.length;
+ await page.evaluate(()=>converse('I fatted my chip and had to chip again'));await idle();
+ assert.match(await page.evaluate(()=>data.notes.at(-1).result),/2 chips/);
+ assert.equal(await page.evaluate(()=>currentRound().holeData[0].score),undefined);
+ await page.evaluate(()=>converse('I hit 2 putts and finished with a 5'));await idle();
+ assert.deepEqual(await page.evaluate(()=>{const h=currentRound().holeData[0];return [h.chips,h.putts,h.score,data.active.hole]}),[2,2,5,2]);
+ assert.equal(provider.length,before);
+});
+await check('T35 clarification recaps the prior shots and accepts a single hole reply',async()=>{
+ const before=provider.length;
+ await page.evaluate(()=>{
+  const r=currentRound();r.holeData=[{hole:1,par:4,score:5,shots:[{id:uid(),club:'Driver',total:230},{id:uid(),club:'9 Iron',total:120}],chips:1,putts:2},{hole:2,par:4}];
+  data.active.hole=2;data.notes=[{id:uid(),date:today(),kind:'saved',mode:'Conversation',roundId:r.id,notes:'Bogey',completedHole:1,nextHole:2}];render();
+ });
+ const say=async t=>{await page.evaluate(x=>converse(x),t);await idle();return await page.evaluate(()=>data.notes.at(-1).result);};
+ const prompt=await say('Actually, three putts');
+ assert.match(prompt,/driver 230 yards.*9 iron 120 yards.*1 chip.*2 putts.*5 on a par 4.*3 putts.*hole 1 or hole 2/i);
+ assert.equal(await page.evaluate(()=>currentRound().holeData[0].putts),2);
+ await say('Hole one');
+ assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].putts,currentRound().holeData[0].score,data.active.hole]),[3,5,2]);
+ assert.match(await say('I made par'),/hole 1 or hole 2/i);
+ await say('two');
+ assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[5,4]);
+ assert.equal(provider.length,before);
 });
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{releaseAI?.();await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

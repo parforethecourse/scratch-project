@@ -138,7 +138,7 @@ test('T15 future, attempted and uncertain results require clarification',async()
  }
 });
 test('T16 conservative policy keeps ambiguous reports read only',async()=>{
- for(const [raw,relativeScore,ask] of [['Bogey, no penalties',1,true],['Missed the green but made par',0,true],['What a hole, I made birdie!',-1,false],['Actually, that was a par, not a birdie',0,true]]){
+ for(const [raw,relativeScore,ask] of [['Bogey, no penalties',1,true],['Missed the green but made par',0,true],['Actually, that was a par, not a birdie',0,true]]){
   const p=await semanticTurn(raw,{relativeScore});assert.deepEqual(p.operations,[],raw);assert.equal(p.needsReview,ask,raw);
  }
 });
@@ -190,4 +190,13 @@ test('T31 completed birdie and exclamatory drive survive question detection',asy
  assert.deepEqual(birdie.operations,[{type:'hole',hole:1,relativeScore:-1}]);
  const question=await semanticTurn('What a drive, what did I score', {score:4},{intent:'other'});
  assert.deepEqual(question.operations,[]);
+});
+test('T34 relative clauses and exclamations retain the proposed action',async()=>{
+ for(const raw of ['Birdie, which was great','What a hole, birdie!','What a hole, I made birdie!']){
+  const p=await semanticTurn(raw,{relativeScore:-1},{evidence:'birdie'});
+  assert.equal(p.operations[0]?.relativeScore,-1,raw);
+ }
+ const shot={type:'shot',hole:1,club:'Putter'};
+ const p=await semanticTurn('What a putt, 30 feet',{}, {intent:'other',operations:[shot]});
+ assert.deepEqual(p.operations,[shot]);
 });
