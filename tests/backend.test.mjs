@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHandler} from '../supabase/functions/data-caddy/index.ts';
 const user='11111111-1111-4111-8111-111111111111',requestId='22222222-2222-4222-8222-222222222222';
-function setup(options={}){const calls=[];const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'public-test',SUPABASE_SERVICE_ROLE_KEY:'private-test',GEMINI_API_KEY:'gemini-test',GEMINI_MODEL:'free-test-model',GEMINI_FREE_TIER_CONFIRMED:'true',ALLOWED_ORIGINS:'https://example.github.io',...options.env};const handler=createHandler({env:k=>env[k],fetcher:async(url,init)=>{calls.push({url,init});if(url.endsWith('/auth/v1/user'))return Response.json(options.authError?{error:'invalid'}:{id:user},{status:options.authError?401:200});if(url.endsWith('/scratch_claim_ai'))return options.claimError?Response.json({message:options.claimError},{status:options.claimStatus||500}):Response.json(options.claim||{status:'claimed'});if(url.endsWith('/scratch_finish_ai'))return Response.json(null);if(options.offline)throw TypeError('offline');if(url.includes('generativelanguage')&&options.providerResponses?.length)return options.providerResponses.shift();if(url.includes('generativelanguage'))return options.geminiResponse?Response.json(options.geminiResponse):options.geminiError?Response.json({error:{message:options.geminiMessage||'quota'}},{status:options.geminiStatus||429}):Response.json({candidates:[{content:{parts:[{text:JSON.stringify({intent:'other',evidence:'',...(options.plan||{message:'Record',needsReview:false,operations:[{type:'shot',club:'8 Iron',target:145}]})})}]}}]});throw Error('Unexpected network call '+url);}});return {handler,calls};}
+function setup(options={}){const calls=[];const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'public-test',SUPABASE_SERVICE_ROLE_KEY:'private-test',GEMINI_API_KEY:'gemini-test',GEMINI_MODEL:'free-test-model',GEMINI_FREE_TIER_CONFIRMED:'true',ALLOWED_ORIGINS:'https://example.github.io',...options.env};const handler=createHandler({env:k=>env[k],fetcher:async(url,init)=>{calls.push({url,init});if(url.endsWith('/auth/v1/user'))return Response.json(options.authError?{error:'invalid'}:{id:user},{status:options.authError?401:200});if(url.endsWith('/scratch_claim_ai'))return options.claimError?Response.json({message:options.claimError},{status:options.claimStatus||500}):Response.json(options.claim||{status:'claimed'});if(url.endsWith('/scratch_finish_ai'))return Response.json(null);if(options.timeout)throw new DOMException('timeout','TimeoutError');if(options.offline)throw TypeError('offline');if(url.includes('generativelanguage')&&options.providerResponses?.length)return options.providerResponses.shift();if(url.includes('generativelanguage'))return options.geminiResponse?Response.json(options.geminiResponse):options.geminiError?Response.json({error:{message:options.geminiMessage||'quota'}},{status:options.geminiStatus||429}):Response.json({candidates:[{content:{parts:[{text:JSON.stringify({intent:'other',evidence:'',...(options.plan||{message:'Record',needsReview:false,operations:[{type:'shot',club:'8 Iron',target:145}]})})}]}}]});throw Error('Unexpected network call '+url);}});return {handler,calls};}
 const req=(body={},extra={})=>new Request('https://test.supabase.co/functions/v1/data-caddy',{method:'POST',headers:{Origin:'https://example.github.io',Authorization:'Bearer test-user-token','Content-Type':'application/json',...extra},body:JSON.stringify({mode:'voice',requestId,transcript:'145 out hitting eight iron',context:{location:{longitude:1,latitude:2}},...body})});
 const autoCard=()=>({course:'Printed Test',units:'yd',holeCount:18,holes:[{number:1,par:4,strokeIndex:5,score:9}],tees:[{name:'Blue',rating:72,slope:130,yardages:[{hole:1,yardage:385}]},{name:'Green',rating:null,slope:null,yardages:[{hole:1,yardage:340}]}]});
 const autoRequest=()=>req({mode:'course_card',auto:true,image:'data:image/jpeg;base64,AAAA'});
@@ -123,4 +123,38 @@ test('T10 network failure is distinct and cached 502 cannot repeat inference',as
  const b=setup({claim:{status:'cached',response:stored}});
  const replay=await b.handler(req());assert.equal(replay.status,502);
  assert.deepEqual(await replay.json(),body);assert.equal(b.calls.length,2);
+});
+test('T13b punctuation-free questions block a misclassified action',async()=>{
+ for(const raw of ['whats my score','remind me what I made','give me my score']){
+  const p=await semanticTurn(raw,{score:4},{intent:'other'});
+  assert.deepEqual(p.operations,[],raw);assert.equal(p.needsReview,false);
+ }
+});
+test('T15 future, attempted and uncertain results require clarification',async()=>{
+ for(const raw of ["I'm gonna make par","I'll birdie this","I’ll birdie this","hoping for par","tried to birdie","I believe that was a bogey","I am going to make par","I want a par","hopefully par","I will make par"]){
+  const evidence=raw.match(/par|birdie|bogey/)[0];
+  const p=await semanticTurn(raw,{relativeScore:{par:0,birdie:-1,bogey:1}[evidence]},{evidence});
+  assert.equal(p.needsReview,true,raw);assert.deepEqual(p.operations,[],raw);
+ }
+});
+test('T16 conservative policy keeps ambiguous reports read only',async()=>{
+ for(const [raw,relativeScore,ask] of [['Bogey, no penalties',1,true],['Missed the green but made par',0,true],['What a hole, I made birdie!',-1,false],['Actually, that was a par, not a birdie',0,true]]){
+  const p=await semanticTurn(raw,{relativeScore});assert.deepEqual(p.operations,[],raw);assert.equal(p.needsReview,ask,raw);
+ }
+});
+test('T19 interpretation failures have distinct codes and messages',async()=>{
+ const errors=new Set();
+ for(const [opts,status,code] of [
+  [{offline:true},502,'AI_PROVIDER_NETWORK'],[{timeout:true},502,'AI_TIMEOUT'],
+  [{providerResponses:[new Response('{')]},502,'AI_RESPONSE_JSON'],
+  [{plan:{operations:[{type:'invalid'}],message:'x',needsReview:false}},502,'AI_RESPONSE_VALIDATION'],
+  [{geminiError:true},429,'AI_PROVIDER_QUOTA'],[{claimError:'offline'},503,'usage_unavailable']]){
+  const r=await setup(opts).handler(req()),x=await r.json();
+  assert.equal(r.status,status);assert.equal(x.code,code);assert.ok(x.error);errors.add(x.error);
+ }
+ assert.equal(errors.size,6);
+});
+test('T20 unfinished request returns 409 without inference',async()=>{
+ const {handler,calls}=setup({claim:{status:'pending'}});
+ assert.equal((await handler(req())).status,409);assert.equal(calls.length,2);
 });

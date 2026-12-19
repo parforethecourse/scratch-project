@@ -108,16 +108,20 @@ function relativeWords(raw){
 function uncertainScore(raw){
  const text=raw.toLowerCase().replace(/[’‘]/g,"'");
  if(/\bmissed\b/.test(text)&&!/\bin for (?:a |an )?(?:bogey|par|birdie|eagle|double bogey)[.! ]*$/.test(text))return true;
- return /n't\b|\b(?:didnt|couldnt|wasnt|havent|dont|isnt|not|no|never|think|probably|possibly|perhaps|guess|about|around|unsure|maybe|might|if|almost|would|could|should|trying|need|hope|practice|yesterday)\b/.test(text);
+ if(/\b(?:hoping|hopefully|tried|try|will|gonna|going\s+to|want|believe|aiming|planning|expect|wish|might|would|could|should)\b|'ll\b/.test(text))return true;
+ return /n't\b|\b(?:didnt|couldnt|wasnt|havent|dont|isnt|not|no|never|think|probably|possibly|perhaps|guess|about|around|unsure|maybe|if|almost|trying|need|hope|practice|yesterday)\b/.test(text);
 }
 function scoreQuestionIntent(raw){
- return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|how|why|where|which|can|could|would|should|tell me|show me)\b/i.test(raw.trim());
+ return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me)\b/i.test(raw.trim());
 }
 function validateTranscriptIntent(raw,plan,context={}){
+ const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const scoring=plan.operations.some(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
  // Keep explicit corrections only when the plan selects the affirmative result.
  const correction=raw.toLowerCase().match(/^(?:actually|correction)[, ]+hole (\w+) was (?:a |an )?(par|birdie|bogey|eagle|double bogey),? not (?:a |an )?(?:par|birdie|bogey|eagle|double bogey)[.!]?$/);
- const confirmed=correction&&plan.operations.length===1&&plan.operations[0].score==null&&
+ const target=correction&&(/^\d+$/.test(correction[1])?Number(correction[1]):numbers.indexOf(correction[1]));
+ const confirmed=correction&&target>=1&&target<=18&&plan.operations.length===1&&
+  Number(plan.operations[0].hole)===target&&plan.operations[0].score==null&&
   plan.operations[0].relativeScore===({par:0,birdie:-1,bogey:1,eagle:-2,'double bogey':2})[correction[2]];
  if(scoring&&!confirmed&&(uncertainScore(raw)||scoreQuestionIntent(raw)))
   throw Object.assign(Error('Please confirm the final score.'),{code:'AI_INTENT_MISMATCH'});
@@ -127,7 +131,6 @@ function validateTranscriptIntent(raw,plan,context={}){
   if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!==delta)))throw Object.assign(Error('Confirm the relative score.'),{code:'AI_INTENT_MISMATCH'});
   raw=verb;
  }
- const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const text=String(raw).toLowerCase().replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle').replace(new RegExp('\\b('+numbers.join('|')+')\\b','g'),s=>String(numbers.indexOf(s)));
  // An explicit stroke count followed by an ordinal hole is also a final score.
  // Keep both numbers bound to their roles so the hole number cannot become the score.

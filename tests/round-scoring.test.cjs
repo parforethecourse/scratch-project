@@ -96,3 +96,22 @@ test('local uncertain finishes ask without applying the provider guess',()=>{
   assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',relativeScore:0}]},d),/confirm/);
  }
 });
+test('T14 explicit correction binds both hole and result, preserving active 9',()=>{
+ const d=state(),raw='Actually, hole seven was a par, not a birdie';
+ d.active.hole=9;
+ const plan=(hole,relativeScore=0)=>({message:'Correction',needsReview:false,operations:[{type:'hole',hole,relativeScore}]});
+ for(const bad of [plan(3),plan(9),plan(7,-1),plan(undefined)])
+  assert.throws(()=>C.validateTranscriptIntent(raw,bad,d),{code:'AI_INTENT_MISMATCH'});
+ C.validateTranscriptIntent(raw,plan(7),d);
+ const after=apply(d,plan(7));
+ assert.equal(after.active.hole,9);
+ assert.deepEqual(after.rounds[0].holeData.map(h=>h.score),[undefined,undefined,undefined,4,undefined,undefined]);
+});
+test('T17 returning to 4 with an unchanged completion note names hole 3',()=>{
+ const d=fresh();d.active.hole=4;
+ d.notes=[{roundId:'r',kind:'saved',completedHole:3,nextHole:4}];
+ d.rounds[0].holeData.push({hole:3,score:5,par:4});
+ d.active.hole=6;d.active.hole=4;
+ const before=structuredClone(d),p=L.parse('What did I get?',d);
+ assert.match(p.message,/Hole 3.*5 on a par 4/);assert.deepEqual(p.operations,[]);assert.deepEqual(d,before);
+});
