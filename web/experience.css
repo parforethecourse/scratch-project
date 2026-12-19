@@ -13,3 +13,19 @@ header{position:relative}.account-button{background:transparent;border:1px solid
 .entry-feedback{min-height:1.5em;font-weight:650;color:#805b28}.entry-feedback.entry-saved{color:#236442}
 
 .course-upload fieldset{border:0;padding:0;margin:0;min-width:0}.course-upload fieldset:disabled{opacity:.75}.photo-pick{border:1px dashed #c7b783;border-radius:10px;padding:16px}.card-read-status{color:#265440} [hidden]{display:none!important}
+
+/* Round setup uses the same card and color palette as the course library. */
+.before-round{max-width:740px;margin-inline:auto;overflow-wrap:anywhere}
+.card-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.card-picker{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;padding:15px 5px;min-height:54px;border:1px solid var(--line);border-radius:10px;font-size:14px;cursor:pointer;margin:0;color:var(--green);background:var(--paper)}
+.card-picker.primary{background:var(--green);color:white}
+.card-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.card-picker:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.card-preview{display:block;width:100%;max-height:240px;object-fit:contain;background:var(--paper);border-radius:10px}
+.before-round .card-read-status:empty{display:none}
+.before-round .card-exit{border-top:1px solid var(--line);padding-top:16px;margin-top:18px;justify-content:space-between}
+.course-photo-dialog{width:min(96vw,1080px);max-height:94dvh;border:1px solid var(--line);border-radius:16px;color:var(--green);padding:16px}
+.course-photo-dialog::backdrop{background:rgba(10,26,18,.72)}
+.course-photo-dialog .actions{justify-content:space-between;overflow-wrap:anywhere}
+.course-photo-dialog img{display:block;width:100%;height:auto}
+@media(max-width:360px){.card-pickers{grid-template-columns:1fr}}

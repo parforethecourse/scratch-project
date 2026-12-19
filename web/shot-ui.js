@@ -55,6 +55,7 @@ function shotPanel(r){
     ${details.length?'<p>'+details.join('<br>')+'</p>':''}
     ${h.dogleg?'<p>Dogleg · subtraction off</p>':''}
     ${!h.plannedClub&&count>0&&h.score==null&&!h.scorePending&&count<=30?button('Finish with '+count,'confirmShotTally('+n+','+count+')','subtle'):''}
+    ${photoButtons(courseForRound(r),r.tees)}
     <details${shotWatch?' open':''}><summary>Shot tracking &amp; GPS</summary>
       <p class="member-small">Say “I hit driver”, then “187 to the flag, hitting 5 iron”. A selection counts once you confirm the swing or report a new distance. Say “dogleg” to remove subtraction estimates or “my drive went 250” to correct a distance.</p>
       <p class="member-small">Log at the ball. Experimental GPS runs on this screen. Coordinates stay in memory until you leave or stop GPS. Weak or stale locations are skipped. Estimates include roll and are excluded from carry advice.</p>

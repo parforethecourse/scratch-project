@@ -13,6 +13,7 @@
     "test:conversation": "node tests/conversation-browser.cjs",
     "test:assistant": "node tests/assistant-browser.cjs",
     "test:voice": "node tests/voice-browser.cjs",
+    "test:round-card": "node tests/round-card-browser.cjs",
     "test:course-cards": "node tests/course-cards-browser.cjs",
     "test:friendly-inputs": "node tests/friendly-inputs-browser.cjs",
     "test:round-pipeline": "node tests/round-pipeline-browser.cjs",
