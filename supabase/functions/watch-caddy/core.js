@@ -103,7 +103,8 @@ function narratedHole(raw){
   return null;
  }
  if(putts==null||!shots.length)return null;
- return {shots,chips,putts,score:shots.length+chips+putts};
+ const partial=shots.length===1&&!chips&&!/\b(?:whole hole|full hole|recap|tee shot|for (?:a |an )?(?:par|bogey|birdie|eagle|double bogey|triple bogey))\b/i.test(raw);
+ return {shots,chips,putts,...(partial?{partial:true}:{score:shots.length+chips+putts})};
 }
 // Validate relative golf vocabulary independently of sentence structure.
 // A doubled distance or tripled practice volume is not a hole result.
@@ -138,7 +139,7 @@ function scoreQuestionText(raw){
 function scoreQuestionIntent(raw){
  return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what(?!\s+an?\s)|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
 }
-function validateTranscriptIntent(raw,plan,context={}){
+function validateTranscriptIntent(raw,plan,context={},provider=false){
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const scoring=plan.operations.some(o=>o.type==='hole');
  // Keep explicit corrections only when the plan selects the affirmative result.
@@ -164,6 +165,22 @@ function validateTranscriptIntent(raw,plan,context={}){
  const scoreIntent=!!ordinalScore||/\bfinished (?:the hole )?with (?:a )?\d+\b/.test(text)||/\b(?:score|scored|strokes?|par|parred|bogey|birdie|eagle|albatross)\b/.test(text)||/\bi shot (?:a )?(?:\d+|all)\b/.test(text)||/\bi (?:got|made) (?:a )?\d+(?: strokes)?[.!]?\s*$/.test(text)||/\bhole\s+\d+\s+(?:was|is)\s+\d+\b/.test(text)||/\ball (?:fours|fives|sixes)\b/.test(text)||/^\s*(?:hole\s+\d+[,; ]+)?\d+\s*[,;]\s*(?:and\s+)?\d+\s+putt/.test(text);
  const mismatch=message=>Object.assign(Error(message+' Your words are kept for review.'),{code:'AI_INTENT_MISMATCH'});
  const tally=narratedHole(raw);
+ if(provider){
+  const evidence=text.replace(/\b(?:a couple of|a couple|couple of)\b/g,'2').replace(/\b(?:a|an|single) (?=putt|chip|penalty)/g,'1 ');
+  for(const op of plan.operations){
+   if(op.type==='hole'){
+    for(const [key,noun] of Object.entries({putts:'putt(?:s|ed)?',chips:'chip(?:s|ped)?',penalties:'penalt(?:y|ies)'})){
+     if(op[key]==null||tally?.[key]===op[key])continue;
+     if(!new RegExp('\\b'+op[key]+'[ -]+'+noun+'\\b').test(evidence))throw mismatch('Please confirm the stroke counts.');
+    }
+    if(op.score!=null&&(op.putts||0)+(op.chips||0)+(op.penalties||0)>op.score)throw mismatch('Details exceed the score.');
+   }
+   if(['shot','correct_shot'].includes(op.type))for(const key of ['carry','total','proximity','target']){
+    if(op[key]!=null&&!evidence.match(/\d+(?:\.\d+)?/g)?.some(n=>Number(n)===op[key]))throw mismatch('Please confirm the shot distance.');
+   }
+  }
+ }
+ if(tally?.partial&&plan.operations.some(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null)))throw mismatch('Please confirm the final score.');
  if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null))&&!scoreIntent&&!tally)throw mismatch('The interpreted score changes are not supported by this entry.');
  // Bind every structured write to the active hole or holes explicitly named in
  // this utterance. A score word or matching digit cannot authorize other holes.

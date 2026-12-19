@@ -181,5 +181,10 @@
  {"say": "That was my first birdie of the day", "context": "playing", "expect": "record", "relativeScore": -1},
  {"say": "I hit driver 230", "context": "advanced", "expect": "shot", "club": "Driver", "total": 230},
  {"say": "I hit my driver 230 yards", "context": "advanced", "expect": "shot", "club": "Driver", "total": 230},
- {"say": "I hit a 230 yard drive", "context": "advanced", "expect": "shot", "club": "Driver", "total": 230}
+ {"say": "I hit a 230 yard drive", "context": "advanced", "expect": "shot", "club": "Driver", "total": 230},
+ {"say": "Wait, I three-putted", "context": "advanced", "expect": "ask"},
+ {"say": "No, three putts", "context": "advanced", "expect": "ask"},
+ {"say": "I meant three putts", "context": "advanced", "expect": "ask"},
+ {"say": "Make that three putts", "context": "advanced", "expect": "ask"},
+ {"say": "It was actually three putts", "context": "advanced", "expect": "ask"}
 ]

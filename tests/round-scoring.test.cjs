@@ -219,3 +219,47 @@ test('Repeat detection respects elapsed time, actual hole activity, par and expl
   assert.equal(L.parse(last.notes,d).operations[0].hole,2);
  }
 });
+test('QA-023/024 delayed provider and matching detailed repeats use capture time',()=>{
+ const d=fresh();d.active.hole=2;
+ Object.assign(d.rounds[0].holeData[0],{score:5,putts:2});
+ const t=Date.now()-60000;
+ d.notes=[{kind:'saved',roundId:'r',completedHole:1,nextHole:2,createdAt:new Date(t-5000).toISOString(),completedAt:new Date(t).toISOString(),notes:'Two putts and bogeyed that hole'}];
+ const provider={operations:[{type:'hole',hole:2,relativeScore:1}]};
+ for(const ms of [-1000,2000,8000]){
+  d.turnCapturedAt=new Date(t+ms).toISOString();
+  assert.deepEqual(L.clarifyFinish('Yeah that one was a bogey',d,provider).operations,[]);
+  assert.deepEqual(L.parse('I two-putted and made bogey',d).operations,[]);
+  assert.equal(L.parse('I one-putted and made bogey',d).operations[0].hole,2);
+ }
+ d.turnCapturedAt=new Date(t+16000).toISOString();
+ assert.equal(L.parse('I two-putted and made bogey',d).operations[0].hole,2);
+});
+test('QA-025/026 final-hole ambiguity and unscoped corrections',()=>{
+ for(const n of [9,18]){
+  const d=fresh();d.active.hole=n;d.rounds[0].holes=n;
+  d.rounds[0].holeData=[{hole:n-1,par:4,score:5},{hole:n,par:3}];
+  d.notes=[{kind:'saved',roundId:'r',completedHole:n-1,nextHole:n}];
+  assert.equal(L.parse('I made par on the last hole',d).needsReview,true);
+  assert.equal(L.parse('I made par on the previous hole',d).operations[0].hole,n-1);
+  for(const raw of ['Wait, I three-putted','No, three putts','I meant three putts','Make that three putts','It was actually three putts']){
+   assert.deepEqual(L.parse(raw,d).operations,[],raw);
+   assert.deepEqual(L.clarifyFinish(raw,d,{operations:[{type:'hole',hole:n,putts:3}]}).operations,[],raw);
+  }
+ }
+});
+test('QA-027 reject invented provider details and distances',()=>{
+ for(const op of [{type:'hole',putts:4},{type:'hole',chips:2},{type:'shot',club:'Driver',total:300}]){
+  assert.throws(()=>C.validateTranscriptIntent('I hit driver 205 yards',{operations:[op]},fresh(),true),/confirm/);
+ }
+});
+test('QA-028/029 preserve partial lists and pending relative outcomes',()=>{
+ const d=fresh(),raw='9 iron 120 yards and 2 putts',p=L.parse(raw,d);
+ assert.equal(L.complete(raw,d,p).completion,undefined);
+ const h=apply(d,p).rounds[0].holeData[0];
+ assert.deepEqual([h.shots[0].total,h.putts,h.score],[120,2,undefined]);
+ delete d.rounds[0].holeData[0].par;
+ const stated=raw+' for par',q=L.parse(stated,d);
+ C.validateTranscriptIntent(stated,q,d);
+ const pending=apply(d,q).rounds[0].holeData[0];
+ assert.deepEqual([pending.scorePending,pending.relativeScore,pending.reportedScore],['course',0,3]);
+});

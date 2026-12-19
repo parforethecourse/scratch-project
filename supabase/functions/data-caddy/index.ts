@@ -154,7 +154,7 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
      if(intent==='question'||(plan.operations.length&&Core.scoreQuestionIntent(words)))plan={message:plan.operations.length?'What would you like to know?':plan.message,needsReview:false,operations:[]};
      else if(intent==='unclear')plan={message:plan.needsReview&&!plan.operations.length?plan.message:'What should I record?',needsReview:true,operations:[]};
      else if(intent==='finish')plan=reviewFinish(words,evidence,plan,body.context);
-     Core.validateTranscriptIntent(words,plan,body.context);
+     Core.validateTranscriptIntent(words,plan,body.context,true);
     }else Core.validatePlan(plan);
     if(body.mode==='health'){
      // Owner-authenticated synthetic test only. Preserve bounded provider identifiers/counts
