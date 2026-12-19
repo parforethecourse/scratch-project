@@ -8,7 +8,9 @@ test('conversational score finishes use only the intended hole',()=>{
   const a=apply(d,L.complete(raw,d,p).plan);assert.equal(a.rounds[0].holeData[0].score,n);assert.equal(a.active.hole,2);assert.equal(a.rounds[0].holeData[1].score,undefined);
  }
  d.active.hole=2;const raw='Okay, I got a four on the first hole.',p=L.parse(raw,d);C.validateTranscriptIntent(raw,p,d);assert.equal(apply(d,L.complete(raw,d,p).plan).active.hole,2);
- for(const q of ['And then I two-putted for par?','Okay, maybe I got four on the first hole.','I did not two-putt for bogey.'])assert.equal(L.parse(q,d),null);
+ for(const q of ['And then I two-putted for par?','Okay, maybe I got four on the first hole.'])assert.equal(L.parse(q,d),null);
+ const denied=L.parse('I did not two-putt for bogey.',d);
+ assert.equal(denied.needsReview,true);assert.deepEqual(denied.operations,[]);
 });
 test('spoken relative finishes work after separate shots, with pronouns and dictation hyphens',()=>{
  for(const [raw,delta,putts] of [['I two-putted for par.',0,2],['I two putted for a bogey.',1,2],['I three-putted for double bogey.',2,3],['I finished with a par.',0,null],['I finished with a bogey.',1,null],['I putted for a par.',0,null],['I finished the hole with a birdie.',-1,null]]){
@@ -20,7 +22,9 @@ test('spoken relative finishes work after separate shots, with pronouns and dict
 test('relative finishes preserve pending unknown par and questions or uncertainty never create scores',()=>{
  const d=fresh();delete d.rounds[0].holeData[0].par;const raw='I two-putted for par.',p=L.parse(raw,d);assert.ok(p);C.validateTranscriptIntent(raw,p,d);const out=apply(d,L.complete(raw,d,p).plan);assert.equal(out.active.hole,1);assert.equal(out.rounds[0].holeData[0].score,undefined);assert.equal(out.rounds[0].holeData[0].relativeScore,0);assert.equal(out.rounds[0].holeData[0].putts,2);assert.equal(out.rounds[0].holeData[0].scorePending,'course');
  assert.deepEqual(L.parse('Did I two-putt for par?',fresh()).operations,[]);
- for(const s of ['I think I finished with a par.','Maybe I two-putted for bogey.','I did not finish with par.'])assert.equal(L.parse(s,fresh()),null,s);
+ for(const s of ['I think I finished with a par.','Maybe I two-putted for bogey.','I did not finish with par.']){
+  const p=L.parse(s,fresh());assert.equal(p.needsReview,true,s);assert.deepEqual(p.operations,[],s);
+ }
 });
 const text='I scored a bogey on four, par on five, double bogey on six, birdie on seven, bogey on eight, and par on nine.';
 const state=()=>({rounds:[{id:'r',date:'2026-12-11',course:'Hypothetical course only',tees:'Green',holes:18,holeData:[4,3,5,4,3,4].map((par,i)=>({hole:i+4,par,...(i===0?{putts:2,fir:'yes',shots:[{id:'shot',club:'Driver',total:230}]}:{})}))}],practice:[],notes:[],active:{mode:'round',roundId:'r',hole:10}});
@@ -62,4 +66,33 @@ test('recaps use recorded detail only and flag inconsistent counts without scori
  const conflict=L.parse('What did I make on hole one?',d);
  assert.match(conflict.message,/don’t add up/);assert.doesNotMatch(conflict.message,/heavy/);
  delete h.score;assert.match(L.parse('Did I bogey that hole?',d).message,/confirmed final score/);
+});
+
+test('T1–T8 recap references never mutate state or silently switch holes',()=>{
+ const d=fresh(),r=d.rounds[0];
+ Object.assign(r.holeData[0],{score:6});
+ function check(ref,expected){
+  const before=structuredClone(d),p=L.parse('What did I score on '+ref+'?',d);
+  assert.deepEqual(d,before);assert.deepEqual(p.operations,[]);assert.match(p.message,expected,ref);
+ }
+ const ask=/Which hole/;
+ d.active.hole=2;
+ check('the first hole',/Hole 1.*double bogey/);
+ check('the third hole',/hole 3\./);check('the eighteenth hole',/hole 18\./);
+ for(const ref of ['7th hole','number 7','#7','the seventh hole'])check(ref,/no shots or score recorded for hole 7/);
+ for(const ref of ['the hole before','the next hole','holes 1 and 2','hole 0','hole 19','the last hole','hole zebra'])check(ref,ask);
+ const note={roundId:'r',kind:'saved',completedHole:4,nextHole:5};
+ d.notes=[note];d.active.hole=5;check('the second hole',/Hole 2/);
+ note.completedHole=3;note.nextHole=d.active.hole=4;check('the last hole',/hole 3\./);
+ note.undone=true;check('the last hole',ask);
+ note.undone=false;note.roundId='old';check('the last hole',ask);
+ r.holes=9;check('the eighteenth',ask);
+});
+test('local uncertain finishes ask without applying the provider guess',()=>{
+ const d=fresh();
+ for(const raw of ['I didn’t make par','I think that was a bogey','Probably a par']){
+  const p=L.parse(raw,d);
+  assert.deepEqual(p.operations,[]);assert.equal(p.needsReview,true);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',relativeScore:0}]},d),/confirm/);
+ }
 });

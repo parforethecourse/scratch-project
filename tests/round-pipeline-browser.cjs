@@ -81,4 +81,30 @@ await check('an open-ended finish uses the provider once, saves eight and asks b
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
 await check('Live bogey question recaps the previous hole without changing scores',async()=>{await page.evaluate(()=>{const h=currentRound().holeData[0];Object.assign(h,{par:4,relativeScore:2,score:6,shots:[{id:uid(),club:'Driver',total:250},{id:uid(),club:'9 iron',total:145}],chips:2,putts:2});data.active.hole=2;render();});const before=await page.evaluate(()=>JSON.stringify(currentRound().holeData));await start();const audio=await page.evaluate(()=>roundMock.audio);await page.evaluate(()=>roundMock.sockets.at(-1).emit({serverContent:{inputTranscription:{text:'Did I bogey that hole?',finished:true}}}));await idle();await page.evaluate(()=>roundMock.sockets.at(-1).emit({toolCall:{functionCalls:[{id:'verify-recap',name:'get_round_context',args:{}}]}}));await page.waitForFunction(()=>roundMock.sent.some(x=>x.toolResponse?.functionResponses?.some(r=>r.id==='verify-recap')));const reply=await page.evaluate(()=>roundMock.sent.flatMap(x=>x.toolResponse?.functionResponses||[]).find(x=>x.id==='verify-recap').response);assert.equal(reply.replyMode,'answer');assert.match(reply.message,/driver 250 yards.*9 iron 145 yards.*2 chips.*2 putts.*6 on a par 4, double bogey/);assert.equal(await page.evaluate(()=>liveTrial?.replyGate?.mode),'speak',JSON.stringify(await page.evaluate(()=>({gate:liveTrial?.replyGate,inputs:liveTrial?.inputs?.map(i=>({id:i.id,finished:i.finished})),active:!!liveTrial}))));await page.evaluate(()=>roundMock.sockets.at(-1).emit({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:'AAAAAA=='}}]},outputTranscription:{text:'Six on a par four, double bogey.'}}}));await page.waitForFunction(before=>roundMock.audio>before,audio);await page.evaluate(()=>stopRoundRecording());assert.equal(await page.evaluate(()=>JSON.stringify(currentRound().holeData)),before);});
+await check('T11 simultaneous repeated finishes save once and call once',async()=>{
+ await page.evaluate(()=>{currentRound().holeData=[{hole:'1',par:5},{hole:'2',par:4}];data.notes=[];data.active.hole=1;render();});
+ let calls=0;
+ const mock=route=>{calls++;return route.fulfill({json:{plan:{message:'Triple bogey',needsReview:false,operations:[{type:'hole',hole:1,relativeScore:3}]}}});};
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>Promise.all([converse('I tripled that hole.'),converse('I tripled that hole.')]));
+  await idle();
+  assert.equal(calls,1);
+  assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].score,data.active.hole,currentRound().holeData[1].score??null,data.notes.filter(n=>n.kind==='saved').length]),[8,2,null,1]);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('T12 ledger unavailable still permits manual scoring',async()=>{
+ let calls=0;
+ const mock=route=>{calls++;return route.fulfill({status:503,json:{code:'usage_unavailable',error:'Use manual scoring.'}});};
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>converse('Please figure out my approach shot from the fairway.'));
+  await idle();assert.equal(calls,1);
+  await page.getByRole('button',{name:'Enter score',exact:true}).click({timeout:4000});
+  await page.getByLabel('Strokes',{exact:true}).fill('5');
+  await page.getByRole('button',{name:'Save score',exact:true}).click();
+  assert.equal(await page.evaluate(()=>currentRound().holeData.find(h=>Number(h.hole)===2).score),5);
+  assert.equal(calls,1);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{releaseAI?.();await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

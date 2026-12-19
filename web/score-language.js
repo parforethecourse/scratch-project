@@ -45,10 +45,26 @@ function scoreQuestion(raw,state,r){
  const reply=message=>({message,operations:[],needsReview:false});
  const active=Number(state.active.hole);
  const last=[...(state.notes||[])].reverse().find(x=>x.roundId===r.id&&x.kind==='saved'&&!x.undone);
- const named=s.match(/\bhole (?:number )?(\d+)\b/);
+ const ask=()=>reply('Which hole should I recap?');
  const previous=last?.nextHole===active?Number(last.completedHole):null;
- if(!named&&!previous&&/\b(?:last|previous) hole\b/.test(s))return reply('Which hole should I recap?');
- const n=named?Number(named[1]):/\bthis hole\b/.test(s)?active:previous||active;
+ // Normalize only recap references. Score statements have a separate grammar.
+ const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');
+ const refs=s.replace(/\b[a-z]+\b/g,w=>ordinals.includes(w)?String(ordinals.indexOf(w)+1):w)
+             .replace(/\b(\d+)(?:st|nd|rd|th)\b/g,'$1');
+ const numbers=refs.match(/\d+/g)||[];
+ let n;
+ if(numbers.length){
+  // Never silently drop a second target or an unknown qualifier.
+  if(numbers.length!==1||/\b(?:next|previous|last|this|that|holes|before|after)\b|[-+]\s*\d/.test(refs))return ask();
+  if(!/(?:\b(?:hole|number|on|the)\s+|#\s*)\d+\b|\b\d+\s+hole\b/.test(refs))return ask();
+  n=Number(numbers[0]);
+ }else{
+  const rest=refs.replace(/\bthe (score|recap)\b/g,'$1').replace(/\b(?:on )?(?:the )?(?:this|that|previous|last|current) hole\b/,'');
+  if(/\b(?:holes?|number|next|before|after|on|the|[a-z]+(?:teenth|tieth))\b|#/.test(rest))return ask();
+  if(/\b(?:last|previous) hole\b/.test(refs)&&!previous)return ask();
+  n=/\b(?:this|current) hole\b/.test(refs)?active:previous||active;
+ }
+ if(!Number.isInteger(n)||n<1||n>Math.min(18,Number(r.holes||r.courseCard?.holeCount||18)))return ask();
  const h=r.holeData?.find(x=>Number(x.hole)===n);
  if(!h)return reply('I have no shots or score recorded for hole '+n+'.');
  const parts=[],shots=h.shots||[];
@@ -77,6 +93,11 @@ function scoreQuestion(raw,state,r){
 }
 function parse(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.roundId);if(state.active?.mode!=='round'||!r)return null;// Remove only leading conversational fillers. Keep negatives and questions intact.
  const answer=scoreQuestion(raw,state,r);if(answer)return answer;
+ const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
+ if(core?.uncertainScore(raw)&&!core.scoreQuestionIntent(raw)&&
+    /\b(?:par|birdie|bogey|eagle|albatross|tripled|doubled|quadrupled|scored)\b/i.test(raw)&&
+    !/^(?:actually|correction)\b/i.test(raw))
+  return {message:'What was your final score for this hole?',needsReview:true,operations:[]};
  if(raw.includes('?'))return null;
  const s=normal(raw).trim().replace(/[.!]+$/,'').trim().replace(/^(?:okay|ok|alright|all right)[, ]+/,'').replace(/^(?:and then|then|and)[, ]+/,'').replace(/\s+/g,' ');if(/\?|^(?:what|why|how|did|do|can|could|should)\b/.test(s)||/\b(?:maybe|perhaps|not sure|i think|if i|don't|do not)\b/.test(s))return null;
  // Immediately after automatic advancement, "that hole" has two plausible
