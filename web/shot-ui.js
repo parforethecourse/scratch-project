@@ -3,9 +3,11 @@
 const shotPositions=new Map();
 let shotWatch=null;
 function shotFix(id){
-  return id&&shotWatch?.roundId===id&&shotWatch.owner===localOwner&&page==='Voice Log'?shotWatch.fix:null;
+  if(!id||shotWatch?.roundId!==id||shotWatch.owner!==localOwner||page!=='Voice Log')return null;
+  return {watch:shotWatch,fix:shotWatch.fix};
 }
 function stopShotGPS(){
+  clearTimeout(shotWatch?.staleTimer);
   if(shotWatch?.id!=null)navigator.geolocation.clearWatch(shotWatch.id);
   shotWatch=null;shotPositions.clear();
 }
@@ -16,14 +18,22 @@ function toggleShotGPS(){
   shotWatch=watch;
   function update(fix,status){
     if(shotWatch!==watch)return;
+    clearTimeout(watch.staleTimer);
     watch.fix=fix;watch.status=status;
+    if(fix&&ScratchShots.reliableFix(fix,Date.now())){
+      watch.staleTimer=setTimeout(()=>update(null,'Stale GPS · use remaining yardages'),Math.max(0,fix.timestamp+10000-Date.now()));
+    }
     const el=$('shotAccuracy');if(el)el.textContent=status;
   }
   try{
     watch.id=navigator.geolocation.watchPosition(p=>{
       const fix={point:[p.coords.longitude,p.coords.latitude],accuracy:p.coords.accuracy,timestamp:p.timestamp};
       update(fix,ScratchShots.reliableFix(fix,Date.now())?'GPS accuracy radius '+Math.ceil(fix.accuracy/.9144)+' yd':'Weak GPS · use remaining yardages');
-    },()=>update(null,'GPS unavailable · use remaining yardages'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+    },error=>{
+      if(shotWatch!==watch)return;
+      if(error.code===1){stopShotGPS();render();toast('Location denied. Use remaining yardages.');}
+      else update(null,'GPS unavailable · use remaining yardages');
+    },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
   }catch{stopShotGPS();toast('Location unavailable. Use remaining yardages.');}
   render();
 }
@@ -44,17 +54,17 @@ function shotPanel(r){
   return `<section class="notice" aria-label="Shot log"><strong>Hole ${n} · ${count} stroke${count===1?'':'s'} logged</strong>
     ${details.length?'<p>'+details.join('<br>')+'</p>':''}
     ${h.dogleg?'<p>Dogleg · subtraction off</p>':''}
-    ${count>0&&h.score==null&&!h.scorePending&&count<=30?button('Finish with '+count,'confirmShotTally('+n+','+count+')','subtle'):''}
-    <details><summary>Shot tracking &amp; GPS</summary>
+    ${!h.plannedClub&&count>0&&h.score==null&&!h.scorePending&&count<=30?button('Finish with '+count,'confirmShotTally('+n+','+count+')','subtle'):''}
+    <details${shotWatch?' open':''}><summary>Shot tracking &amp; GPS</summary>
       <p class="member-small">Say “I hit driver”, then “187 to the flag, hitting 5 iron”. A selection counts once you confirm the swing or report a new distance. Say “dogleg” to remove subtraction estimates or “my drive went 250” to correct a distance.</p>
-      <p class="member-small">Log at the ball. Optional GPS runs on this screen. Coordinates stay in memory until you leave or stop GPS. Weak or stale locations are skipped. Estimates include roll and are excluded from carry advice.</p>
+      <p class="member-small">Log at the ball. Experimental GPS runs on this screen. Coordinates stay in memory until you leave or stop GPS. Weak or stale locations are skipped. Estimates include roll and are excluded from carry advice.</p>
       ${button(shotWatch?'Stop shot GPS':'Start shot GPS','toggleShotGPS()','subtle')}
       <span id="shotAccuracy" role="status">${esc(shotWatch?.status||'')}</span>
     </details></section>`;
 }
 function confirmShotTally(n,count){
   const h=currentRound()?.holeData?.find(x=>+x.hole===n);
-  if(!h||data.active.hole!==n||roundWorker||h.score!=null||ScratchShots.tally(h)!==count)return;
+  if(!h||h.plannedClub||h.scorePending||data.active.hole!==n||roundWorker||h.score!=null||ScratchShots.tally(h)!==count)return;
   return converse('Final score for hole '+n+' is '+count);
 }
 roundScorecard=function(){

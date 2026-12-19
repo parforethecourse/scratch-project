@@ -14,6 +14,10 @@ function recap(s,r,active){
  return {message:'Hole recap recorded.',needsReview:false,operations:[...shots,{type:'hole',hole,putts:Number(ending[1]),relativeScore:deltas[ending[2]]}]};
 }
 function simpleTurn(s,r,active){let text=s.replace(/[.!]+$/,'').replace(/^(?:all right|alright)[, ]+/,'').trim(),hole=active;let prefix=text.match(/^hole (\d+) at ([^.!?]{1,100})[.!]\s*(.*)$/);if(prefix){if(!(' '+r.course.toLowerCase()+' ').includes(' '+prefix[2].trim()+' '))return {message:'Confirm the course in round setup before logging this shot.',needsReview:true,operations:[]};hole=Number(prefix[1]);text=prefix[3];}let m=text.match(/^(?:(?:on )?hole (\d+)[, ]+)(.*)$/);if(m){hole=Number(m[1]);text=m[2];}if(hole<1||hole>Number(r.holes))return null;const plan=operations=>({message:'Recorded on hole '+hole+'.',needsReview:false,operations});
+ m=text.match(/^(?:please )?(?:enter|log|record) (?:my |a score of )?(\d+)(?: strokes?)? (?:and|with) (\d+) putts?(?: (?:for|on) (?:this hole|hole (\d+)))?$/);
+ if(m)return plan([{type:'hole',hole:Number(m[3]||hole),score:Number(m[1]),putts:Number(m[2])}]);
+ m=text.match(/^(?:i )?had (\d+) putts? on hole (\d+)$/);
+ if(m)return plan([{type:'hole',hole:Number(m[2]),putts:Number(m[1])}]);
  m=text.match(/^(?:i )?(?:just )?hit (?:my |a |an )?(mini driver|driver|[2-9][ -]?(?:iron|wood|hybrid)) (\d+)(?: yards?)?(?: (?:just )?(?:left|right|short|long) of (?:the )?(?:flag|green|pin))?$/);
  if(m)return plan([{type:'shot',hole,club:m[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),total:Number(m[2])}]);
  m=text.match(/^(?:i )?(?:just )?hit (?:my |a |an )?(mini driver|driver|[2-9][ -]?(?:iron|wood|hybrid))$/);if(m)return plan([{type:'shot',hole,club:m[1].replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}]);
@@ -46,7 +50,8 @@ function scoreQuestion(raw,state,r){
  const active=Number(state.active.hole);
  const last=[...(state.notes||[])].reverse().find(x=>x.roundId===r.id&&x.kind==='saved'&&!x.undone);
  const named=s.match(/\bhole (?:number )?(\d+)\b/);
- const previous=last?.nextHole===active?Number(last.completedHole):null;
+ const previous=last?.nextHole===active?Number(last.completedHole):
+   /\b(?:last|previous) hole\b/.test(s)&&r.holeData?.some(h=>+h.hole===active-1&&h.score!=null)?active-1:null;
  if(!named&&!previous&&/\b(?:last|previous) hole\b/.test(s))return reply('Which hole should I recap?');
  const n=named?Number(named[1]):/\bthis hole\b/.test(s)?active:previous||active;
  const h=r.holeData?.find(x=>Number(x.hole)===n);
@@ -92,7 +97,11 @@ function parse(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.rou
  if(terminal)return {message:'Hole result recorded.',needsReview:false,operations:[{type:'hole',hole:activeHole,chips:1,putts:Number(terminal[1]),relativeScore:deltas[terminal[2]]}]};
  if(/^(?:(?:then )?i )?(?:\d+[ -](?:putted|putts?)|chipped in)[.!]*$/.test(s))return {message:'What was your final score for this hole? I kept your words.',needsReview:true,operations:[]};
  const simple=simpleTurn(s.replace(/^(?:actually|correction)[, ]+/,'').replace(/^i shot (?:a |an )?(?=par|bogey|double bogey|triple bogey|birdie|eagle)/,'in for '),r,Number(state.active.hole));if(simple)return simple;
- const summary=recap(s,r,Number(state.active.hole));if(summary)return summary;
+ const summary=recap(s,r,Number(state.active.hole));if(summary){
+   if(summary.operations.some(o=>o.type==='shot'&&r.holeData?.some(h=>+h.hole===+o.hole&&h.shots?.length)))
+     return {message:'This hole already has shots. What was your final score?',needsReview:true,operations:[]};
+   return summary;
+ }
  const active=Number(state.active.hole),ops=[],used=new Set(),add=(hole,value,relative=true,score=null)=>{hole=Number(hole);if(!relative&&(!Number.isInteger(Number(value))||Number(value)<1||Number(value)>30))throw Error('Invalid strokes.');if(!Number.isInteger(hole)||hole<1||hole>Number(r.holes)||used.has(hole))throw Error('Choose distinct valid holes.');used.add(hole);ops.push({type:'hole',hole,...(relative?{relativeScore:deltas[value]}:{score:Number(value)}),...(score!=null?{score:Number(score)}:{})});},plan=()=>({message:`Recorded results for ${ops.length} ${ops.length===1?'hole':'holes'}.`,needsReview:false,operations:ops});
  try{let m=s.match(new RegExp('^(?:i )?(?:par|parred) (?:the )?last (\\d+) holes$'));if(m){const count=Number(m[1]);if(r.holeData?.some(h=>Number(h.hole)===active&&h.score!=null))return {message:'Which holes do you mean by the last holes?',needsReview:true,operations:[]};if(count<1||active-count<1)throw Error();for(let n=active-count;n<active;n++)add(n,'par');return plan();}
  if(/\bforgot to log (?:the )?last \d+ holes\b/.test(s))return {message:'What results should I record for those holes?',needsReview:true,operations:[]};

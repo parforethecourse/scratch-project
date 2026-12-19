@@ -3,8 +3,21 @@
 const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',req='33333333-3333-4333-8333-333333333333';
 (async()=>{const db=new PGlite(),checks=[];try{
- await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;insert into auth.users values('${a}'),('${b}');`);
- const dir=path.resolve(__dirname,'../supabase/migrations');for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()){await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));checks.push('Applied '+f);}
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;`);
+ const dir=path.resolve(__dirname,'../supabase/migrations');for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()){// PGlite has no background worker. Capture the real migration's schedule and execute its SQL below.
+ await db.exec(fs.readFileSync(path.join(dir,f),'utf8').replace('create extension if not exists pg_cron with schema pg_catalog;',()=>`
+   create schema cron;
+   create table cron.job(jobid serial primary key,jobname text,schedule text,command text);
+   create table cron.job_run_details(jobid int,end_time timestamptz);
+   create function cron.schedule(text,text,text) returns int language sql as $$
+     insert into cron.job(jobname,schedule,command) values($1,$2,$3) returning jobid
+   $$;`));checks.push('Applied '+f);}
+ const jobs=(await db.query("select * from cron.job where jobname='scratch-round-expiry'")).rows;
+ assert.equal(jobs.length,1);assert.equal(jobs[0].schedule,'*/5 * * * *');
+ await db.exec(jobs[0].command);checks.push('Expiry job SQL and schedule (stubbed scheduler)');
+ await db.exec(fs.readFileSync(path.join(__dirname,'live-database.sql'),'utf8'));
+ checks.push('Role and revocation SQL on disposable PostgreSQL');
+ await db.query('insert into auth.users values($1),($2)',[a,b]);
  const as=async(role,user,fn)=>{await db.exec(`set role ${role};select set_config('request.jwt.claim.sub','${user||''}',false)`);try{return await fn()}finally{await db.exec('reset role');}};
  const fail=async(fn)=>assert.rejects(fn);
  const state=JSON.stringify({rounds:[],practice:[],notes:[],practiceSessions:[],active:null});

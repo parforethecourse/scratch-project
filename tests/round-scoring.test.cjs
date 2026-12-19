@@ -138,3 +138,33 @@ test('club aliases are per account and questions or negations never add a stroke
  assert.throws(()=>G.alias('driver','5 Iron'));
  for(const raw of ['Should I hit driver?', 'I did not hit driver','Maybe a 7 iron','I hit my driver?','I have 187 to the flag, what club should I hit?','I took a practice swing'])assert.equal(G.parse(raw,p.state),null);
 });
+
+test('announcing a tee yardage with the swing does not create a second driver shot',()=>{
+ for(const printed of [null,400,405]){
+   const p=player(printed);
+   p.turn("I'm going to hit my driver");
+   const h=p.turn('400 to the flag, I hit driver');
+   assert.equal(G.tally(h),1);assert.equal(h.shots[0].fromYards,400);
+   assert.equal(p.turn('187 to the flag').shots[0].estimatedYards,213);
+ }
+});
+test('a measured drive consumes the selection and stays separate from the next yardage',()=>{
+ const p=player();p.turn('Going to hit driver');p.turn('I hit a 250-yard drive');
+ const h=p.turn('187 to the flag, going to hit my five iron');
+ assert.equal(G.tally(h),1);assert.equal(h.shots[0].total,250);
+ assert.equal(h.shots[0].estimatedYards,undefined);assert.equal(h.plannedClub.club,'5 Iron');
+});
+test('unconfirmed clubs require clarification before short-game counts or penalties',()=>{
+ const p=player();p.turn('Going to hit driver');
+ for(const text of ['Two putts','I chipped on','I took a penalty stroke']){
+   const plan=G.parse(text,p.state);
+   assert.equal(plan.needsReview,true);assert.equal(plan.operations.length,0);
+ }
+ assert.equal(G.tally(p.turn('I hit driver')),1);
+});
+test('full recaps and late shot descriptions cannot silently duplicate saved strokes',()=>{
+ const p=player();p.turn('I hit driver 250');
+ const recap=L.parse('I hit driver 250, seven iron 145, two putts for par.',p.state);
+ assert.equal(recap.needsReview,true);assert.equal(recap.operations.length,0);
+ p.turn('I scored five');assert.equal(G.parse('I hit driver 250',p.state).needsReview,true);
+});

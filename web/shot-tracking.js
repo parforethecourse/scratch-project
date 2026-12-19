@@ -76,9 +76,14 @@ function parse(raw,state){
     return plan('Distance corrected.',[{type:'correct_shot',shotId:shot.id,total:+correction[1]}],{hole,correct:shot.id});
   }
   if(/^(?:this is a |it is a |it's a )?dog ?leg(?: left| right)?$/.test(s))return detail({},{dogleg:true});
-  if(h.score!=null&&!h.scorePending)return null;
+  if(h.score!=null&&!h.scorePending){
+    if(/^(?:i )?(?:just )?hit (?:my |a |an )?(?:driver|[2-9] (?:iron|wood|hybrid))\b/.test(s))
+      return review('This hole already has a final score. Which hole is this shot for?');
+    return null;
+  }
   if(/^(?:i )?(?:took |take )?(?:a )?(?:free )?drop$/.test(s))return review('Was that a penalty stroke or free relief?');
   let m=s.match(/^(?:i )?(?:took |take |add |had )?(?:a |an |(1|2) )?(?:penalty(?: strokes?| shots?| drop)?|penalties|stroke penalty)$/);
+  if(m&&h.plannedClub)return review('Confirm the swing or undo the club selection before adding a penalty.');
   if(m)return detail({penalties:Number(h.penalties||0)+Number(m[1]||1)},{stop:true});
   if(/^(?:i )?(?:hit (?:the )?fairway|fairway hit|missed (?:the )?fairway(?: left| right)?)$/.test(s))
     return detail({fir:s.includes('missed')?s.match(/left|right/)?.[0]||'no':'yes'},{});
@@ -93,12 +98,14 @@ function parse(raw,state){
     if(!yards||yards>1500)return review('How many yards remain to the flag?');
     s=s.slice(remaining[0].length).replace(/^(?:and then |and |then |so )/,'');
   }
+  // Dictating a measured drive in distance-first order is still a single swing.
+  s=s.replace(/^(?:i )?(?:just )?hit (?:a )?(\d+) yards? drive$/,'hit driver $1 yards');
   const pending=h.plannedClub;
   const ops=[];
   // A declaration alone is a selection. A new ball position or a stated swing confirms it once.
-  if(pending&&yards!=null&&yards!==h.ballYards)ops.push({type:'shot',club:pending.club,swing:pending.swing});
+  if(pending&&yards!=null&&yards!==(h.ballYards??(!h.shots?.length?yardage(r,h):null)))ops.push({type:'shot',club:pending.club,swing:pending.swing});
   const track={hole,yards,dogleg,confirm:ops.length};
-  const finish=()=>plan('Hole '+hole+' updated.',ops.length?ops:[{type:'hole'}],track);
+  const finish=()=>track.stop&&pending&&!track.confirm?review('Did you hit the selected club? Confirm the shot or undo the selection first.'):plan('Hole '+hole+' updated.',ops.length?ops:[{type:'hole'}],track);
   if(!s&&yards!=null)return finish();
   m=s.match(/^(?:i )?(?:had |took |made |hit |just )?(?:(\d+) |a |another )?(putt(?:ed|s)?|chips?|chipped(?: it)?(?: on(?: the green)?| in)?)$/);
   if(m){
@@ -123,6 +130,10 @@ function parse(raw,state){
   if(distance)s=s.slice(0,distance.index);
   const club=s?clubFor(s,state):swing!=='Full'?swing:null;
   if(!club)return null;
+  // Repeating the selected club with its starting distance is one swing.
+  if(track.confirm&&club===pending.club&&h.ballYards==null&&!h.shots?.length){
+    ops.length=0;track.confirm=0;
+  }
   if(club==='Putter'){
     if(distance||intention)return null;
     ops.push({type:'hole',putts:Number(h.putts||0)+1});track.stop=true;return finish();
@@ -153,7 +164,7 @@ function apply(base,plan,meta,{fix,positions,now=Date.now()}={}){
     if(op.type==='hole'&&(op.score!=null||op.relativeScore!=null)){
       delete h.plannedClub;delete h.ballYards;
     }
-    if(!t&&op.type==='shot')delete h.ballYards;
+    if(!t&&op.type==='shot'){delete h.ballYards;delete h.plannedClub;}
   }
   if(!t)return after;
   const h=r.holeData.find(x=>+x.hole===t.hole);

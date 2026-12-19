@@ -142,12 +142,31 @@ await check('opt-in GPS resolves a dogleg with no raw locations in account stora
  assert.match(await page.locator('body').innerText(),/On-course distances/);
  assert.match(await page.locator('body').innerText(),/243 \(1\)/);
 });
+await check('switching to Practice stops dictation and cannot add putts to an open round',async()=>{
+ const before=await page.evaluate(()=>JSON.stringify(currentRound().holeData));
+ await page.evaluate(()=>{
+   go('Voice Log');
+   window.SpeechRecognition=class{start(){window.pendingMic=this;}abort(){this.aborted=true;this.onend();}};
+   startMic();
+ });
+ await page.locator('main').getByRole('button',{name:'Practice',exact:true}).first().click();
+ assert.equal(await page.evaluate(()=>pendingMic.aborted),true);
+ await page.evaluate(async()=>{
+   pendingMic.onresult({results:[[{transcript:'Two putts'}]]});pendingMic.onend();
+   await converse('Two putts');
+ });
+ assert.equal(await page.evaluate(()=>JSON.stringify(currentRound().holeData)),before);
+ assert.match(await page.evaluate(()=>data.notes.at(-1).result),/start a range session/i);
+});
 await check('practice logs stay local with AI on and do not change the round',async()=>{
- const before=provider.length,rounds=await page.evaluate(()=>JSON.stringify(data.rounds));
- await page.evaluate(async()=>{data.active=null;conversationMode='practice';go('Voice Log');await converse('Start a range session');await converse('I hit 90 balls, 10 drives and 15 nine irons');});
+ const before=provider.length,rounds=await page.evaluate(()=>JSON.stringify(ScratchRoundExpiry.withoutTiming(data).rounds));
+ await page.evaluate(async()=>{await converse('Start a range session');await converse('I hit 90 balls, 10 drives and 15 nine irons');});
  assert.equal(await page.evaluate(()=>currentPractice()?.rangeTotal),90);
  assert.equal(await page.evaluate(()=>currentPractice().clubReps['9 Iron']),15);
- assert.equal(await page.evaluate(()=>JSON.stringify(data.rounds)),rounds);
+ assert.equal(await page.evaluate(()=>JSON.stringify(ScratchRoundExpiry.withoutTiming(data).rounds)),rounds);
+ assert.ok(await page.evaluate(()=>data.notes.slice(-2).every(n=>!n.roundId&&n.practiceId===currentPractice().id)));
+ await page.evaluate(()=>converse("I didn't hit 30 balls"));
+ assert.equal(await page.evaluate(()=>currentPractice().rangeTotal),90);
  assert.equal(provider.length,before);
 });
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});
