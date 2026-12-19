@@ -116,4 +116,33 @@ await check('T12 ledger unavailable still permits manual scoring',async()=>{
   assert.equal(calls,1);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
+await check('T28–T30 ambiguous local and provider finishes preserve both holes until named',async()=>{
+ let calls=0;
+ const mock=route=>{
+  const raw=route.request().postDataJSON().transcript;
+  calls++;
+  const op={type:'hole',relativeScore:3};
+  if(!raw.includes('omitted'))op.hole=2;
+  return route.fulfill({json:{plan:{message:'Triple',needsReview:false,operations:[op]}}});
+ };
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>{
+   currentRound().holeData=[{hole:'1',par:5,score:8,relativeScore:3},{hole:'2',par:4}];
+   data.active.hole=2;
+   const last=data.notes.find(n=>n.completedHole===1);
+   data.notes=[{...last,createdAt:new Date(Date.now()-600000).toISOString()}];
+   aiSettings.enabled=true;aiAllowance=null;render();
+  });
+  for(const raw of ['That was my par','it was a triple bogey','tripled it again','I made par','it was a triple bogey, omitted target']){
+   await page.evaluate(t=>converse(t),raw);await idle();
+   const got=await page.evaluate(()=>[data.active.hole,currentRound().holeData[0].score,currentRound().holeData[1].score??null,data.notes.at(-1).result]);
+   assert.deepEqual(got.slice(0,3),[2,8,null],raw);
+   assert.match(got[3],/hole 1 or hole 2/i,raw);
+  }
+  assert.equal(calls,2);
+  await page.evaluate(()=>converse('Hole two was par'));await idle();
+  assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[8,4]);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{releaseAI?.();await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

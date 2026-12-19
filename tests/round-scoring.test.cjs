@@ -53,8 +53,8 @@ test('incomplete putting and duplicate full recap ask for final score without ad
 test('missing par does not prevent numeric completion, but pending relative results do not advance',()=>{const d=fresh();delete d.rounds[0].holeData[0].par;assert.equal(apply(d,L.complete('I shot five.',d,L.parse('I shot five.',d)).plan).active.hole,2);const p=L.complete('In for bogey.',d,L.parse('In for bogey.',d));assert.equal(p.completion,undefined);assert.equal(apply(d,p.plan).active.hole,1);});
 test('last hole stays in round and completed next holes are never silently overwritten',()=>{const d=fresh();d.active.hole=18;d.rounds[0].holeData.push({hole:'18',par:4});const done=L.complete('I shot five.',d,L.parse('I shot five.',d)),a=apply(d,done.plan);assert.equal(a.active.hole,18);assert.equal(a.rounds[0].closed,undefined);assert.match(done.completion.message,/Last hole/);d.active.hole=1;d.rounds[0].holeData[1].score=4;assert.equal(apply(d,L.complete('I shot five.',d,L.parse('I shot five.',d)).plan).active.hole,1);});
 test('scope rejects multiple inferred holes even with a valid score word and matching numbers',()=>{const d=fresh();for(const raw of ['I shot a five.','In for bogey.','On hole one I scored five.'])assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:1,score:5},{type:'hole',hole:3,score:5}]},d),/holes|hole/);assert.doesNotThrow(()=>C.validateTranscriptIntent('Holes one through three were bogey, par and bogey.',{operations:[1,2,3].map(hole=>({type:'hole',hole,relativeScore:1}))},d));});
-test('named shorthand, spoken bogey and differently worded resubmissions keep explicit score intent',()=>{const d=fresh();assert.doesNotThrow(()=>C.validateTranscriptIntent('Hole one, eight, three putts.',{operations:[{type:'hole',hole:1,score:8,putts:3}]},d));assert.equal(apply(d,L.parse('I shot a bogey.',d)).rounds[0].holeData[0].score,5);d.active.hole=2;d.notes=[{id:'done',roundId:'r',kind:'saved',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I shot a bogey.',d,2).active.hole,1);assert.equal(L.turnState('My final score for hole two is five.',d,2).active.hole,2);});
-test('late queued next shot follows advancement while retries and corrections retain their original hole',()=>{const d=fresh();d.active.hole=2;d.notes=[{id:'done',kind:'saved',roundId:'r',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I hit driver 230.',d,1).active.hole,2);assert.equal(L.turnState('I hit driver 230.',d,1,{retry:true}).active.hole,1);assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,1);assert.equal(L.turnState('I finished with five.',d,2).active.hole,1);d.notes.push({id:'new',kind:'saved',roundId:'r',notes:'I hit driver 230.'});assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,2);});
+test('named shorthand, spoken bogey and differently worded resubmissions keep explicit score intent',()=>{const d=fresh();assert.doesNotThrow(()=>C.validateTranscriptIntent('Hole one, eight, three putts.',{operations:[{type:'hole',hole:1,score:8,putts:3}]},d));assert.equal(apply(d,L.parse('I shot a bogey.',d)).rounds[0].holeData[0].score,5);d.active.hole=2;d.notes=[{id:'done',roundId:'r',kind:'saved',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I shot a bogey.',d,2).active.hole,2);assert.deepEqual(L.parse('I shot a bogey.',d).operations,[]);assert.equal(L.turnState('My final score for hole two is five.',d,2).active.hole,2);});
+test('late queued next shot follows advancement while retries and corrections retain their original hole',()=>{const d=fresh();d.active.hole=2;d.notes=[{id:'done',kind:'saved',roundId:'r',notes:'I finished with five.',completedHole:1,nextHole:2}];assert.equal(L.turnState('I hit driver 230.',d,1).active.hole,2);assert.equal(L.turnState('I hit driver 230.',d,1,{retry:true}).active.hole,1);assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,1);assert.equal(L.turnState('I finished with five.',d,2).active.hole,2);assert.deepEqual(L.parse('I finished with five.',d).operations,[]);d.notes.push({id:'new',kind:'saved',roundId:'r',notes:'I hit driver 230.'});assert.equal(L.turnState('Actually, three putts.',d,2).active.hole,2);});
 
 test('recaps use recorded detail only and flag inconsistent counts without scoring',()=>{
  const d=fresh(),h=d.rounds[0].holeData[0];
@@ -145,4 +145,29 @@ test('R1 achieved results are score proposals, never recaps',()=>{
   assert.equal(apply(d,L.complete(raw,d,p).plan).rounds[0].holeData[0].score,4+delta);
   assert.deepEqual(d,before);
  }
+});
+test('T28–T30 no expiry or implicit hole selection after advancement',()=>{
+ const d=fresh();d.active.hole=2;
+ const [one,two]=d.rounds[0].holeData;
+ Object.assign(one,{par:5,score:8,relativeScore:3});
+ d.notes=[{id:'done',kind:'saved',roundId:'r',date:'2026-12-11',createdAt:'2026-12-11T10:00:00Z',completedHole:1,nextHole:2,notes:'I tripled that hole.'}];
+ const before=structuredClone(d);
+ for(const raw of ['That was my par','I made par','I finished with five.','I shot a bogey.']){
+  const turn=L.turnState(raw,d,2),p=L.parse(raw,turn);
+  assert.equal(turn.active.hole,2);assert.equal(p.needsReview,true);
+  assert.deepEqual(p.operations,[]);assert.match(p.message,/hole 1 or hole 2/i);
+ }
+ for(const raw of ['it was a triple bogey','tripled it again']){
+  for(const hole of [1,2,undefined]){
+   const p=L.clarifyFinish(raw,d,{operations:[{type:'hole',hole,relativeScore:3},{type:'move_hole',hole:3}]});
+   assert.equal(p.needsReview,true);assert.deepEqual(p.operations,[]);
+  }
+ }
+ assert.deepEqual(d,before);
+ for(const n of [1,2]){
+  const p=L.parse('Hole '+n+' was par',d);
+  assert.deepEqual(p.operations,[{type:'hole',hole:n,relativeScore:0}]);
+ }
+ two.shots=[{id:'tee',club:'Driver'}];
+ assert.equal(L.parse('I made par',d).operations[0].hole,2);
 });

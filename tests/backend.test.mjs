@@ -182,3 +182,12 @@ test('R3 achieved birdie survives finish classification',async()=>{
  const p=await semanticTurn('That was my birdie',{relativeScore:-1},{evidence:'birdie'});
  assert.deepEqual(p.operations,[{type:'hole',hole:1,relativeScore:-1}]);
 });
+test('T31 completed birdie and exclamatory drive survive question detection',async()=>{
+ const shot={type:'shot',hole:1,club:'Driver',total:280};
+ const drive=await semanticTurn('What a drive, 280 yards',{}, {intent:'other',operations:[shot]});
+ assert.deepEqual(drive.operations,[shot]);
+ const birdie=await semanticTurn('Birdie, which was my best',{relativeScore:-1},{evidence:'Birdie'});
+ assert.deepEqual(birdie.operations,[{type:'hole',hole:1,relativeScore:-1}]);
+ const question=await semanticTurn('What a drive, what did I score', {score:4},{intent:'other'});
+ assert.deepEqual(question.operations,[]);
+});

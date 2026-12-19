@@ -122,12 +122,14 @@ function scoreQuestionText(raw){
   const addressed=clause.match(/^hey\s+[a-z]+[, :.!-]+(?=(?:what|how|why|where|which|did|do|is|are|was|were|have|has|can|could|would|should|remind|show|tell|give)\b)/i);
   clause=clause.slice((addressed||clause.match(lead))[0].length);
  }
+ // A trailing relative clause describes the result, not a new question.
+ if(/^(?:birdie|par|eagle|bogey|double bogey|triple bogey),?\s+which was my best[.!]?$/i.test(clause))return clause;
  // Strong question forms can follow an unrecognized name or explicit target.
  const start=clause.search(/\b(?:(?:what|how|which|why|where)\s+(?:did|do|does|was|were|is|are|am|can|could|would|should|have|has)\b|what'?s\b|(?:tell|show|remind|give)\s+me\b)/i);
  return start<0?clause:clause.slice(start);
 }
 function scoreQuestionIntent(raw){
- return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
+ return isGolfQuestion(raw)||/^(?:(?:hey|okay|ok)[, ]+)?(?:did|do|does|was|were|is|are|what(?!\s+an?\s+drive\b)|whats|how|why|where|which|can|could|would|should|tell me|show me|remind me|give me|have|has|am)\b/i.test(scoreQuestionText(raw));
 }
 function validateTranscriptIntent(raw,plan,context={}){
  const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];

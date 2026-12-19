@@ -38,7 +38,8 @@
     "T27 rephrased triple after advancement asks without scoring hole two",
     "Live bogey question recaps the previous hole without changing scores",
     "T11 simultaneous repeated finishes save once and call once",
-    "T12 ledger unavailable still permits manual scoring"
+    "T12 ledger unavailable still permits manual scoring",
+    "T28–T30 ambiguous local and provider finishes preserve both holes until named"
   ],
   "errors": []
 }
