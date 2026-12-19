@@ -10,7 +10,7 @@ updateConversationState=function(){liveUpdateState();if(liveTrial){const b=$('ro
 converse=function(...args){stopLiveCaddie('Live stopped. Regular round logging is ready.');return liveConverse(...args);};
 stopAssistantCapture=function(...args){stopLiveCaddie();return liveStopCapture(...args);};
 saveAssistantChoice=function(name,value){if(name==='enabled'&&!value||name==='liveVoice'||name==='liveMic')stopLiveCaddie('Voice preference changed. Tap the microphone to start.');return liveChoice(name,value);};
-assistantControls=function(){return liveAssistantControls()+`<details class="round-tools" ${liveTrial?'open':''}><summary>Gemini Live · voice and logging</summary><label><input type="checkbox" style="display:inline;width:auto;min-height:0" ${aiSettings.liveMic?'checked':''} onchange="saveAssistantChoice('liveMic',this.checked)"> Use Gemini Live for the round microphone</label><label>Caddie voice<select id="liveVoiceChoice" onchange="saveAssistantChoice('liveVoice',this.value)">${[['default','Default'],['Kore','Kore'],['Zephyr','Zephyr']].map(([v,label])=>'<option value="'+v+'" '+((aiSettings.liveVoice||'default')===v?'selected':'')+'>'+label+'</option>').join('')}</select></label><p>Tap the main microphone to start or stop after enabling Live. Routine logs use a check and quiet tone. Spoken replies are for questions or missing details. Talk naturally and interrupt replies. The microphone stays on while connected, up to two minutes. Changing voice starts a new session.</p><p>Audio, course context and requested score/distance answers go to Google; free-tier content may be used to improve its products. No precise GPS or photos are sent. Clear logs save on this device with Undo in your journal. Cloud backup is still manual.</p><div class="actions">${button(liveTrial?'Stop Live conversation':'Start Live conversation','toggleLiveCaddie()')}</div><p id="liveTrialStatus" role="status">${esc(liveNotice)}</p><div id="liveTrialJournal" aria-label="Live conversation">${liveLines.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></details>`;};
+assistantControls=function(){return liveAssistantControls()+`<details class="round-tools" ${liveTrial?'open':''}><summary>Optional Live caddie</summary><label>Caddie voice<select id="liveVoiceChoice" onchange="saveAssistantChoice('liveVoice',this.value)">${[['default','Default'],['Kore','Kore'],['Zephyr','Zephyr']].map(([v,label])=>'<option value="'+v+'" '+((aiSettings.liveVoice||'default')===v?'selected':'')+'>'+label+'</option>').join('')}</select></label><p>Start a separate Live conversation for spoken advice. The main microphone uses phone dictation. Live sends audio and golf context to Google for up to two minutes. Transcribed entries still use local scoring rules. No shot coordinates are sent.</p><div class="actions">${button(liveTrial?'Stop Live conversation':'Start Live conversation','toggleLiveCaddie()')}</div><p id="liveTrialStatus" role="status">${esc(liveNotice)}</p><div id="liveTrialJournal" aria-label="Live conversation">${liveLines.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></details>`;};
 go=function(...args){stopLiveCaddie('Live stopped. Check your journal for saved entries.');return liveGo(...args);};
 clearMemberTransient=function(...args){stopLiveCaddie('Live stopped.');liveLines=[];return liveClear(...args);};
 function liveStatus(text){liveNotice=text;const el=$('liveTrialStatus');if(el)el.textContent=text;if(liveTrial)updateConversationState();}
@@ -59,7 +59,7 @@ async function handleLiveTools(s,calls){
       if(!undo){
        if(/\b(?:maybe|perhaps|probably|might|not sure|i think|if i|do not|don’t|don't)\b/i.test(raw))plan={message:'Kept as a memo. What would you like me to record?',needsReview:true,operations:[]};
        else plan=ScratchConversation.quickTurn(normalized(raw),data);
-       if(!plan){const x=await caddyRequest({mode:'voice',requestId:uid(),transcript:raw,context:{...limitedContext(),conversation:data.notes.slice(-6).map(n=>({said:n.notes.slice(0,600),reply:(n.result||'').slice(0,600)}))}});plan=x.plan;}
+       if(!plan)plan={message:'What would you like me to log?',needsReview:true,operations:[]};
        Core.validatePlan(plan);if(plan.operations.some(op=>!['move_hole','hole','shot','correct_shot','note','end'].includes(op.type)))throw Error('Choose a round in setup before starting a different session.');
       }
       if(!liveIsCurrent(s)||s.cancelled.has(call.id))continue;
@@ -85,7 +85,7 @@ async function toggleLiveCaddie(){
  if(liveTrial){stopRoundRecording();return;}
  if(!memberVerified||!session)return;
  if(!roundIsConfigured()){roundSetupOpen=true;render();return;}
- if(!aiSettings.enabled){liveStatus('Enable AI understanding above before starting Live.');return;}
+ if(!aiSettings.enabled){liveStatus('Enable AI summaries and caddie advice before starting Live.');return;}
  if(!navigator.onLine){liveStatus('Live needs an internet connection.');return;}
  if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){liveStatus('Live audio is unavailable in this browser. The regular microphone is still available.');return;}
  if(aiBusy){liveStatus('Wait for the current caddie reply before starting Live.');return;}

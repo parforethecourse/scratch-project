@@ -63,3 +63,78 @@ test('recaps use recorded detail only and flag inconsistent counts without scori
  assert.match(conflict.message,/don’t add up/);assert.doesNotMatch(conflict.message,/heavy/);
  delete h.score;assert.match(L.parse('Did I bogey that hole?',d).message,/confirmed final score/);
 });
+
+const G=require('../web/shot-tracking.js');
+function player(yardage=400,units='yd'){
+ let state=C.validateState({rounds:[{id:'round',course:'Test',holes:18,date:'2026-12-01',
+   courseCard:{id:'card',teeName:'Green',holeCount:18,units,reviewedAt:'2026-12-01',source:'test',holes:[{number:1,par:4,yardage}]},
+   holeData:[]}],practice:[],notes:[],active:{mode:'round',roundId:'round',hole:1}});
+ const positions=new Map();
+ function turn(raw,fix,id=crypto.randomUUID()){
+   const p=G.parse(raw,state)||L.parse(raw,state);
+   assert.ok(p&&!p.needsReview,raw);C.validateTranscriptIntent(raw,p,state);
+   state=G.apply(state,p,{requestId:id,makeId:()=>crypto.randomUUID(),date:'2026-12-01',roundId:'round'},{positions,fix,now:20000});
+   return state.rounds[0].holeData.at(-1);
+ }
+ return {turn,get state(){return state;}};
+}
+test('selection and confirmation are one stroke, remaining distance alone scores nothing',()=>{
+ const p=player();
+ assert.equal(G.tally(p.turn("I'm going to hit my driver")),0);
+ assert.equal(p.turn('I hit my driver').shots[0].distanceSource,'pending');
+ const h=p.turn('Okay, I have one hundred and eighty-seven yards to the flag.');
+ assert.equal(G.tally(h),1);assert.equal(h.score,undefined);
+ assert.equal(h.shots[0].estimatedYards,213);assert.equal(h.shots[0].total,undefined);
+ assert.equal(h.shots[0].carry,undefined);
+ assert.equal(p.turn('I hit my five iron').shots[1].fromYards,187);
+ assert.equal(p.turn('27 yards left').shots[1].estimatedYards,160);
+});
+test('spoken selection alone resolves at the next position and supports switching clubs',()=>{
+ const p=player(500);
+ p.turn('Going to hit driver');p.turn("I'm going to hit my mini driver");
+ const h=p.turn("I have 225 yards in, I'm going to hit my four iron.");
+ assert.equal(h.shots[0].club,'Mini Driver');assert.equal(h.shots[0].estimatedYards,275);
+ assert.equal(h.plannedClub.club,'4 Iron');
+ assert.equal(p.turn('30 left').shots[1].estimatedYards,195);
+});
+test('manual yardages have priority, corrections replace an estimate, IDs are idempotent',()=>{
+ const p=player();
+ p.turn('I hit driver',null,'first');p.turn('I hit driver',null,'first');
+ assert.equal(p.turn('187 to flag, I hit a 5-iron 175 yards').shots.length,2);
+ const h=p.turn('My drive went 250 yards');assert.equal(h.shots[0].total,250);
+ assert.equal(h.shots[0].estimatedYards,undefined);
+ assert.equal(p.turn('10 left').shots[1].total,175);
+});
+test('doglegs, drops, backwards shots, missing cards and recovery shots do not create inflated yardages',()=>{
+ const p=player();p.turn('Driver');p.turn('187 to the flag');
+ assert.equal(p.turn('Dogleg right').shots[0].estimatedYards,undefined);
+ const b=player();b.turn('I hit driver');b.turn('I took a penalty stroke');
+ assert.equal(b.turn('100 yards left').shots[0].estimatedYards,undefined);
+ const q=player();q.turn('Driver');assert.equal(q.turn('425 left').shots[0].distanceSource,'unknown');
+ const d=player(null);d.turn('Driver');assert.equal(d.turn('90 remaining').shots[0].estimatedYards,undefined);
+ d.turn('Punched out with my six iron');assert.equal(d.turn('70 left').shots[1].estimatedYards,undefined);
+});
+test('fresh GPS identifies a dogleg total while only yardage and accuracy leave memory',()=>{
+ const p=player(),a={point:[0,0],accuracy:3,timestamp:19999};
+ p.turn('Dogleg');p.turn('Driver',a);
+ const h=p.turn('187 to the pin, 5 iron',{...a,point:[0.002,0]});
+ assert.equal(h.shots[0].gpsYards,243);assert.equal(h.shots[0].estimatedYards,undefined);
+ assert.deepEqual(h.shots[0].gpsAccuracy,[3,3]);assert.ok(!JSON.stringify(p.state).includes('0.002'));
+ for(const fix of [{...a,accuracy:20},{...a,timestamp:5},{...a,point:[200,2]}]){
+  const b=player();b.turn('Driver',fix);assert.equal(b.turn('187 in',a).shots[0].estimatedYards,213);
+ }
+});
+test('meter card, chips, putts, bunker, pitches and penalties form a running tally only',()=>{
+ const p=player(366,'m');p.turn('I hit driver');assert.equal(p.turn('187 to flag').shots[0].estimatedYards,213);
+ p.turn('Pitch with my gap wedge');p.turn('Bunker shot with my sand wedge');p.turn('I chipped on');
+ p.turn('I two-putted');p.turn('Two putts');const h=p.turn('Two stroke penalty');
+ assert.equal(G.tally(h),8);assert.equal(h.score,undefined);
+ assert.deepEqual(h.shots.map(s=>s.swing),['Full','Pitch','Bunker']);
+});
+test('club aliases are per account and questions or negations never add a stroke',()=>{
+ const p=player(),q=player();p.state.shotAliases=[G.alias('Big stick','Driver')];
+ assert.equal(p.turn('I hit my big stick').shots[0].club,'Driver');
+ assert.equal(G.parse('I hit my big stick',q.state),null);
+ assert.throws(()=>G.alias('driver','5 Iron'));
+ for(const raw of ['Should I hit driver?', 'I did not hit driver','Maybe a 7 iron','I hit my driver?','I have 187 to the flag, what club should I hit?','I took a practice swing'])assert.equal(G.parse(raw,p.state),null);
+});
