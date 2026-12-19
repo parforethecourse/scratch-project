@@ -112,7 +112,11 @@ function relativeWords(raw){
  return String(raw).toLowerCase().replace(/\b(doubl|tripl|quadrupl)ed(?=\s+(?:(?:that|this|the)\s+(?:one|hole)|hole\b)|\s*[.!]?\s*$)/g,'$1e bogey')
   .replace(/\bparred\b/g,'par').replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle');
 }
+function unresolvedHole(raw){
+ return /\b(?:(?:hole|one) (?:before|behind|we (?:just )?(?:finished|played))|holes? ago|(?:last|previous|prior|earlier|next|following) (?:one|holes?)|back on (?:the )?last)\b/i.test(raw);
+}
 function uncertainScore(raw){
+ raw=raw.replace(/\bneeded (?=(?:\d+|one|two|three|four|five) putts?\b(?! to ))/gi,'had ');
  const text=raw.toLowerCase().replace(/[’‘]/g,"'");
  if(/\bmissed\b/.test(text)&&!/\bin for (?:a |an )?(?:bogey|par|birdie|eagle|double bogey)[.! ]*$/.test(text))return true;
  if(/\b(?:wanted|hoped|expected|planned|aimed|needed|wanna|gotta|pretty\s+sure|seems|i'd\s+say|roughly|hoping|hopefully|tried|try|will|gonna|going\s+to|want|believe|aiming|planning|expect|wish|might|would|could|should)\b|'ll\b/.test(text))return true;
@@ -166,6 +170,25 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  const mismatch=message=>Object.assign(Error(message+' Your words are kept for review.'),{code:'AI_INTENT_MISMATCH'});
  const tally=narratedHole(raw);
  if(provider){
+  if(unresolvedHole(raw)&&plan.operations.some(o=>['hole','shot','move_hole'].includes(o.type)))throw mismatch('Which hole did you mean?');
+  const norm=x=>x.toLowerCase().replace(/[ -]/g,'');
+  const shotText=text.replace(/\bdrive\b/g,'driver').replace(/\bputt\b/g,'putter').replace(/,\s*(?=\d+\s+yards)/g,' ');
+  const clubs=[...shotText.matchAll(new RegExp('\\b('+clubPattern+'|putter)\\b','g'))];
+  const shots=plan.operations.filter(o=>o.type==='shot');
+  for(const [i,shot] of shots.entries()){
+   const club=clubs[i];
+   if(shot.club&&(!club||norm(shot.club)!==norm(club[0])))throw mismatch('Please confirm the club.');
+   if(club){
+    const clause=shotText.slice(club.index+club[0].length,clubs[i+1]?.index).split(/[,;]|\band\b/)[0];
+    const distance=clause.match(/^\s*(?:(?:went|about|for|carried|total|carry|was|it)\s+)*(\d+(?:\.\d+)?)\b(?!\s*(?:putt|chip|stroke))/);
+    if(shot.total!=null&&Number(distance?.[1])!==shot.total)throw mismatch('Please confirm the distance for that club.');
+   }
+  }
+  const results=relativeWords(raw).match(/\b(?:albatross|eagle|birdie|par|(?:double |triple |quadruple )?bogey)\b/g)||[];
+  if(!confirmed&&results.length===1){
+   const expected={albatross:-3,eagle:-2,birdie:-1,par:0,bogey:1,'double bogey':2,'triple bogey':3,'quadruple bogey':4}[results[0]];
+   if(plan.operations.some(o=>o.relativeScore!=null&&o.relativeScore!==expected))throw mismatch('Please confirm the result.');
+  }
   const evidence=text.replace(/\b(?:a couple of|a couple|couple of)\b/g,'2').replace(/\b(?:a|an|single) (?=putt|chip|penalty)/g,'1 ');
   for(const op of plan.operations){
    if(op.type==='hole'){
@@ -222,6 +245,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

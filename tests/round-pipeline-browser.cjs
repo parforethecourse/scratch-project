@@ -197,4 +197,19 @@ await check('T35 clarification recaps the prior shots and accepts a single hole 
  assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[5,4]);
  assert.equal(provider.length,before);
 });
+await check('Under-par narration waits for a local yes, accepts a missed chip and honours no',async()=>{
+ const reset=()=>page.evaluate(()=>{data.notes=[];data.active.hole=1;currentRound().holeData=[{hole:1,par:5},{hole:2,par:4}];render();});
+ const say=async raw=>{await page.evaluate(t=>converse(t),raw);await idle();return page.evaluate(()=>data.notes.at(-1).result);};
+ const card=()=>page.evaluate(()=>[data.active.hole,currentRound().holeData[0].score??null,currentRound().holeData[0].shots?.length||0]);
+ const calls=provider.length;
+ for(const answer of ['Yep','No','No, I forgot a chip']){
+  await reset();
+  assert.match(await say('Driver 250 yards, 1 chip, 2 putts'),/birdie/i);
+  assert.deepEqual(await card(),[1,null,0]);
+  const result=await say(answer);
+  assert.deepEqual(await card(),answer==='No'?[1,null,0]:[2,answer==='Yep'?4:5,1],result);
+ }
+ await reset();await say('I made an eagle');assert.deepEqual(await card(),[2,3,0]);
+ assert.equal(provider.length,calls);
+});
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{releaseAI?.();await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

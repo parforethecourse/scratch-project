@@ -97,11 +97,14 @@ function savedRecap(r,n){
  const outcome=Object.keys(deltas).find(k=>deltas[k]===delta)||Math.abs(delta)+(delta>0?' over par':' under par');
  const finish=par>=3&&par<=6?score+' on a par '+par+', '+outcome:score+' strokes. I don’t have the par';
  const accounted=shots.length+Number(h.chips||0)+Number(h.putts||0)+Number(h.penalties||0);
- const mismatch=shots.length&&h.putts!=null&&!shots.some(x=>/putt|chip/i.test(x.club)||/chip/i.test(x.swing))&&accounted!==score;
+ const mismatch=(accounted>score||shots.length&&h.putts!=null)&&!shots.some(x=>/putt|chip/i.test(x.club)||/chip/i.test(x.swing))&&accounted!==score;
  return reply('Hole '+n+'.'+summary+' The card shows '+finish+'.'+(mismatch?' The shot details don’t add up to that score.':''));
 }
 // Only the transcript and actual round activity can disambiguate a finish.
 // A provider-supplied hole number does not establish the golfer's intent.
+function remaining(r,n){
+ return Array.from({length:Number(r.holes)},(_,i)=>i+1).filter(k=>k!==n&&!r.holeData?.some(h=>Number(h.hole)===k&&h.score!=null)).length;
+}
 function previousHole(state,r){
  const active=Number(state.active.hole);
  const link=[...(state.notes||[])].reverse().find(n=>n.roundId===r.id&&n.kind==='saved'&&!n.undone&&n.completedHole&&Number(n.nextHole)===active);
@@ -119,7 +122,7 @@ function previousTurn(raw,state){
  const ask={plan:{message:'Please say the hole number and result together.',operations:[],needsReview:true}};
  if(core.scoreQuestionIntent(raw)||raw.includes('?'))
   return {plan:parseStatement(raw,state)||{message:'Which hole should I recap?',operations:[],needsReview:false}};
- if(Number(state.active.hole)===Number(r.holes)&&/\blast hole\b/i.test(raw))
+ if((Number(state.active.hole)===Number(r.holes)||remaining(r,Number(state.active.hole))===0)&&/\blast hole\b/i.test(raw))
   return {plan:{message:'Please name the hole number. Last could mean the final hole or the previous one.',operations:[],needsReview:true}};
  const rest=raw.replace(/\b(?:(?:on|for) )?(?:the )?(?:last|previous) hole\b/i,'').trim().replace(/^[, ]+|[, ]+$/g,'');
  if(!n||explicitNumber(normal(rest))||/\bholes?\b/i.test(rest))return ask;
@@ -202,6 +205,20 @@ function askTarget(last,state,raw,plan){
  return {message,needsReview:true,operations:[],clarification:{previous,next,repeat:!!summary}};
 }
 function holeReply(raw,pending,state){
+ if(pending?.celebrate){
+  const s=normal(raw).trim().replace(/[.!]+$/,'');
+  if(Number(state.active?.hole)!==pending.hole||Date.now()-pending.at>90000)return null;
+  let text=pending.raw;
+  if(/^(?:no[, ]+)?(?:i )?(?:forgot|missed) (?:a |1 )?chip$/.test(s)){
+   text=text.replace(/(\d+|one|two|three|four|five)[ -]putt/i,'chipped on and $&');
+   if(text===pending.raw)return {plan:{message:'Please repeat the complete hole with the chip.',operations:[],needsReview:true}};
+  }else if(/^(?:no|nope|negative|cancel)\b/.test(s)){
+   return {plan:{message:'Nothing saved. Please repeat the corrected result.',operations:[],needsReview:true}};
+  }else if(!/^(?:yes|yep|yeah|absolutely|correct|that'?s right|that is right|sure|yes please)$/.test(s))return null;
+  const plan=parse(text,state);
+  if(!plan?.operations.some(o=>o.type==='hole'&&o.score===pending.score+(text===pending.raw?0:1)))return {plan:{message:'Please repeat the full result.',operations:[],needsReview:true}};
+  return {text,plan,confirmed:text===pending.raw};
+ }
  if(!pending)return null;
  const match=normal(raw).trim().match(/^(?:hole (?:number )?|number )?(\d+)[.!]?$/);
  if(!match)return null;
@@ -217,6 +234,9 @@ function holeReply(raw,pending,state){
  return {text,plan};
 }
 function clarifyFinish(raw,state,plan){
+ const engine=root.ScratchCore||require('./core.js');
+ if(state.active?.mode==='round'&&engine.unresolvedHole(raw)&&(!plan||plan.operations?.length))
+  return {message:'Which hole did you mean? Please include the hole number and result.',needsReview:true,operations:[]};
  const last=previousFinish(state);
  if(!last)return plan;
  const s=normal(raw).trim();
@@ -224,7 +244,7 @@ function clarifyFinish(raw,state,plan){
  if(plan&&!plan.operations?.some(o=>o.type==='hole'))return plan;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
  if(core.scoreQuestionIntent(raw)||raw.includes('?'))return plan;
- if(/\b(?:actually|correction|correct|change|wait|oops|sorry|meant|make that|instead|scratch that|should be)\b|^no\b/.test(s)&&(plan||/\b(?:putts?|putted|chips?|score|par|bogey|birdie|triple|penalties)\b/.test(s)))
+ if(/\b(?:actually|correction|correct|change|wait|hold on|fix that|update that|my bad|oh no|whoops|oops|sorry|i mean|meant|make that|instead|scratch that|should be)\b|^no\b/.test(s)&&(plan||/\b(?:putts?|putted|chips?|score|par|bogey|birdie|triple|penalties)\b/.test(s)))
   return askTarget(last,state,raw,plan);
  const captured=Date.parse(state.turnCapturedAt);
  const age=(Number.isFinite(captured)?captured:Date.now())-Date.parse(last.completedAt||last.createdAt);
@@ -240,10 +260,10 @@ function clarifyFinish(raw,state,plan){
  const label=clean(s).replace(/^(?:yeah |yes )?(?:i )?(?:a |an )?/,'')
   .replace(/(?: (?:it|that hole))?(?: again)?$/,'')
   .replace(/^(doubl|tripl|quadrupl)(?:e|ed)$/,'$1e bogey');
- const repeatedLabel=Object.hasOwn(deltas,label)&&deltas[label]===delta;
+ const repeatedLabel=Object.hasOwn(deltas,label)&&(delta==null||deltas[label]===delta);
  const repeatedScore=op&&(op.score!=null||op.relativeScore!=null)&&
   (op.score==null||op.score===h?.score)&&(op.relativeScore==null||op.relativeScore===delta)&&
-  ['putts','chips','penalties'].every(k=>op[k]==null||op[k]===(h?.[k]??0))&&
+  ['putts','chips','penalties'].every(k=>op[k]==null||h?.[k]==null||op[k]===h[k])&&
   plan.operations.filter(o=>o.type==='shot').every((o,i)=>o.club===h?.shots?.[i]?.club&&o.total===h.shots[i].total);
  if(repeatedLabel||repeatedScore)return askTarget(last,state,raw,plan);
  return plan;
@@ -306,7 +326,7 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
  }catch{return {message:'Which holes and results should I record? I kept your words for review.',needsReview:true,operations:[]};}}
 // Add the navigation to the same validated transaction as the final result, so
 // Undo restores both. Corrections/catch-up scores never jump the playing hole.
-function complete(raw,state,plan){
+function complete(raw,state,plan,confirmed=false){
  const r=state.rounds?.find(r=>r.id===state.active?.roundId),n=Number(state.active?.hole);
  if(!r||!plan||plan.needsReview||/\b(?:actually|correction|correct|change|instead|previous|last)\b/i.test(raw)||plan.operations.some(o=>['move_hole','end','start_round'].includes(o.type)))return {plan};
  const results=plan.operations.filter(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
@@ -317,8 +337,13 @@ function complete(raw,state,plan){
  const final=next.rounds.find(x=>x.id===r.id).holeData.find(h=>Number(h.hole)===n);
  if(final?.score==null||final.scorePending)return {plan};
  const delta=final.par!=null?Number(final.score)-Number(final.par):null,label=delta===0?'par':delta===1?'bogey':delta===2?'double bogey':delta===-1?'birdie':delta===-2?'eagle':delta!=null?(delta>0?'+':'')+delta+' to par':null;
+ if(!confirmed&&delta<0&&final.par!=null&&results[0].relativeScore==null&&plan.operations.some(o=>o.type==='shot')&&C.narratedHole(raw)){
+  const name=final.score===1?'a hole-in-one':delta===-1?'a birdie':delta===-2?'an eagle':delta===-3?'an albatross':(-delta)+' under par';
+  const greeting=['What a hole!','Nice work!','Wow!'][n%3];
+  return {plan:{message:greeting+' Did you just make '+name+' on hole '+n+'? I counted '+final.score+'.',operations:[],needsReview:true,clarification:{celebrate:true,hole:n,score:final.score,at:Date.now()}}};
+ }
  const target=n<Number(r.holes)?n+1:null,available=target&&!r.holeData?.some(h=>Number(h.hole)===target&&h.score!=null);
- const message='Hole '+n+': '+final.score+(label?', '+label:'')+'. '+(available?'Ready for hole '+target+'.':target?'Next hole already has a score; choose the playing hole.':Array.from({length:n-1},(_,i)=>i+1).some(k=>!r.holeData.some(x=>Number(x.hole)===k&&x.score!=null))?'Last hole recorded. Choose a remaining hole.':'Last hole recorded. Finish round when ready.');
+ const message=(delta<0?'Great shot! ':'')+'Hole '+n+': '+final.score+(label?', '+label:'')+'. '+(available?'Ready for hole '+target+'.':remaining(r,n)===0?'Last hole recorded. Finish round when ready.':target?'Next hole already has a score; choose the playing hole.':'Last hole recorded. Choose a remaining hole.');
  return {plan:{...plan,message,operations:[...plan.operations,...(available?[{type:'move_hole',hole:target}]:[])]},completion:{hole:n,next:available?target:null,message}};
 }
 // Only an explicit retry can restore its capture context. Clarification

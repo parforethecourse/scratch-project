@@ -185,7 +185,12 @@ test('Every playing position in 9 and 18 holes routes shots, details and scores 
    const p=L.parse(raw,d);assert.ok(p?.operations.length,raw);
    C.validateTranscriptIntent(raw,p,d);
    assert.ok(p.operations.every(o=>o.hole===n),raw);
-   const next=apply(d,L.complete(raw,d,p).plan);
+   const first=L.complete(raw,d,p);
+   if(raw.includes(',')&&par>4){
+    assert.deepEqual(first.plan.operations,[]);
+    assert.match(first.plan.message,/birdie/);
+   }
+   const next=apply(d,L.complete(raw,d,p,true).plan);
    assert.deepEqual(next.rounds[0],d.rounds[0]);
    const h=next.rounds[1].holeData[n-1];
    assert.equal(next.active.hole,h.score==null?n:Math.min(n+1,holes));
@@ -262,4 +267,30 @@ test('QA-028/029 preserve partial lists and pending relative outcomes',()=>{
  C.validateTranscriptIntent(stated,q,d);
  const pending=apply(d,q).rounds[0].holeData[0];
  assert.deepEqual([pending.scorePending,pending.relativeScore,pending.reportedScore],['course',0,3]);
+});
+test('QA-034–039 protect relative targets, corrections, and provider bindings',()=>{
+ const d=fresh();d.active.hole=2;d.rounds[0].holeData[0].score=5;
+ d.notes=[{kind:'saved',roundId:'r',completedHole:1,nextHole:2,notes:'bogey',createdAt:new Date().toISOString()}];
+ for(const phrase of ['the hole before','the previous one','an earlier hole','the hole we just finished','two holes ago']){
+  const raw='I made par on '+phrase;
+  assert.deepEqual(L.parse(raw,d).operations,[],raw);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:2,relativeScore:0}]},d,true));
+ }
+ for(const cue of ['I mean','Hold on','Fix that','My bad','Whoops','Oh no'])assert.deepEqual(L.parse(cue+', three putts',d).operations,[]);
+ assert.deepEqual(L.parse('I two-putted and made bogey',d).operations,[]);
+ assert.equal(L.parse('I needed two putts',d).operations[0].putts,2);
+ const shot=(club,total)=>({type:'shot',club,total});
+ for(const [raw,operations] of [['I hit 7 iron 150 yards',[shot('8 Iron',150)]],['I hit 7 iron 150 yards',[shot('Driver',7)]],['driver 230 yards, 9 iron 120 yards',[shot('Driver',120),shot('9 Iron',230)]],['I made par',[{type:'hole',relativeScore:2}]]]){
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations},d,true));
+ }
+});
+test('QA-040 infer from par, never commit before confirmation, honour explicit results',()=>{
+ for(const [par,label] of [[4,'birdie'],[5,'eagle'],[6,'albatross']]){
+  const d=fresh();d.rounds[0].holeData[0].par=par;
+  const raw='3 wood 220 yards, 1 chip, 1 putt';
+  const p=L.complete(raw,d,L.parse(raw,d)).plan;
+  assert.match(p.message,new RegExp(label));assert.deepEqual(p.operations,[]);
+  const reply=L.holeReply('Absolutely',{...p.clarification,raw},d);
+  assert.equal(apply(d,L.complete(reply.text,d,reply.plan,reply.confirmed).plan).active.hole,2);
+ }
 });

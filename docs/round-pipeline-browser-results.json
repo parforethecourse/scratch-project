@@ -42,7 +42,8 @@
     "T28–T30 current hole after advance, explicit previous correction and read-only recap",
     "T32–T36 corrections ask before inference and audio cannot guess the target",
     "chip events and putt counts are visible without inventing or adding strokes to a score",
-    "T35 clarification recaps the prior shots and accepts a single hole reply"
+    "T35 clarification recaps the prior shots and accepts a single hole reply",
+    "Under-par narration waits for a local yes, accepts a missed chip and honours no"
   ],
   "errors": []
 }
