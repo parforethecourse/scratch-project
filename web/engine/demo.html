@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice engine sandbox</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; color: #1d2a22; background: #f6f8f5; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.note { margin: 0 0 12px; color: #55645a; font-size: 14px; }
+  form { display: flex; gap: 8px; margin: 12px 0; }
+  input[type=text] { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; }
+  button { padding: 10px 14px; font-size: 16px; border-radius: 8px; border: 1px solid #2f6b45; background: #2f6b45; color: #fff; }
+  button.secondary { background: #fff; color: #2f6b45; }
+  #log div { padding: 8px 10px; border-radius: 8px; margin: 6px 0; background: #fff; border: 1px solid #dfe6e0; }
+  #log .you { background: #eef4ff; }
+  #log .meta { font-size: 12px; color: #6b786f; }
+  table { border-collapse: collapse; width: 100%; background: #fff; margin-top: 12px; font-size: 14px; }
+  td, th { border: 1px solid #dfe6e0; padding: 4px 6px; text-align: center; }
+  th.cur, td.cur { background: #fff6d6; }
+</style>
+</head>
+<body>
+<h1>Voice engine sandbox</h1>
+<p class="note">Developer page for the new engine on branch claude/voice-engine. Not linked from the app. It uses its own on-device key
+(<code>scratch.voice-engine.v1:sandbox</code>), a synthetic 9-hole par-4 round, and no AI. Speak or type what a golfer would say.</p>
+<form id="f">
+  <input id="t" type="text" autocomplete="off" placeholder="I made a bogey">
+  <button>Say</button>
+  <button type="button" id="mic" class="secondary">🎤 Speak</button>
+  <button type="button" id="undo" class="secondary">Undo</button>
+  <button type="button" id="reset" class="secondary">New round</button>
+</form>
+<table id="card"></table>
+<div id="log"></div>
+<script src="lexicon.js"></script>
+<script src="analyze.js"></script>
+<script src="speech.js"></script>
+<script src="policy.js"></script>
+<script src="reducer.js"></script>
+<script src="proposal.js"></script>
+<script src="store.js"></script>
+<script src="engine.js"></script>
+<script>
+(() => {
+  const V = window.ScratchVoice, OWNER = 'sandbox', ROUND = 'demo';
+  const store = V.store.browserStore();
+  let engine, n = 0;
+  const $ = (id) => document.getElementById(id);
+  async function reset() {
+    const card = V.reducer.newCard({ owner: OWNER, roundId: ROUND, holes: 9, pars: { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 } });
+    await store.transact(OWNER, ROUND, () => ({ card }));
+    engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND });
+    $('log').textContent = ''; draw();
+  }
+  async function draw() {
+    const c = await store.load(OWNER, ROUND); if (!c) return;
+    const hs = Object.keys(c.holeData).map(Number);
+    const row = (label, f) => `<tr><th>${label}</th>${hs.map(h => `<td class="${h === c.cursor ? 'cur' : ''}">${f(c.holeData[h], h) ?? ''}</td>`).join('')}</tr>`;
+    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(s => s.club + (s.total ? ' ' + s.total : '')).join(', '));
+  }
+  function log(cls, text, meta) {
+    const d = document.createElement('div'); d.className = cls; d.textContent = text;
+    if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
+    $('log').prepend(d);
+  }
+  function speak(text) { if (text && 'speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } }
+  async function send(text, startedAt) {
+    log('you', text);
+    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null });
+    log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
+    speak(o.say); draw();
+  }
+  $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
+  $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); log('', o.say || o.reason, o.kind); speak(o.say); draw(); };
+  $('reset').onclick = reset;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) $('mic').disabled = true;
+  $('mic').onclick = () => {
+    const r = new SR(), startedAt = Date.now(), promptAtStart = engine.pending?.id ?? null;
+    r.lang = 'en-US'; r.interimResults = false;
+    r.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      log('you', text);
+      engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart })
+        .then(o => { log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}`); speak(o.say); draw(); });
+    };
+    r.start();
+  };
+  window.__voiceDemo = { send, reset };
+  reset();
+})();
+</script>
+</body>
+</html>

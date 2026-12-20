@@ -1,0 +1,11 @@
+{
+  "name": "scratch-voice-engine-tests",
+  "private": true,
+  "description": "Test-only dependencies for the voice engine. Kept here so the app's package.json is unchanged.",
+  "scripts": {
+    "test": "node --test ./*.test.cjs"
+  },
+  "devDependencies": {
+    "fast-check": "4.3.0"
+  }
+}

@@ -1,0 +1,316 @@
+[
+{
+"say": "Put me down for a six",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 6
+},
+{
+"say": "Bogey. Should have had par",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "Scrambled for par",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 4
+},
+{
+"say": "Got up and down for par",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 4
+},
+{
+"say": "Made the putt for birdie",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 3
+},
+{
+"say": "Tapped in for bogey",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "Five for me",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "I'll take the bogey",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "Writing down a five",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "That's a six for me, two putts",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 6,
+"putts": 2
+},
+{
+"say": "Double. Lost one in the water",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 6
+},
+{
+"say": "Birdie baby",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 3
+},
+{
+"say": "Easy par",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 4
+},
+{
+"say": "Ugly bogey but I'll take it",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "Par save from the bunker",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 4,
+"note": "Known miss: \"par save\" is also how golfers describe an attempt, so the engine asks. Counted as a question in report.cjs."
+},
+{
+"say": "Three putt double",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 6,
+"putts": 3
+},
+{
+"say": "Driver, 8 iron, two putts for par",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 4,
+"putts": 2
+},
+{
+"say": "Hit driver right, punched out, wedge on, two putts, bogey",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 5,
+"putts": 2
+},
+{
+"say": "Chipped in for birdie",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 3,
+"chips": 1
+},
+{
+"say": "Holed it from the fairway for eagle",
+"context": "qa003",
+"expect": "commit",
+"hole": 5,
+"strokes": 2
+},
+{
+"say": "On six I made a bogey",
+"context": "cursor5-empty",
+"expect": "commit",
+"hole": 6,
+"strokes": 5
+},
+{
+"say": "Hole seven, par",
+"context": "cursor5-empty",
+"expect": "commit",
+"hole": 7,
+"strokes": 4
+},
+{
+"say": "Put five on hole eight",
+"context": "cursor5-empty",
+"expect": "commit",
+"hole": 8,
+"strokes": 5
+},
+{
+"say": "Eight was a double bogey",
+"context": "cursor5-empty",
+"expect": "commit",
+"hole": 8,
+"strokes": 6
+},
+{
+"say": "For hole 2 I want to change it to a 6",
+"context": "qa003",
+"expect": "commit",
+"hole": 2,
+"strokes": 6
+},
+{
+"say": "Update the second hole to bogey",
+"context": "qa003",
+"expect": "commit",
+"hole": 2,
+"strokes": 5
+},
+{
+"say": "My brother made par",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Sarah birdied this one",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Everyone made bogey",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "We both made par",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "How many putts did I have",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "What's par on this hole",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Am I over par",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Last hole was a bogey",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "On the one before I had a six",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Two holes back I made a double",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "I'm going for par here",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Need a birdie to win",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Bogey would be fine",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "I'd have made par without that bad bounce",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "I nearly aced it",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Bogey 6",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Par at 9",
+"context": "qa003",
+"expect": "no_write_or_commit_9"
+},
+{
+"say": "Bogey on the hole by the pond",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "I bogeyed the one with the bunker in the middle",
+"context": "qa003",
+"expect": "no_write"
+},
+{
+"say": "Actually that was a bogey",
+"context": "fifth",
+"expect": "no_write"
+},
+{
+"say": "Make that a bogey",
+"context": "fifth",
+"expect": "no_write"
+},
+{
+"say": "I made bogey",
+"context": "fifth",
+"expect": "commit",
+"hole": 5,
+"strokes": 5
+},
+{
+"say": "Two putts",
+"context": "fifth",
+"expect": "commit",
+"hole": 5,
+"putts": 2
+},
+{
+"say": "I parred it",
+"context": "fifth",
+"expect": "commit",
+"hole": 5,
+"strokes": 4
+}
+]
