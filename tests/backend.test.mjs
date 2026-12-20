@@ -210,3 +210,16 @@ test('unverified Gemini totals are proposals only and require current-turn evide
   assert.equal(answer.proposedScore,undefined);assert.deepEqual(answer.operations,[]);
  }
 });
+
+test('Gemini cannot substitute the active hole for an ordinal or back-reference',async()=>{
+ for(const transcript of ['I bogeyed the third','I made bogey on number three','The hole I just finished was a bogey','I made bogey on that hole']){
+  for(const hole of [3,4]){
+   const {handler}=setup({plan:{intent:'finish',evidence:transcript,message:'Result',needsReview:false,operations:[{type:'hole',hole,relativeScore:1}]}});
+   const r=await handler(req({transcript,context:{active:{mode:'round',hole:4},round:{holes:18,holeData:[{hole:3,par:4},{hole:4,par:4}]}}}));
+   const body=await r.json();
+   assert.equal(r.status,200,JSON.stringify(body));
+   const valid=hole===3&&/third|three/.test(transcript);
+   assert.deepEqual(body.plan.operations,valid?[{type:'hole',hole:3,relativeScore:1}]:[],transcript);
+  }
+ }
+});

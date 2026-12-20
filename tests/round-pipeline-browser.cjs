@@ -135,7 +135,9 @@ await check('T28–T30 current hole after advance, explicit previous correction 
  assert.deepEqual([four.chips,four.putts,four.score],[1,3,undefined]);
  assert.match(await say('What did I score on the last hole?'),/Hole 3.*5 on a par 4/);
  assert.deepEqual(await card(),saved);
- await say('Actually, I three-putted on the last hole');
+ assert.match(await say('Actually, I three-putted on the last hole'),/hole number/i);
+ assert.deepEqual(await card(),saved);
+ await say('Hole three, I three-putted');
  const corrected=await card();assert.deepEqual([corrected[0],corrected[3].putts,corrected[3].score],[4,3,5]);
  assert.deepEqual(corrected[4],four);
  await reset();await say('I made par');
@@ -278,6 +280,28 @@ await check('Unattributed ace, correction after advance and unresolved history n
   assert.match((await say('Nah, double bogey.')).result,/hole 1 or hole 2/);
   for(const raw of ['Two holes back I got a bogey','Back on the previous green I two putted for bogey'])assert.match((await say(raw)).result,/Which hole/);
   assert.deepEqual(await page.evaluate(()=>[data.active.hole,currentRound().holeData[1].score,currentRound().holeData[1].putts]),[2,undefined,undefined]);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('Shared routing resolves spoken ordinals, rejects AI guesses and separates score recovery from history',async()=>{
+ const say=t=>page.evaluate(raw=>converse(raw),t);
+ const reset=hole=>page.evaluate(n=>{data.notes=[];currentRound().holeData=[1,2,3,4,5].map(hole=>({hole,par:4}));data.active.hole=n;aiSettings.enabled=true;aiAllowance=null;render();},hole);
+ const card=()=>page.evaluate(()=>[data.active.hole,...currentRound().holeData.slice(0,4).map(h=>h.score??null)]);
+ const mock=route=>route.fulfill({json:{plan:{message:'Logged',needsReview:false,operations:[{type:'hole',hole:4,relativeScore:1}]}}});
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  for(const raw of ['I made bogey on that hole.','I had a bogey, I miscounted.']){
+   await reset(1);await say('I made par');
+   assert.match((await say(raw)).result,/hole 1 or hole 2/i);
+   assert.deepEqual(await card(),[2,4,null,null,null]);
+  }
+  for(const raw of ['I made bogey on number three','I bogeyed the third']){
+   await reset(4);await say(raw);
+   assert.deepEqual(await card(),[4,null,null,5,null]);
+  }
+  await reset(4);await say('The hole I just finished was a bogey');
+  assert.deepEqual(await card(),[4,null,null,null,null]);
+  await say('I birdied to get one back');
+  assert.deepEqual(await card(),[5,null,null,null,3]);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
 await check('Live waits for the final transcript, reads the saved hole and discards premature model claims',async()=>{

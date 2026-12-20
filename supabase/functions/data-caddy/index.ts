@@ -20,7 +20,9 @@ const courseAutoSchema={type:'object',properties:{course:{type:['string','null']
 function reviewFinish(raw:string,evidence:unknown,plan:any,context:any){
  const ask=()=>({message:'What was your final score for this hole?',needsReview:true,operations:[]});
  if(plan.needsReview)return {...plan,operations:[]};
- const hole=context?.active?.hole;
+ const ref=Core.resolveHoleReference(raw,context);
+ if(ref.unresolved||ref.named.size>1)return {message:'Which hole did you mean?',needsReview:true,operations:[]};
+ const hole=ref.named.size?[...ref.named][0]:context?.active?.hole;
  const components=Core.strokeComponents(raw);
  if(components){
   const quoted=typeof evidence==='string'&&evidence.trim().toLowerCase()===raw.trim().toLowerCase();
@@ -29,8 +31,8 @@ function reviewFinish(raw:string,evidence:unknown,plan:any,context:any){
  const results=plan.operations.filter((op:any)=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null));
  if(results.length!==1||!hole||plan.operations.filter((x:any)=>x.type==='hole').length!==1)return ask();
  const op=results[0];
+ if(op.hole==null&&ref.named.size)op.hole=hole;
  if(plan.operations.some((x:any)=>!['hole','shot'].includes(x.type)||Number(x.hole??hole)!==Number(hole))){
-  Core.validateTranscriptIntent(raw,plan,context);
   return ask();
  }
  const clean=(s:string)=>s.toLowerCase().replace(/[.,;!‐‑–—-]/g,' ').replace(/\s+/g,' ').trim();

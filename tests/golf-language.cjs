@@ -11,6 +11,7 @@ for(const path of engines)test(rows.length+' labelled utterances with '+path,()=
  require(path);const C=globalThis.ScratchCore;assert.equal(typeof C.validatePlan,'function');
  for(const {say,context,expect,...fields} of rows){
   const d=fixture(context!=='playing');
+  if(fields.hole>2)d.rounds[0].holeData.push({hole:fields.hole,par:4});
   if(context==='recent triple'){
    Object.assign(d.notes[0],{createdAt:new Date().toISOString(),notes:'I tripled it'});
    d.rounds[0].holeData[0].score=7;
@@ -24,12 +25,12 @@ for(const path of engines)test(rows.length+' labelled utterances with '+path,()=
    if(expect==='ask'&&context==='advanced')assert.match(p.message,/hole 1 or hole 2/i,say);
    continue;
   }
-  const hole=d.active.hole;
+  const hole=fields.hole??d.active.hole;
   assert.deepEqual(p.operations,[{type:expect==='shot'?'shot':'hole',hole,...fields}],say);
   const next=C.applyPlan(d,L.complete(say,d,p).plan,{date:'2026-12-11',requestId:'sample',makeId:()=>crypto.randomUUID()});
   const h=next.rounds[0].holeData[hole-1];
   const total=fields.score??(fields.relativeScore==null?undefined:4+fields.relativeScore);
-  assert.equal(h.score,total,say);assert.equal(next.active.hole,total==null?hole:hole+1,say);
+  assert.equal(h.score,total,say);assert.equal(next.active.hole,total==null||hole!==d.active.hole?d.active.hole:hole+1,say);
   for(const k of ['putts','chips','penalties'])assert.equal(h[k],fields[k],say);
   if(expect==='shot')assert.equal(h.shots.length,1,say);
  }

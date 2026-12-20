@@ -1,7 +1,8 @@
 /* Conservative grammar for catch-up scoring; no guessed course pars or statistics. */
 (function(root){'use strict';
 const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'],deltas={'albatross':-3,'eagle':-2,'birdie':-1,'par':0,'bogey':1,'double bogey':2,'triple bogey':3,'quadruple bogey':4},result='(?:quadruple bogey|triple bogey|double bogey|albatross|eagle|birdie|bogey|par)',normal=x=>String(x).toLowerCase().replace(/[’‘]/g,"'").replace(/\bbogeyed\b/g,'bogey').replace(/\bparred\b/g,'par').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle').replace(new RegExp('\\b('+words.join('|')+')\\b','g'),s=>String(words.indexOf(s))).replace(/(\d+)\s*[-\u2010-\u2015]\s*(?=putt(?:ed|s)?\b)/g,'$1 ');
-const clubPattern=(root.ScratchCore||require('./core.js')).clubPattern;
+const engine=root.ScratchCore||require('./core.js');
+const clubPattern=engine.clubPattern;
 const spokenClub=new RegExp('^'+clubPattern+'$');
 const singleShot=new RegExp('^(?:i )?(?:just )?hit (?:my |a |an )?('+clubPattern+')(?: (\\d+)(?: yards?)?(?: (?:just )?(?:left|right|short|long) of (?:the )?(?:flag|green|pin))?)?$');
 function recap(s,r,active){
@@ -121,18 +122,11 @@ function previousTurn(raw,state){
  const r=state.rounds.find(x=>x.id===state.active.roundId);
  if(!r)return null;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
- const n=previousHole(state,r);
- const ask={plan:{message:'Please say the hole number and result together.',operations:[],needsReview:true}};
+ const ask={plan:{message:'Which hole number and result should I record?',operations:[],needsReview:true}};
  if(core.scoreQuestionIntent(raw)||raw.includes('?'))
   return {plan:parseStatement(raw,state)||{message:'Which hole should I recap?',operations:[],needsReview:false}};
- if((Number(state.active.hole)===Number(r.holes)||remaining(r,Number(state.active.hole))===0)&&/\blast hole\b/i.test(raw))
-  return {plan:{message:'Please name the hole number. Last could mean the final hole or the previous one.',operations:[],needsReview:true}};
- const rest=raw.replace(/\b(?:(?:on|for) )?(?:the )?(?:last|previous) hole\b/i,'').trim().replace(/^[, ]+|[, ]+$/g,'');
- if(!n||explicitNumber(normal(rest))||/\bholes?\b/i.test(rest))return ask;
- const text='Hole '+n+', '+rest;
- const plan=parseStatement(text,state);
- if(plan?.operations.length!==1||plan.operations[0].type!=='hole'||plan.operations[0].hole!==n)return ask;
- return {text,plan};
+ // Do not infer a historical write from navigation or an earlier score.
+ return ask;
 }
 function previousFinish(state){
  const active=state.active;
@@ -189,9 +183,6 @@ function strokeFacts(input){
 }
 function detailSummary(op){
  return ['putts','chips','penalties'].filter(k=>op[k]!=null).map(k=>op[k]+' '+(op[k]===1?(k==='penalties'?'penalty':k.slice(0,-1)):k)).join(', ');
-}
-function explicitNumber(s){
- return /\b(?:holes? (?:number )?\d+|(?:on|at) (?:hole )?\d+|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth) hole)\b/.test(s);
 }
 function askTarget(last,state,raw,plan){
  const round=state.rounds.find(r=>r.id===state.active.roundId);
@@ -258,13 +249,15 @@ function holeReply(raw,pending,state,capturedAt=NaN){
  return {text,plan};
 }
 function clarifyFinish(raw,state,plan){
- const engine=root.ScratchCore||require('./core.js');
- if(state.active?.mode==='round'&&engine.unresolvedHole(raw)&&(!plan||plan.operations?.length))
-  return {message:'Which hole did you mean? Please include the hole number and result.',needsReview:true,operations:[]};
- const last=previousFinish(state);
- if(!last)return plan;
+ const ref=engine.resolveHoleReference(raw,state),last=previousFinish(state);
  const s=normal(raw).trim();
- if(explicitNumber(s)||/\b(?:this|current) hole\b/.test(s))return plan;
+ if(state.active?.mode==='round'&&ref.unresolved&&(!plan||plan.operations?.length)){
+  if(last&&!ref.invalid&&(ref.pointing||ref.correction))return askTarget(last,state,raw,plan);
+  return {message:'Which hole did you mean? Please include the hole number and result.',needsReview:true,operations:[]};
+ }
+ if(plan?.operations?.some(op=>['hole','shot','correct_shot'].includes(op.type)&&ref.named.size&&!ref.named.has(Number(op.hole??state.active.hole))))
+  return {message:'Which hole and result should I record?',needsReview:true,operations:[]};
+ if(!last||ref.named.size||/\b(?:this|current) hole\b/.test(s))return plan;
  if(plan&&!plan.operations?.some(o=>o.type==='hole'))return plan;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
  if(core.scoreQuestionIntent(raw)||raw.includes('?'))return plan;
@@ -276,7 +269,8 @@ function clarifyFinish(raw,state,plan){
  // lead-in is ambiguous. Preserve complete first-person reports.
  const resultOp=plan?.operations.find(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
  const facts=resultOp&&[resultOp.chips,resultOp.putts,resultOp.penalties].some(v=>v!=null);
- const asserted=/^(?:i (?:just )?(?:made|got|scored|shot|finished|hit|had|tripled|doubled|quadrupled|parred|bogeyed|birdied)|that was my|my (?:final )?score)\b/.test(s);
+ const asserted=/^(?:i (?:just )?(?:made|got|scored|shot|finished(?: (?:it|the hole))? with|had)|that was my|my (?:final )?score (?:is|was)) (?:a |an )?(?:\d+(?: strokes?)?|(?:double |triple |quadruple )?bogey|par|birdie|eagle|albatross|ace|hole in 1)[.!]*$/.test(s)||
+  /^(?:i )?(?:par|birdie|eagle|bogey) to (?:get|win|take|earn|gain) \d+ back[.!]*$/.test(s);
  if(Number.isFinite(age)&&age<=90000&&resultOp&&!facts&&!asserted&&!plan.operations.some(o=>o.type==='shot'))
   return askTarget(last,state,raw,plan);
  if(age>15000||age<0&&!(Number.isFinite(captured)&&captured>=Date.parse(last.createdAt)))return plan;
@@ -311,7 +305,9 @@ function correctedRecap(raw){
  return {text:pieces[1]};
 }
 function parse(raw,state){
- return previousTurn(raw,state)?.plan||clarifyFinish(raw,state,parseStatement(raw,state));
+ const ref=engine.resolveHoleReference(raw,state);
+ const text=engine.scoreQuestionIntent(raw)||raw.includes('?')?raw:ref.canonical;
+ return previousTurn(text,state)?.plan||clarifyFinish(raw,state,parseStatement(text,state));
 }
 function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.roundId);if(state.active?.mode!=='round'||!r)return null;// Remove only leading conversational fillers. Keep negatives and questions intact.
  const question=normal(raw).trim();
@@ -337,7 +333,7 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
     return {message:'Please check the existing strokes. Which hole and final score should I use?',operations:[],needsReview:true};
    return {message:'Hole in one on hole '+hole+'.',operations:[{type:'hole',hole,score:1,putts:0}],needsReview:false};
   }
-  const parsed=strokeFacts(s);
+  const parsed=strokeFacts(s.replace(/^(i (?:par|birdie|eagle|bogey)) to (?:get|win|take|earn|gain) \d+ back$/,'$1'));
   if(parsed?.ask)return {message:'Please confirm the stroke counts and final score.',needsReview:true,operations:[]};
   if(parsed?.facts){
    const targets=[...s.matchAll(/\bhole (?:number )?(\d+)\b/g)];

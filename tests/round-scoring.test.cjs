@@ -200,10 +200,11 @@ test('Every playing position in 9 and 18 holes routes shots, details and scores 
    if(n>1)assert.deepEqual(next.rounds[1].holeData[n-2],r.holeData[n-2]);
   }
   const back=L.previousTurn('Actually, one putt on the previous hole',d);
-  if(n===1)assert.deepEqual(back.plan.operations,[]);
-  else{
-   C.validateTranscriptIntent(back.text,back.plan,d);
-   const next=apply(d,back.plan);
+  assert.deepEqual(back.plan.operations,[]);
+  if(n>1){
+   const text='Hole '+(n-1)+', one putt',plan=L.parse(text,d);
+   C.validateTranscriptIntent(text,plan,d);
+   const next=apply(d,plan);
    assert.equal(next.active.hole,n);
    assert.equal(next.rounds[1].holeData[n-2].putts,1);
    assert.deepEqual(next.rounds[1].holeData[n-1],r.holeData[n-1]);
@@ -245,7 +246,7 @@ test('QA-025/026 final-hole ambiguity and unscoped corrections',()=>{
   d.rounds[0].holeData=[{hole:n-1,par:4,score:5},{hole:n,par:3}];
   d.notes=[{kind:'saved',roundId:'r',completedHole:n-1,nextHole:n}];
   assert.equal(L.parse('I made par on the last hole',d).needsReview,true);
-  assert.equal(L.parse('I made par on the previous hole',d).operations[0].hole,n-1);
+  assert.equal(L.parse('I made par on the previous hole',d).needsReview,true);
   for(const raw of ['Wait, I three-putted','No, three putts','I meant three putts','Make that three putts','It was actually three putts']){
    assert.deepEqual(L.parse(raw,d).operations,[],raw);
    assert.deepEqual(L.clarifyFinish(raw,d,{operations:[{type:'hole',hole:n,putts:3}]}).operations,[],raw);

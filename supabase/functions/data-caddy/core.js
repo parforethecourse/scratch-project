@@ -137,9 +137,38 @@ function relativeWords(raw){
  return String(raw).toLowerCase().replace(/\b(doubl|tripl|quadrupl)ed(?=\s+(?:(?:that|this|the)\s+(?:one|hole)|hole\b)|\s*[.!]?\s*$)/g,'$1e bogey')
   .replace(/\bparred\b/g,'par').replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle');
 }
-function unresolvedHole(raw){
- return /\b(?:(?:hole|one) (?:before|behind|we (?:just )?(?:finished|played|left))|(?:holes?|greens?|ones?) (?:ago|back|earlier|previously)|(?:last|previous|prior|earlier|next|following) (?:one|holes?|greens?|tee|fairway)|back on (?:the )?(?:last|previous|prior)|before (?:this|that|the last) (?:one|hole|green))\b/i.test(raw);
+const holeNames='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen'.split(' ');
+const ordinalNames='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');
+const ordinalToken=ordinalNames.join('|')+'|\\d+(?:st|nd|rd|th)';
+const alias=new RegExp('(?<![a-z0-9])(?:(?:hole )?(?:number |#\\s*)('+holeNames.join('|')+'|\\d+)|(?:the )?('+ordinalToken+') hole|(?:the |on |at |for )('+ordinalToken+')(?=[,.!?;]|$| (?:was|is|with|for|and|par|birdie|bogey|double|triple|quadruple|eagle|albatross)\\b))\\b','g');
+// Only rewrite explicit hole labels. A club, putt count or score is not a target.
+function resolveHoleReference(raw,context={}){
+ const source=String(raw).toLowerCase().trim().replace(/\s+/g,' ');
+ const canonical=source.replace(alias,(match,cardinal,ordinal,short)=>{
+  const word=ordinal||short;
+  const n=cardinal?(holeNames.includes(cardinal)?holeNames.indexOf(cardinal):Number(cardinal)):
+   (ordinalNames.includes(word)?ordinalNames.indexOf(word)+1:parseInt(word,10));
+  return (short&&/^(on|at|for) /.test(match)?match.split(' ')[0]+' ':'')+'hole '+n;
+ });
+ const named=new Set();
+ const scope=canonical.replace(/\b[a-z]+\b/g,w=>holeNames.includes(w)?String(holeNames.indexOf(w)):w);
+ for(const m of scope.matchAll(/(?:\bhole\s+|#\s*)(\d+)\b/g))named.add(Number(m[1]));
+ const explicit=named.size>0;
+ for(const m of scope.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
+ for(const m of scope.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
+ for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
+ const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
+ const round=context.round||context.rounds?.find(r=>r.id===context.active?.roundId);
+ const limit=Number(round?.holes||round?.courseCard?.holeCount||18);
+ const invalid=[...named].some(n=>n<1||n>limit);
+ const history=/\b(?:(?:hole|one|green) (?:before|behind|(?:that )?(?:i|we|you) (?:just )?(?:finished|played|left|completed)|just (?:finished|played|completed))|(?:holes?|greens?) (?:ago|back|earlier|previously)|(?:last|previous|prior|earlier|next|following) (?:one|holes?|greens?|tee|fairway)|back on (?:the )?(?:last|previous|prior)|before (?:this|that|the last) (?:one|hole|green)|(?:the|that) one back)\b/.test(source);
+ const pointing=/\bthat (?:hole|one|green)\b/.test(source);
+ const correction=/\b(?:miscount\w*|recount\w*|wrong|mistake|revis\w*)\b/.test(source);
+ const hasPrior=active>1||round?.holeData?.some(h=>Number(h.hole)!==active&&h.score!=null);
+ const unresolved=invalid||!explicit&&(history||hasPrior&&(pointing||correction));
+ return {canonical,named,unresolved,pointing,correction,invalid};
 }
+function unresolvedHole(raw,context){return resolveHoleReference(raw,context).unresolved;}
 function uncertainScore(raw){
  raw=raw.replace(/\bneeded (?=(?:\d+|one|two|three|four|five) putts?\b(?! to ))/gi,'had ');
  const text=raw.toLowerCase().replace(/[’‘]/g,"'");
@@ -191,7 +220,8 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  // An explicit stroke count followed by an ordinal hole is also a final score.
  // Keep both numbers bound to their roles so the hole number cannot become the score.
  const ordinalScore=text.trim().match(/^(?:(?:okay|ok|all right|alright)[, ]+)?(?:(?:and then|then|and)[, ]+)?(?:i )?(?:got|scored|made|finished with) (?:a |an )?(\d+) on (?:the )?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth) hole[.!]*$/);
- const ace=aceResult(raw);
+ const reference=resolveHoleReference(raw,context);
+ const ace=aceResult(reference.canonical);
  const direct=text.match(/^(?:(?:on )?hole \d+[, ]+)?(?:i )?finished (?:it|the hole) with (?:a )?(\d+)(?: strokes?)?[.! ]*$/);
  const scoreIntent=!!ace||!!direct||!!ordinalScore||/\bfinished (?:the hole )?with (?:a )?\d+\b/.test(text)||/\b(?:score|scored|strokes?|par|parred|bogey|birdie|eagle|albatross)\b/.test(text)||/\bi shot (?:a )?(?:\d+|all)\b/.test(text)||/\bi (?:got|made) (?:a )?\d+(?: strokes)?[.!]?\s*$/.test(text)||/\bhole\s+\d+\s+(?:was|is)\s+\d+\b/.test(text)||/\ball (?:fours|fives|sixes)\b/.test(text)||/^\s*(?:hole\s+\d+[,; ]+)?\d+\s*[,;]\s*(?:and\s+)?\d+\s+putt/.test(text);
  const mismatch=message=>Object.assign(Error(message+' Your words are kept for review.'),{code:'AI_INTENT_MISMATCH'});
@@ -199,7 +229,7 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  if(mentionsAce(raw)&&!ace&&plan.operations.length)throw mismatch('Please identify your own result.');
  if(ace&&scoring&&plan.operations.filter(op=>provider||op.type!=='move_hole').some(op=>op.type!=='hole'||op.score!==1||op.relativeScore!=null||Number(op.hole??context.active?.hole)!==Number(ace.hole??context.active?.hole)||op.putts||op.chips||op.penalties))throw mismatch('Please confirm the ace.');
  if(provider){
-  if(unresolvedHole(raw)&&plan.operations.some(o=>['hole','shot','move_hole'].includes(o.type)))throw mismatch('Which hole did you mean?');
+
   const norm=x=>x.toLowerCase().replace(/[ -]/g,'');
   const shotText=text.replace(/\bdrive\b/g,'driver').replace(/\bputt\b/g,'putter').replace(/,\s*(?=\d+\s+yards)/g,' ');
   const clubs=[...shotText.matchAll(new RegExp('\\b('+clubPattern+'|putter)\\b','g'))];
@@ -219,7 +249,7 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
    if(plan.operations.some(o=>o.relativeScore!=null&&o.relativeScore!==expected))throw mismatch('Please confirm the result.');
   }
   // A count, club or distance cannot also be evidence for a total.
-  const scoreEvidence=text.replace(/\b\d+(?:\.\d+)?[ -]*(?:putt(?:s|ed)?|chip(?:s|ped)?|penalt(?:y|ies)|iron|wood|hybrid|yards?|yds?|feet|ft)\b/g,' ')
+  const scoreEvidence=text.replace(/(?:\bnumber\s+|#\s*)\d+\b/g,' ').replace(/\b\d+(?:\.\d+)?[ -]*(?:putt(?:s|ed)?|chip(?:s|ped)?|penalt(?:y|ies)|iron|wood|hybrid|yards?|yds?|feet|ft)\b/g,' ')
    .replace(/\b(?:hole|par|on|at)\s+\d+\b/g,' ');
   for(const op of plan.operations){
    if(op.type==='hole'&&op.score!=null&&!ace&&!tally&&scoreEvidence!==text&&
@@ -243,12 +273,9 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  if(plan.operations.some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null))&&!scoreIntent&&!tally)throw mismatch('The interpreted score changes are not supported by this entry.');
  // Bind every structured write to the active hole or holes explicitly named in
  // this utterance. A score word or matching digit cannot authorize other holes.
- const named=new Set(),ordinals=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth'];
- const scope=text.replace(new RegExp('\\b('+ordinals.join('|')+')\\b','g'),w=>String(ordinals.indexOf(w)+1));
- for(const m of scope.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
- for(const m of scope.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
- for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
- const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
+ const {named,unresolved}=reference;
+ if(unresolved&&plan.operations.some(o=>['hole','shot','correct_shot','move_hole'].includes(o.type)))throw mismatch('Which hole did you mean?');
+ const active=Number(context.active?.hole);
  const writes=plan.operations.filter(op=>['hole','shot','correct_shot'].includes(op.type)),targets=new Set(writes.map(op=>Number(op.hole||active)).filter(Number.isFinite));
  if(!named.size&&targets.size>1)throw mismatch('This entry did not identify multiple holes.');
  for(const op of writes){const n=Number(op.hole||active);if(n>limit||(named.size?!named.has(n):active>=1&&n!==active))throw mismatch('The interpreted hole was not identified in this entry.');}
@@ -283,6 +310,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={mentionsAce,strokeComponents,aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={resolveHoleReference,mentionsAce,strokeComponents,aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

@@ -26,3 +26,26 @@ test('verified counts are independent of the provider total or a numeric club',(
  }
  for(const raw of ['Lots of putts','6 iron, two putts','My partner reached the green in two and three putts','I got to the green in two, maybe three putts'])assert.equal(C.strokeComponents(raw),null);
 });
+test('spoken targets beat active-hole guesses across all playing positions',()=>{
+ const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');
+ for(const [i,word] of ordinals.entries()){
+  const d=state(),n=i+1;
+  for(const raw of ['I made bogey on number '+n,'I bogeyed the '+word,'I made bogey on the '+word+' hole','I made bogey on #'+n]){
+   const plan=L.parse(raw,d);
+   assert.equal(plan?.operations[0]?.hole,n,raw);
+   C.validateTranscriptIntent(raw,plan,d,true);
+   const wrong={operations:[{type:'hole',hole:n===4?3:4,relativeScore:1}]};
+   assert.throws(()=>C.validateTranscriptIntent(raw,wrong,d,true),raw);
+   assert.deepEqual(L.clarifyFinish(raw,d,wrong).operations,[],raw);
+  }
+ }
+});
+test('earlier-hole and correction intent wins over first-person wording even after timeout',()=>{
+ const d=state(),provider={operations:[{type:'hole',hole:3,relativeScore:1}]};
+ d.notes=[{roundId:'r',kind:'saved',completedHole:2,nextHole:3,createdAt:new Date(Date.now()-120000).toISOString()}];
+ for(const raw of ['I made bogey on that hole','I had a bogey, I miscounted','The hole I just finished was a bogey','I got par on the one we just played']){
+  assert.deepEqual(L.parse(raw,d).operations,[],raw);
+  assert.deepEqual(L.clarifyFinish(raw,d,provider).operations,[],raw);
+  assert.throws(()=>C.validateTranscriptIntent(raw,provider,d,true));
+ }
+});
