@@ -1,0 +1,20 @@
+{
+  "scope": "Local PGlite PostgreSQL with two synthetic unprivileged users, real RLS/RPC/trigger transactions. Cron scheduling and live Supabase not exercised.",
+  "checks": [
+    "migration leaves legacy payload/revision untouched and does not invent start times",
+    "timed save registers its captured start and authoritative activity, preserving statistics",
+    "later client saves cannot reset an existing round start or its hard deadline",
+    "idle eight-hour resume is denied, status does not count as activity, explicit login refreshes it",
+    "another owner cannot read clocks, call owner access, or directly write lifecycle metadata",
+    "anonymous and signed clients cannot invoke the scheduled administrator expiry function",
+    "24-hour scheduled closure preserves every score, shot and note and clears only its active pointer",
+    "login never extends past the 24-hour start deadline",
+    "stale snapshot revisions are rejected and even fresh old-client saves cannot reopen a closed ID",
+    "manual End before deadline stays manual, idempotent and closed on later access",
+    "legacy IDs cannot be assigned guessed timing; future/invalid starts are refused",
+    "notes-only recovery after idle expiry is retained without extending the clock; duplicate IDs are refused",
+    "missed scheduled work catches up on owner status access without a Cron worker",
+    "deleting one round removes only its clock metadata and preserves the other owner",
+    "rollback retains both owners records and clocks and restores the original save RPC path"
+  ]
+}
