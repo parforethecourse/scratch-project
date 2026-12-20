@@ -58,7 +58,16 @@ function reviewFinish(raw:string,evidence:unknown,plan:any,context:any){
   // Check that the quoted result itself supports the number. A stray club
   // number or yardage elsewhere in the transcript is insufficient.
   try{Core.validateTranscriptIntent(quote,{operations:[op]},context);}
-  catch{return ask();}
+  catch{
+   // A model can suggest a total for a novel recap. It has no write
+   // authority until the golfer confirms the named hole and total.
+   if(Number.isInteger(op.score)&&op.score>=1&&op.score<=30&&
+      !Core.unresolvedHole(raw)&&!/\b(?:holes?|previous|last|next|ago)\b/i.test(text)&&
+      /\b(?:putted|putts|strokes|finished|ended|total)\b/i.test(quote)&&
+      !Core.narratedHole(raw))
+    return {...ask(),proposedScore:op.score};
+   return ask();
+  }
  }
  try{Core.validateTranscriptIntent(raw,plan,context);}
  catch(e){if((e as any).code==='AI_INTENT_MISMATCH')return ask();throw e;}
@@ -115,7 +124,7 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
     intent:{type:'string',enum:['finish','question','unclear','other']},
     evidence:{type:'string'}
    },required:[...schema.required,'intent','evidence']};
-   prompt+=' Classify the meaning of the current turn regardless of word order, filler, dialect or self-correction. Use intent finish for one clearly completed hole, question for advice or questions, unclear for ambiguity, other for all other actions including multiple holes. For finish, quote the exact words reporting the result in evidence. Otherwise use an empty string. Distinguish an attempted putt or hoped-for result from an achieved result. Separate putt count, distances, club numbers and penalties from total strokes. Golf verbs such as tripled mean a relative result (+3), regardless of course par. Use only newly reported facts. Do not repeat earlier shots. When unsure ask one short question with no operations.';
+   prompt+=' Classify the meaning of the current turn regardless of word order, filler, dialect or self-correction. Use intent finish for one clearly completed hole, question for advice or questions, unclear for ambiguity, other for all other actions including multiple holes. For finish, quote the exact words reporting the result in evidence. Otherwise use an empty string. Distinguish an attempted putt or hoped-for result from an achieved result. Separate putt count, distances, club numbers and penalties from total strokes. Golf verbs such as tripled mean a relative result (+3), regardless of course par. For a complete stroke sequence include a proposed total and quote the whole sequence. Never use a putt count alone as the total. Use only newly reported facts. Do not repeat earlier shots. When unsure ask one short question with no operations.';
   }
   if(['voice','audio','analysis'].includes(body.mode))prompt+=' Speak like a calm golf companion, not a report. Usually use one or two short sentences, under 35 words, unless detail was explicitly requested. Ask at most one question. Do not repeat sample-size rules during play; briefly say when club data or mapping is missing.';
   if(prompt.length>60000)return reply({error:'Golf context is too large.'},400);
@@ -148,6 +157,8 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
     if(body.mode!=='health'){
      const {intent,evidence,...actions}=plan;
      if(!['finish','question','unclear','other'].includes(intent)||typeof evidence!=='string'||evidence.length>4000)throw Error('Missing interpretation metadata.');
+     delete actions.proposedScore;
+     delete actions.clarification;
      plan=actions;
      Core.validatePlan(plan);
      const words=body.mode==='audio'?parsed.transcript:body.transcript;

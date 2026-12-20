@@ -31,7 +31,7 @@ function liveReplyPolicy(s,result){const g=s.replyGate;if(!g||g.closed||g.inputI
 
 async function liveInputFor(s,forContext=false){
  const end=Date.now()+1800;let input;
- while(liveIsCurrent(s)&&Date.now()<end){input=s.inputs.at(-1);if(input&&(forContext?s.replyGate?.inputId===input.id&&!s.replyGate.closed:!s.entries.has(input.id))&&(input.finished||Date.now()-input.at>400))return {...input};await new Promise(ok=>setTimeout(ok,40));}
+ while(liveIsCurrent(s)&&Date.now()<end){input=s.inputs.at(-1);if(input&&(forContext?s.replyGate?.inputId===input.id&&!s.replyGate.closed:!s.entries.has(input.id))&&input.finished)return {...input};await new Promise(ok=>setTimeout(ok,40));}
  return !forContext&&input&&s.entries.has(input.id)?{...input}:null;
 }
 async function handleLiveTools(s,calls){
@@ -118,7 +118,7 @@ async function toggleLiveCaddie(){
     if(message.goAway){endRoundLive(s,'Google ended this Live session. Tap Start for a new conversation.');return;}
     const c=message.serverContent;if(!c)return;
     if(c.interrupted){stopLivePlayback(s);if(s.replyGate){s.replyGate.closed=true;s.replyGate.mode='silent';flushLiveReply(s);}s.lastRole=null;liveStatus('Listening · reply interrupted.');}
-    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:s.roundId,hole:data.active?.hole};stopLivePlayback(s);clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
+    if(c.inputTranscription?.text){let input=s.inputs.at(-1);if(!input||input.finished){input={id:uid(),text:'',finished:false,roundId:s.roundId,hole:data.active?.hole};stopLivePlayback(s);globalThis.speechSynthesis?.cancel();clearEntryFeedback();roundReply='';s.replyGate={inputId:input.id,mode:'pending',texts:[],audio:[],textLength:0,audioSeconds:0};s.inputs.push(input);s.inputs=s.inputs.slice(-20);}input.text=(input.text+c.inputTranscription.text).slice(0,4000);input.at=Date.now();input.finished=!!c.inputTranscription.finished;rememberRoundTranscript(s,input);if(!s.draining){liveLine('You',c.inputTranscription.text,c.inputTranscription.finished);if(!s.sources.size)liveStatus('Thinking…');}if(input.finished)submitLiveTranscript(s,input);}
     if(!c.interrupted&&(!liveTrial||liveTrial===s))queueLiveReply(s,c);
     // A question can finish transcribing before the context tool arrives.
     // Drop unsolicited audio, but let that same question receive a late tool

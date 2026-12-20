@@ -294,3 +294,44 @@ test('QA-040 infer from par, never commit before confirmation, honour explicit r
   assert.equal(apply(d,L.complete(reply.text,d,reply.plan,reply.confirmed).plan).active.hole,2);
  }
 });
+
+test('explicit aces bind one stroke to one hole and never replace existing strokes',()=>{
+ for(const raw of ['I made an ace','I got a hole-in-one!','Hole in one','I just hit a hole in 1 on hole one']){
+  const d=fresh(),p=L.parse(raw,d),out=L.complete(raw,d,p);
+  C.validateTranscriptIntent(raw,out.plan,d);
+  const after=apply(d,out.plan);
+  assert.equal(after.active.hole,2);
+  assert.equal(after.rounds[0].holeData[0].score,1);
+  assert.equal(after.rounds[0].holeData[0].putts,0);
+  assert.match(out.completion.message,/hole in one/i);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:1,score:2}]},d,true));
+ }
+ const d=fresh();d.rounds[0].holeData[0].score=4;
+ assert.deepEqual(L.parse('I made an ace',d).operations,[]);
+ for(const raw of ['Did I make an ace?','I almost made a hole in one','I wish I got an ace','I did not make an ace'])
+  assert.equal(L.parse(raw,fresh())?.operations.length||0,0);
+});
+test('a complete recap counts strokes, never club numbers, and a subtotal stays partial',()=>{
+ for(const club of ['three wood','5-wood','driver'])for(const putts of [1,2,3,4]){
+  const raw='This is hole two. I hit my '+club+' and then I hit a six iron and then I chipped and '+putts+' putted on to end the hole.';
+  const d=fresh();d.active.hole=2;
+  const p=L.parse(raw,d);C.validateTranscriptIntent(raw,p,d);
+  const a=apply(d,L.complete(raw,d,p).plan),h=a.rounds[0].holeData[1];
+  assert.deepEqual([h.score,h.chips,h.putts,h.shots.length],[3+putts,1,putts,2]);
+  assert.equal(a.active.hole,3);
+  assert.match(L.parse('What did I finish that hole with?',a).message,new RegExp('shows '+h.score));
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:2,score:putts}]},d,true));
+ }
+ const d=fresh();d.active.hole=2;d.rounds[0].holeData[0].score=1;
+ const partial=apply(d,L.parse('I three putted',d));
+ assert.match(L.parse('What did I finish that hole with?',partial).message,/Hole 2.*3 putts.*confirmed final score/);
+ const raw='I finished it with a six.',p=L.parse(raw,partial);
+ C.validateTranscriptIntent(raw,p,partial);assert.equal(apply(partial,p,'finish').rounds[0].holeData[1].score,6);
+});
+test('a self-correction can retract only a single unmeasured club in the same recap',()=>{
+ const tail='I hit my three wood, six iron, chipped and three putted.';
+ const corrected=L.correctedRecap('I hit my driver and then, no, '+tail);
+ assert.equal(C.narratedHole(corrected.text).score,6);
+ for(const start of ['I hit my driver 210 yards','I hit my driver and a hybrid','Maybe I hit driver','On hole one I hit driver'])
+  assert.equal(L.correctedRecap(start+', no, '+tail),null);
+});

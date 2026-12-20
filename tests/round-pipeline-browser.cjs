@@ -212,4 +212,68 @@ await check('Under-par narration waits for a local yes, accepts a missed chip an
  await reset();await say('I made an eagle');assert.deepEqual(await card(),[2,3,0]);
  assert.equal(provider.length,calls);
 });
+await check('Round 10 incident: ace, full recap and readback stay on the correct holes',async()=>{
+ const calls=provider.length;
+ await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:3},{hole:2,par:4}];data.active.hole=1;aiAllowance=null;aiSettings.enabled=true;render();});
+ const say=t=>page.evaluate(raw=>converse(raw),t);
+ await say('I got a hole in one');
+ assert.equal(await page.evaluate(()=>data.active.hole),2);
+ await say('I hit my driver and then, no, I hit my three wood and then I hit a six iron and then I chipped and three putted on to end the hole.');
+ assert.deepEqual(await page.evaluate(()=>[...currentRound().holeData.filter(h=>h.score!=null).map(h=>h.score),data.active.hole]),[1,6,3]);
+ assert.match(await page.evaluate(()=>data.notes.at(-1).notes),/driver/);
+ assert.match((await say('What did I finish that hole with?')).result,/Hole 2.*3 wood.*6 iron.*1 chip.*3 putts.*shows 6/);
+ assert.equal(provider.length,calls);
+});
+await check('Separate shot turns offer a subtotal, never an automatic score',async()=>{
+ await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:3,score:1},{hole:2,par:4}];data.active.hole=2;render();});
+ const say=t=>page.evaluate(raw=>converse(raw),t);
+ for(const raw of ['I hit my three wood','I hit a six iron','I chipped'])await say(raw);
+ assert.match((await say('I three putted')).result,/Should I record 6 on hole 2/);
+ assert.equal(await page.evaluate(()=>currentRound().holeData[1].score),undefined);
+ await say('Yes');
+ assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[1].score,data.active.hole]),[6,3]);
+});
+await check('Gemini proposal needs confirmation and empty success prose cannot claim a write',async()=>{
+ const say=t=>page.evaluate(raw=>converse(raw),t);
+ const raw='From the tee to the fringe in two, chipped close, finished after three putts.';
+ let calls=0;
+ const mock=route=>route.fulfill({json:{plan:{message:'Logged it!',operations:[],needsReview:++calls>1,...(calls>1?{proposedScore:6}:{})}}});
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:4}];data.active.hole=1;render();});
+  assert.match((await say(raw)).result,/No score changed/);
+  assert.match((await say(raw)).result,/Should I record 6 on hole 1/);
+  await say('No');
+  assert.equal(await page.evaluate(()=>currentRound().holeData[0].score),undefined);
+  assert.match((await say(raw)).result,/Should I record 6 on hole 1/);
+  await say('Yes');
+  assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].score,data.active.hole]),[6,2]);
+  assert.equal(calls,3);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('Live waits for the final transcript, reads the saved hole and discards premature model claims',async()=>{
+ await page.evaluate(()=>{stopLiveCaddie();data.notes=[];currentRound().holeData=[{hole:1,par:3,score:1},{hole:2,par:4}];data.active.hole=2;aiSettings.liveMic=true;aiSettings.enabled=true;aiAllowance=null;go('Voice Log');});
+ await start();
+ const emit=x=>page.evaluate(msg=>roundMock.sockets.at(-1).emit(msg),x);
+ const input=(text,finished)=>emit({serverContent:{inputTranscription:{text,finished}}});
+ const tool=(name,id)=>emit({toolCall:{functionCalls:[{id,name,args:{}}]}});
+ const response=id=>page.evaluate(async id=>{await liveTrial.toolQueue;return roundMock.sent.flatMap(x=>x.toolResponse?.functionResponses||[]).find(r=>r.id===id).response;},id);
+ const before=await page.evaluate(()=>roundMock.audio);
+ await input('I hit my three wood',false);
+ await tool('record_round_entry','fragment');
+ await page.waitForTimeout(550);
+ assert.equal(await page.evaluate(()=>currentRound().holeData[1].shots?.length||0),0);
+ await input(' and then I hit a six iron and then I chipped and three putted on to end the hole.',true);
+ const receipt=await response('fragment');
+ assert.equal(receipt.scoreRecorded,true);assert.equal(receipt.replyMode,'silent');
+ assert.equal(receipt.scores.find(h=>Number(h.hole)===2).score,6);
+ await input('What did I finish that hole with?',true);
+ await tool('get_round_context','finish-recap');
+ const answer=await response('finish-recap');
+ assert.match(answer.message,/Hole 2.*shows 6/);assert.equal(answer.replyMode,'silent');
+ await emit({serverContent:{outputTranscription:{text:'Logged seven!'},modelTurn:{parts:[{inlineData:{data:'AAAAAA==',mimeType:'audio/pcm;rate=24000'}}]}}});
+ assert.equal(await page.evaluate(()=>roundMock.audio),before);
+ assert.equal(await page.evaluate(()=>currentRound().holeData[1].score),6);
+ await page.evaluate(()=>stopLiveCaddie());
+});
 assert.deepEqual(errors,[]);fs.writeFileSync('docs/round-pipeline-browser-results.json',JSON.stringify({scope:'Isolated Chrome with synthetic card pars, mocked Auth/Live/provider and revisioned account storage. Not physical iPhone or actual customer data.',checks,errors},null,2));}finally{releaseAI?.();await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});
