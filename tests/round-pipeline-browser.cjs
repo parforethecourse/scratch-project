@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict'),{memberFixture,clockSaveReply}=require('./member-fixture.cjs');
 const root=path.resolve(__dirname,'../web'),server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://local').pathname),f=p===root?path.join(root,'index.html'):p;if(!f.startsWith(root+path.sep)||!fs.existsSync(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(f));});
 const six='I scored a bogey on four, par on five, double bogey on six, birdie on seven, bogey on eight, and par on nine.';
-(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser;let cloud=null,cloudRevision=0,holdAI=false,releaseAI,failAI=false,lostAck=false;const checks=[],errors=[],provider=[],writes=[];try{browser=await chromium.launch({channel:'chrome',headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await memberFixture(context);
+(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser;let cloud=null,cloudRevision=0,holdAI=false,releaseAI,failAI=false,lostAck=false;const checks=[],errors=[],provider=[],writes=[];try{browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'}),headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await memberFixture(context);
 const storageRoutes=async ctx=>{await ctx.route('**/rest/v1/scratch_state?*',route=>route.fulfill({json:cloud?[{payload:cloud,revision:cloudRevision}]:[]}));await ctx.route('**/rest/v1/rpc/scratch_save*state',route=>{const x=route.request().postDataJSON();writes.push(x);if(x.p_expected!==cloudRevision)return route.fulfill({status:409,json:{message:'Cloud backup changed.'}});cloud=structuredClone(x.p_payload);cloudRevision++;if(lostAck){lostAck=false;return route.abort('failed');}const response=route.request().url().includes('scratch_save_round_state')?clockSaveReply(ctx,x,cloudRevision,route.request().headers().authorization):cloudRevision;if(typeof response==='object')for(const item of response.rounds){const r=cloud.rounds.find(r=>r.id===item.id);if(r)r.timing=item.timing;}return route.fulfill({json:response});});};await storageRoutes(context);
 await context.route('**/functions/v1/live-caddie',route=>route.fulfill({json:{token:'auth_tokens/synthetic',setup:{model:'models/gemini-4-live',generationConfig:{responseModalities:['AUDIO']}},expireTime:new Date(Date.now()+120000).toISOString(),maxSeconds:120,logging:true}}));await context.route('**/functions/v1/data-caddy',async route=>{const body=route.request().postDataJSON();provider.push(body);if(holdAI)await new Promise(ok=>releaseAI=ok);if(body.mode==='audio'){const score=body.audio==='SECOND'?6:5;return route.fulfill({json:{transcript:'On four I got a '+score,plan:{message:'Score',needsReview:false,operations:[{type:'hole',hole:4,score}]}}});}return failAI?route.fulfill({status:503,json:{error:'Synthetic provider failure'}}):route.fulfill({json:{plan:{message:'Six hole results.',needsReview:false,operations:[1,0,2,-1,1,0].map((relativeScore,i)=>({type:'hole',hole:i+4,relativeScore}))}}});});
 await context.addInitScript(()=>{window.roundMock={sockets:[],sent:[],stops:0,audio:0};const node=()=>({connect(){},disconnect(){},port:{},gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}});window.AudioContext=class{constructor(){this.currentTime=0;this.state='running';this.destination={};this.audioWorklet={addModule:async()=>{}};}resume(){return Promise.resolve();}close(){return Promise.resolve();}createMediaStreamSource(){return node();}createGain(){return node();}createBuffer(c,n,r){return {duration:n/r,getChannelData:()=>new Float32Array(n)};}createBufferSource(){return {...node(),start(){roundMock.audio++;},stop(){}};}};window.AudioWorkletNode=class{constructor(){Object.assign(this,node());}};Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>({getTracks:()=>[{stop(){roundMock.stops++;}}]})});window.WebSocket=class{static OPEN=1;constructor(){this.readyState=1;this.bufferedAmount=0;roundMock.sockets.push(this);setTimeout(()=>this.onopen?.(),0);}send(x){roundMock.sent.push(JSON.parse(x));}close(){this.readyState=3;}emit(x){return this.onmessage?.({data:JSON.stringify(x)});}};});
@@ -197,17 +197,17 @@ await check('T35 clarification recaps the prior shots and accepts a single hole 
  assert.deepEqual(await page.evaluate(()=>currentRound().holeData.slice(0,2).map(h=>h.score)),[5,4]);
  assert.equal(provider.length,before);
 });
-await check('Under-par narration waits for a local yes, accepts a missed chip and honours no',async()=>{
+await check('Under-par narration waits for a numbered confirmation, accepts a missed chip and honours no',async()=>{
  const reset=()=>page.evaluate(()=>{data.notes=[];data.active.hole=1;currentRound().holeData=[{hole:1,par:5},{hole:2,par:4}];render();});
  const say=async raw=>{await page.evaluate(t=>converse(t),raw);await idle();return page.evaluate(()=>data.notes.at(-1).result);};
  const card=()=>page.evaluate(()=>[data.active.hole,currentRound().holeData[0].score??null,currentRound().holeData[0].shots?.length||0]);
  const calls=provider.length;
- for(const answer of ['Yep','No','No, I forgot a chip']){
+ for(const answer of ['Yep, four','No','No, I forgot a chip']){
   await reset();
   assert.match(await say('Driver 250 yards, 1 chip, 2 putts'),/birdie/i);
   assert.deepEqual(await card(),[1,null,0]);
   const result=await say(answer);
-  assert.deepEqual(await card(),answer==='No'?[1,null,0]:[2,answer==='Yep'?4:5,1],result);
+  assert.deepEqual(await card(),answer==='No'?[1,null,0]:[2,answer==='Yep, four'?4:5,1],result);
  }
  await reset();await say('I made an eagle');assert.deepEqual(await card(),[2,3,0]);
  assert.equal(provider.length,calls);
@@ -230,14 +230,14 @@ await check('Separate shot turns offer a subtotal, never an automatic score',asy
  for(const raw of ['I hit my three wood','I hit a six iron','I chipped'])await say(raw);
  assert.match((await say('I three putted')).result,/Should I record 6 on hole 2/);
  assert.equal(await page.evaluate(()=>currentRound().holeData[1].score),undefined);
- await say('Yes');
+ await say('Yes, six');
  assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[1].score,data.active.hole]),[6,3]);
 });
 await check('Gemini proposal needs confirmation and empty success prose cannot claim a write',async()=>{
  const say=t=>page.evaluate(raw=>converse(raw),t);
  const raw='From the tee to the fringe in two, chipped close, finished after three putts.';
  let calls=0;
- const mock=route=>route.fulfill({json:{plan:{message:'Logged it!',operations:[],needsReview:++calls>1,...(calls>1?{proposedScore:6}:{})}}});
+ const mock=route=>route.fulfill({json:{plan:{message:'Logged it!',operations:[],needsReview:++calls>1,...(calls>1?{components:{shots:2,chips:1,putts:3}}:{})}}});
  await context.route('**/functions/v1/data-caddy',mock);
  try{
   await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:4}];data.active.hole=1;render();});
@@ -246,9 +246,38 @@ await check('Gemini proposal needs confirmation and empty success prose cannot c
   await say('No');
   assert.equal(await page.evaluate(()=>currentRound().holeData[0].score),undefined);
   assert.match((await say(raw)).result,/Should I record 6 on hole 1/);
-  await say('Yes');
+  await say('Yes, six');
   assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].score,data.active.hole]),[6,2]);
   assert.equal(calls,3);
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('Pre-prompt numbered answers and unnumbered replies never confirm a total',async()=>{
+ const raw='From the tee to the fringe in two, chipped close, finished after three putts.';
+ const mock=route=>route.fulfill({json:{plan:{message:'Logged',needsReview:true,operations:[],components:{shots:2,chips:1,putts:3}}}});
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:4}];data.active.hole=1;render();});
+  const replies=await page.evaluate(t=>Promise.all([converse(t),converse('Yes, six')]),raw);
+  assert.match(replies[0].result,/Should I record 6/);
+  assert.match(replies[1].result,/No score changed/);
+  for(const reply of ['Yeah','Yes, five']){
+   await page.evaluate(t=>converse(t),raw);
+   await page.evaluate(t=>converse(t),reply);
+   assert.deepEqual(await page.evaluate(()=>[currentRound().holeData[0].score,data.active.hole]),[undefined,1]);
+  }
+ }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
+});
+await check('Unattributed ace, correction after advance and unresolved history never update the active hole',async()=>{
+ const say=t=>page.evaluate(raw=>converse(raw),t);
+ await page.evaluate(()=>{data.notes=[];currentRound().holeData=[{hole:1,par:3},{hole:2,par:4}];data.active.hole=1;render();});
+ const mock=route=>route.fulfill({json:{plan:{message:'Logged',needsReview:false,operations:[{type:'hole',hole:2,relativeScore:2}]}}});
+ await context.route('**/functions/v1/data-caddy',mock);
+ try{
+  for(const raw of ['That was a hole in one!','It was an ace.'])assert.equal((await say(raw)).kind,'note');
+  await say('I two putted for par');
+  assert.match((await say('Nah, double bogey.')).result,/hole 1 or hole 2/);
+  for(const raw of ['Two holes back I got a bogey','Back on the previous green I two putted for bogey'])assert.match((await say(raw)).result,/Which hole/);
+  assert.deepEqual(await page.evaluate(()=>[data.active.hole,currentRound().holeData[1].score,currentRound().holeData[1].putts]),[2,undefined,undefined]);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
 await check('Live waits for the final transcript, reads the saved hole and discards premature model claims',async()=>{

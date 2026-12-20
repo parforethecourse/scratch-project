@@ -204,7 +204,7 @@ test('T34 relative clauses and exclamations retain the proposed action',async()=
 test('unverified Gemini totals are proposals only and require current-turn evidence',async()=>{
  const raw='From the tee to the fringe in two, chipped close, finished after three putts.';
  const p=await semanticTurn(raw,{score:6});
- assert.equal(p.proposedScore,6);assert.equal(p.needsReview,true);assert.deepEqual(p.operations,[]);
+ assert.deepEqual(p.components,{shots:2,chips:1,putts:3});assert.equal(p.proposedScore,undefined);assert.equal(p.needsReview,true);assert.deepEqual(p.operations,[]);
  for(const text of ['Maybe I finished in six','Did I take six strokes?','I played the last hole and finished in six','I hit my six iron']){
   const answer=await semanticTurn(text,{score:6});
   assert.equal(answer.proposedScore,undefined);assert.deepEqual(answer.operations,[]);

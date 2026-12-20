@@ -32,7 +32,7 @@ function submitLiveTranscript(s,input){if(!input?.text?.trim()||s.epoch!==accoun
  // Speak the app's own clarification even if the model never calls a tool.
  pending.then(note=>{
   if(!liveIsCurrent(s)||s.draining||s.inputs.at(-1)?.id!==input.id||data.active?.roundId!==input.roundId)return;
-  const partial=note?.recordKind==='details'&&note.result.endsWith('?');
+  const partial=note?.recordKind==='details'&&note.result.includes('?');
   const recap=note?.kind==='question'&&isFinishRecap(input.text,note);
   if(note?.kind!=='note'&&!partial&&!recap)return;
   const message=note.result;
@@ -43,12 +43,14 @@ function submitLiveTranscript(s,input){if(!input?.text?.trim()||s.epoch!==accoun
 function enqueueRoundTurn(raw,{id=uid(),roundId=currentRound()?.id,hole=data.active?.hole,engine='Voice',providedPlan=null,...options}={}){raw=String(raw||'').trim();if(!raw||raw.length>4000||!memberVerified)return Promise.resolve(null);let note=data.notes.find(n=>n.id===id);if(note?.roundId&&note.roundId!==roundId){roundProcessStatus='Entry ID belongs to another round. Resume the original round.';roundQueueView();return Promise.resolve(null);}if(roundPromises.has(id))return roundPromises.get(id);if(note&&!['waiting','capturing','queued'].includes(note.kind))return Promise.resolve(note);const retry=note?.kind==='waiting';if(!note){note={id,date:today(),createdAt:new Date().toISOString(),mode:'Conversation',notes:raw,result:'Queued for processing.',kind:'queued',roundId,hole,engine,undo:[]};data.notes.push(note);}else{note.notes=raw;note.kind='queued';note.result='Queued for processing.';}if(options.audioReady)note.transcriptionPending=true;clearEntryFeedback();persist();let done;const promise=new Promise(ok=>done=ok);roundPromises.set(id,promise);roundWork.push({id,raw,roundId,hole,retry,engine,providedPlan,options,audioReady:options.audioReady,epoch:accountEpoch,owner:localOwner,done});roundProcessStatus=`Processing… ${roundWork.length+(roundWorker?1:0)} ${roundWork.length+(roundWorker?1:0)===1?'entry':'entries'}`;roundQueueView();runRoundQueue();return promise;}
 function reviewProviderReply(plan,state,raw){
  if(!plan||state.active?.mode!=='round'||requestedCaddieReply(raw))return plan;
- const hole=Number(state.active.hole),score=plan.proposedScore;
+ const hole=Number(state.active.hole),parts=Core.strokeComponents(raw);
+ const score=parts?parts.shots+parts.chips+parts.putts:null;
  const h=state.rounds.find(r=>r.id===state.active.roundId)?.holeData?.find(x=>Number(x.hole)===hole);
- if(plan.needsReview&&!plan.operations.length&&Number.isInteger(score)&&score>=1&&score<=30&&
+ if(plan.needsReview&&!plan.operations.length&&parts&&
+    Object.keys(parts).every(k=>parts[k]===plan.components?.[k])&&Number.isInteger(score)&&score>=1&&score<=30&&
     !Core.uncertainScore(raw)&&!Core.unresolvedHole(raw)&&h?.score==null&&!h?.scorePending&&
-    score>=(h?.shots?.length||0)+Number(h?.penalties||0)){
-  return {message:'No score changed. Should I record '+score+' on hole '+hole+'?',needsReview:true,
+    !h?.shots?.length&&!h?.penalties&&!h?.chips&&!h?.putts){
+  return {message:'No score changed. I counted '+parts.shots+' shots, '+parts.chips+' chips and '+parts.putts+' putts. Should I record '+score+' on hole '+hole+'? Say yes and the number.',needsReview:true,
    operations:[],clarification:{proposal:true,hole,score,at:Date.now()}};
  }
  // Provider prose is never evidence of a successful write.
@@ -60,7 +62,7 @@ async function runRoundQueue(){if(roundWorker)return;roundWorker=true;try{while(
 const note=data.notes.find(n=>n.id===job.id);if(/^(?:undo(?: that)?|scratch that)[.!]?$/i.test(job.raw)&&!data.notes.some(n=>n.id!==job.id&&n.mode==='Conversation'&&(job.roundId?n.roundId===job.roundId:!data.active&&n.undo?.some(p=>p.path[0]==='active'))&&!n.undone&&n.kind==='saved'&&n.undo?.length)){if(note){note.kind='note';note.result='There is nothing to undo.';}roundProcessStatus='There is nothing to undo.';conversationMessage=roundProcessStatus;persist();job.done(note);continue;}if(!note){job.done(null);continue;}note.kind='waiting';roundProcessStatus='Processing…';roundQueueView();if(job.audioReady){const audio=await job.audioReady;if(audio.error)throw Error(audio.error);if(job.roundId&&data.active?.roundId!==job.roundId)throw Error('Resume the original round before processing this recording.');const x=await caddyRequest({mode:'audio',requestId:(note.aiRequestId??=uid()),audio:audio.audio,mimeType:'audio/wav',context:{...limitedContext(),competition}});if(job.epoch!==accountEpoch||job.owner!==localOwner){job.done(null);continue;}if(typeof x.transcript!=='string'||!x.transcript.trim())throw Error('No clear transcript was received. Record the entry again.');job.raw=x.transcript;job.providedPlan=x.plan;const audioNote=data.notes.find(n=>n.id===job.id);audioNote.notes=job.raw;audioNote.transcriptionPending=false;persist();if(job.roundId&&data.active?.roundId!==job.roundId)throw Error('Resume the original round before retrying this captured entry.');}let reply=pendingReply&&pendingReply.epoch===accountEpoch&&pendingReply.owner===localOwner&&
  pendingReply.roundId===job.roundId&&pendingReply.snapshot===comparableRound(currentRound())&&
  data.notes.some(n=>n.id===pendingReply.noteId&&!n.undone)&&!job.retry?
- ScratchScoreLanguage.holeReply(job.raw,pendingReply,data):null;
+ ScratchScoreLanguage.holeReply(job.raw,pendingReply,data,Date.parse(note.createdAt)):null;
 reply??=ScratchScoreLanguage.previousTurn(job.raw,data);
 if(job.roundId&&!reply)reply=ScratchScoreLanguage.correctedRecap(job.raw);
 const spoken=job.raw;
@@ -71,7 +73,7 @@ if(plan){plan=ScratchScoreLanguage.clarifyFinish(job.raw,contextState,Core.clone
 if(result&&reply?.text){result.notes=spoken;result.resolvedText=job.raw;}
 if(result?.kind==='note'&&plan?.clarification){
  const last=ScratchScoreLanguage.previousFinish(data);
- if(last||plan.clarification.celebrate||plan.clarification.proposal)pendingHoleReply={...plan.clarification,raw:job.raw,sourceId:last?.id,noteId:result.id,roundId:job.roundId,epoch:accountEpoch,owner:localOwner,snapshot:comparableRound(currentRound())};
+ if(last||plan.clarification.celebrate||plan.clarification.proposal)pendingHoleReply={...plan.clarification,at:Date.now(),raw:job.raw,sourceId:last?.id,noteId:result.id,roundId:job.roundId,epoch:accountEpoch,owner:localOwner,snapshot:comparableRound(currentRound())};
 }
 if(result?.kind==='waiting'&&/^(?:undo(?: that)?|scratch that)[.!]?$/i.test(job.raw)&&data.notes.some(n=>n.id!==job.id&&n.undone&&!beforeRecord.notes.find(old=>old.id===n.id)?.undone)){result.kind='saved';result.result='Undone.';result.quiet=true;result.undo=ScratchJournal.changes(beforeRecord,data);}const r=data.rounds.find(r=>r.id===job.roundId),pending=r?.holeData?.filter(h=>h.scorePending)||[];if(result?.kind==='saved'){result.recordKind=(plan?.operations||[]).some(op=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null))?'score':(plan?.operations||[]).some(op=>op.type==='shot')?'shot':'details';if(entryFeedback?.entryId===job.id)entryFeedback.recordKind=result.recordKind;const count=(plan?.operations||[]).filter(op=>op.type==='hole').length,shots=(plan?.operations||[]).filter(op=>op.type==='shot').length;if(count===1)result.hole=Number(plan.operations.find(op=>op.type==='hole').hole);if(pending.length){result.result=`Recorded results. ${pending.length} ${pending.length===1?'hole needs':'holes need'} ${pending.some(h=>h.scorePending==='review')?'score review':'stored par information'}.`;result.awaitingCourse=true;roundProcessStatus=result.result;}else{roundProcessStatus=count?`Successfully updated ${count} ${count===1?'hole':'holes'}.`:shots?`Shot recorded on hole ${job.hole}. No final score was added.`:'Successfully updated.';if(shots&&!count)result.result=roundProcessStatus;if(count)result.result=roundProcessStatus+' '+plan.operations.filter(op=>op.type==='hole').map(op=>{const h=r?.holeData?.find(h=>Number(h.hole)===Number(op.hole));const detail=ScratchScoreLanguage.detailSummary(op);return 'Hole '+op.hole+': '+(h?.score??(detail?'no final score':'pending'))+(detail?' — '+detail:'');}).join('; ');}
  if(!finished.completion&&count===1&&ScratchScoreLanguage.detailSummary(plan.operations.find(o=>o.type==='hole'))){
@@ -87,7 +89,7 @@ if(result?.kind==='waiting'&&/^(?:undo(?: that)?|scratch that)[.!]?$/i.test(job.
    const distinct=shots.length&&shots.every(x=>x.club&&!/putt|chip/i.test(x.club+' '+(x.swing||'')));
    result.result=recap+' What was your final score?';
    if(distinct&&sum<=30){
-    result.result=recap+' Should I record '+sum+' on hole '+target+'?';
+    result.result=recap+' Should I record '+sum+' on hole '+target+'? Say yes and the number.';
     pendingHoleReply={proposal:true,hole:Number(target),score:sum,at:Date.now(),noteId:result.id,
      roundId:job.roundId,epoch:accountEpoch,owner:localOwner,snapshot:comparableRound(r)};
    }

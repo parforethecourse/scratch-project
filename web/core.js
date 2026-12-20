@@ -86,11 +86,25 @@ const listedShot=new RegExp('^('+clubPattern+')(?: (\\d+(?:\\.\\d+)?)(?: (?:yard
 // Only a complete assertion can supply a one-stroke score.
 function aceResult(raw){
  const s=String(raw).toLowerCase().trim().replace(/[.!]+$/,'').replace(/[‐‑–—-]/g,' ').replace(/\s+/g,' ');
- const m=s.match(/^(?:(?:on )?hole (\w+)[, ]+)?(?:(?:i )?(?:just )?(?:made|got|had|scored|shot|hit) |that was |it was )?(?:an? )?(?:ace|hole in (?:one|1))(?: on hole (\w+))?$/);
+ const m=s.match(/^(?:(?:on )?hole (\w+)[, ]+)?i (?:just )?(?:made|got|had|scored|shot|hit) (?:an? )?(?:ace|hole in (?:one|1))(?: on hole (\w+))?$/);
  if(!m||m[1]&&m[2])return null;
  const name=m[1]||m[2];
  const hole=name?Number(name)||'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen'.split(' ').indexOf(name):null;
  return name&&!(hole>=1&&hole<=18)?null:{hole};
+}
+function mentionsAce(raw){
+ return /\b(?:aces?|aced|hole[ ‐‑–—-]+in[ ‐‑–—-]+(?:one|1))\b/i.test(raw);
+}
+// Accept only fully accounted components, in order, from this utterance.
+// The green/fringe count already includes the tee stroke. Never count it twice.
+function strokeComponents(raw){
+ const words='zero one two three four five six seven eight nine ten'.split(' ');
+ const text=String(raw).toLowerCase().trim().replace(/[.!]+$/,'')
+  .replace(/\b[a-z]+\b/g,w=>words.includes(w)?String(words.indexOf(w)):w)
+  .replace(/[,;.]|\band\b/g,' ').replace(/\s+/g,' ').trim();
+ const m=text.match(/^(?:(?:i )?(?:reached|hit|got to) (?:the )?|from (?:the )?tee to (?:the )?)(?:green|fringe|apron) in ([1-9]|10) (?:((?:i )?chipped(?: (?:on|close))?|[1-9] chips?) )?(?:i )?(?:(?:finished|ended) (?:after|with) )?([1-9]|10)[ -]putt(?:s|ed)?$/);
+ if(!m)return null;
+ return {shots:Number(m[1]),chips:m[2]?parseInt(m[2],10)||1:0,putts:Number(m[3])};
 }
 function narratedHole(raw){
  const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -124,7 +138,7 @@ function relativeWords(raw){
   .replace(/\bparred\b/g,'par').replace(/\bbogeyed\b/g,'bogey').replace(/\bbirdied\b/g,'birdie').replace(/\beagled\b/g,'eagle');
 }
 function unresolvedHole(raw){
- return /\b(?:(?:hole|one) (?:before|behind|we (?:just )?(?:finished|played))|holes? ago|(?:last|previous|prior|earlier|next|following) (?:one|holes?)|back on (?:the )?last)\b/i.test(raw);
+ return /\b(?:(?:hole|one) (?:before|behind|we (?:just )?(?:finished|played|left))|(?:holes?|greens?|ones?) (?:ago|back|earlier|previously)|(?:last|previous|prior|earlier|next|following) (?:one|holes?|greens?|tee|fairway)|back on (?:the )?(?:last|previous|prior)|before (?:this|that|the last) (?:one|hole|green))\b/i.test(raw);
 }
 function uncertainScore(raw){
  raw=raw.replace(/\bneeded (?=(?:\d+|one|two|three|four|five) putts?\b(?! to ))/gi,'had ');
@@ -182,6 +196,7 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  const scoreIntent=!!ace||!!direct||!!ordinalScore||/\bfinished (?:the hole )?with (?:a )?\d+\b/.test(text)||/\b(?:score|scored|strokes?|par|parred|bogey|birdie|eagle|albatross)\b/.test(text)||/\bi shot (?:a )?(?:\d+|all)\b/.test(text)||/\bi (?:got|made) (?:a )?\d+(?: strokes)?[.!]?\s*$/.test(text)||/\bhole\s+\d+\s+(?:was|is)\s+\d+\b/.test(text)||/\ball (?:fours|fives|sixes)\b/.test(text)||/^\s*(?:hole\s+\d+[,; ]+)?\d+\s*[,;]\s*(?:and\s+)?\d+\s+putt/.test(text);
  const mismatch=message=>Object.assign(Error(message+' Your words are kept for review.'),{code:'AI_INTENT_MISMATCH'});
  const tally=narratedHole(raw);
+ if(mentionsAce(raw)&&!ace&&plan.operations.length)throw mismatch('Please identify your own result.');
  if(ace&&scoring&&plan.operations.filter(op=>provider||op.type!=='move_hole').some(op=>op.type!=='hole'||op.score!==1||op.relativeScore!=null||Number(op.hole??context.active?.hole)!==Number(ace.hole??context.active?.hole)||op.putts||op.chips||op.penalties))throw mismatch('Please confirm the ace.');
  if(provider){
   if(unresolvedHole(raw)&&plan.operations.some(o=>['hole','shot','move_hole'].includes(o.type)))throw mismatch('Which hole did you mean?');
@@ -202,6 +217,13 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
   if(!confirmed&&results.length===1){
    const expected={albatross:-3,eagle:-2,birdie:-1,par:0,bogey:1,'double bogey':2,'triple bogey':3,'quadruple bogey':4}[results[0]];
    if(plan.operations.some(o=>o.relativeScore!=null&&o.relativeScore!==expected))throw mismatch('Please confirm the result.');
+  }
+  // A count, club or distance cannot also be evidence for a total.
+  const scoreEvidence=text.replace(/\b\d+(?:\.\d+)?[ -]*(?:putt(?:s|ed)?|chip(?:s|ped)?|penalt(?:y|ies)|iron|wood|hybrid|yards?|yds?|feet|ft)\b/g,' ')
+   .replace(/\b(?:hole|par|on|at)\s+\d+\b/g,' ');
+  for(const op of plan.operations){
+   if(op.type==='hole'&&op.score!=null&&!ace&&!tally&&scoreEvidence!==text&&
+      !new RegExp('\\b'+op.score+'\\b').test(scoreEvidence))throw mismatch('Please state the final score separately.');
   }
   const evidence=text.replace(/\b(?:a couple of|a couple|couple of)\b/g,'2').replace(/\b(?:a|an|single) (?=putt|chip|penalty)/g,'1 ');
   for(const op of plan.operations){
@@ -261,6 +283,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={mentionsAce,strokeComponents,aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

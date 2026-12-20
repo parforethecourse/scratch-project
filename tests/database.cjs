@@ -1,10 +1,23 @@
-// PGlite exercises PostgreSQL policy/function behavior with explicit Supabase auth/storage stubs.
+// PGlite exercises PostgreSQL policy/function behavior with explicit Supabase auth/storage and cron stubs.
 // Set PGLITE_MODULE to an installed @electric-sql/pglite module path if not in node_modules.
 const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',req='33333333-3333-4333-8333-333333333333';
 (async()=>{const db=new PGlite(),checks=[];try{
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;insert into auth.users values('${a}'),('${b}');`);
- const dir=path.resolve(__dirname,'../supabase/migrations');for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()){await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));checks.push('Applied '+f);}
+ const dir=path.resolve(__dirname,'../supabase/migrations');for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()){
+  // PGlite lacks pg_cron. Exercise the migration's real schedule call against
+  // an inert local registry, without replacing any grants or RLS functions.
+  const sql=fs.readFileSync(path.join(dir,f),'utf8');
+  const stub=`create schema cron;
+   create table cron.job(jobname text primary key,schedule text,command text);
+   create function cron.schedule(text,text,text) returns bigint language sql as $$
+    insert into cron.job values($1,$2,$3) returning 1::bigint
+   $$;`;
+  await db.exec(sql.replace('create extension if not exists pg_cron with schema pg_catalog;',()=>stub));
+  checks.push('Applied '+f);}
+ const jobs=(await db.query('select * from cron.job')).rows;
+ assert.equal(jobs.length,1);assert.equal(jobs[0].jobname,'scratch-round-expiry');
+ assert.match(jobs[0].command,/scratch_expire_rounds/);checks.push('Expiry registered in stub scheduler');
  const as=async(role,user,fn)=>{await db.exec(`set role ${role};select set_config('request.jwt.claim.sub','${user||''}',false)`);try{return await fn()}finally{await db.exec('reset role');}};
  const fail=async(fn)=>assert.rejects(fn);
  const state=JSON.stringify({rounds:[],practice:[],notes:[],practiceSessions:[],active:null});

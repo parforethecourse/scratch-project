@@ -207,14 +207,27 @@ function askTarget(last,state,raw,plan){
  const message=recap+' '+(summary?'I heard '+summary+'. ':'')+'Did you mean hole '+previous+' or hole '+next+'?'+(summary?'':' Please include the hole and result.');
  return {message,needsReview:true,operations:[],clarification:{previous,next,repeat:!!summary}};
 }
-function holeReply(raw,pending,state){
+function holeReply(raw,pending,state,capturedAt=NaN){
+ if(pending?.proposal||pending?.celebrate){
+  const s=normal(raw).trim().replace(/[.!]+$/,'');
+  const answer=s.match(/^(?:yes|yep|yeah|absolutely|correct|that'?s right|that is right|sure|yes please)(?:[, ]+(\d+)(?: strokes?)?)?$/);
+  const fresh=Number.isFinite(capturedAt)&&capturedAt>pending.at&&capturedAt<=Date.now()&&Date.now()-pending.at<=90000;
+  if(answer&&(!fresh||Number(state.active?.hole)!==pending.hole||Number(answer[1])!==pending.score))
+   return {plan:{message:'No score changed. Please state your hole number and final score.',operations:[],needsReview:true}};
+  if(!fresh)return null;
+  if(answer){
+   const text=pending.proposal?'Hole '+pending.hole+', I scored '+pending.score:pending.raw;
+   const plan=parse(text,state);
+   if(plan?.operations.some(o=>o.type==='hole'&&o.score===pending.score&&Number(o.hole)===pending.hole))
+    return {text,plan,confirmed:true};
+   return {plan:{message:'Please state the complete result.',operations:[],needsReview:true}};
+  }
+ }
  if(pending?.proposal){
   if(Number(state.active?.hole)!==pending.hole||Date.now()-pending.at>90000)return null;
   const s=normal(raw).trim().replace(/[.!]+$/,'');
   if(/^(?:no|nope|cancel)$/.test(s))return {plan:{message:'No score changed. What was the final score?',operations:[],needsReview:true}};
-  if(!/^(?:yes|yep|yeah|correct|that is right|yes please)$/.test(s))return null;
-  const text='Hole '+pending.hole+', I scored '+pending.score;
-  return {text,plan:parse(text,state),confirmed:true};
+  return null;
  }
  if(pending?.celebrate){
   const s=normal(raw).trim().replace(/[.!]+$/,'');
@@ -225,7 +238,7 @@ function holeReply(raw,pending,state){
    if(text===pending.raw)return {plan:{message:'Please repeat the complete hole with the chip.',operations:[],needsReview:true}};
   }else if(/^(?:no|nope|negative|cancel)\b/.test(s)){
    return {plan:{message:'Nothing saved. Please repeat the corrected result.',operations:[],needsReview:true}};
-  }else if(!/^(?:yes|yep|yeah|absolutely|correct|that'?s right|that is right|sure|yes please)$/.test(s))return null;
+  }else return null;
   const plan=parse(text,state);
   if(!plan?.operations.some(o=>o.type==='hole'&&o.score===pending.score+(text===pending.raw?0:1)))return {plan:{message:'Please repeat the full result.',operations:[],needsReview:true}};
   return {text,plan,confirmed:text===pending.raw};
@@ -259,6 +272,13 @@ function clarifyFinish(raw,state,plan){
   return askTarget(last,state,raw,plan);
  const captured=Date.parse(state.turnCapturedAt);
  const age=(Number.isFinite(captured)?captured:Date.now())-Date.parse(last.completedAt||last.createdAt);
+ // Until the new hole has activity, a bare outcome or an unexplained
+ // lead-in is ambiguous. Preserve complete first-person reports.
+ const resultOp=plan?.operations.find(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
+ const facts=resultOp&&[resultOp.chips,resultOp.putts,resultOp.penalties].some(v=>v!=null);
+ const asserted=/^(?:i (?:just )?(?:made|got|scored|shot|finished|hit|had|tripled|doubled|quadrupled|parred|bogeyed|birdied)|that was my|my (?:final )?score)\b/.test(s);
+ if(Number.isFinite(age)&&age<=90000&&resultOp&&!facts&&!asserted&&!plan.operations.some(o=>o.type==='shot'))
+  return askTarget(last,state,raw,plan);
  if(age>15000||age<0&&!(Number.isFinite(captured)&&captured>=Date.parse(last.createdAt)))return plan;
  const clean=x=>normal(x).replace(/[,.!]+/g,' ').trim().replace(/\s+/g,' ');
  if(clean(raw)===clean(last.notes))return askTarget(last,state,raw,plan);
@@ -301,6 +321,8 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
  }
  const answer=scoreQuestion(raw,state,r);if(answer)return answer;
  const core=root.ScratchCore||(typeof require==='function'?require('./core.js'):null);
+ if(core.mentionsAce(raw)&&!core.aceResult(raw)&&!core.scoreQuestionIntent(raw))
+  return {message:'Was that your ace? Please state your result and hole number.',needsReview:true,operations:[]};
  if(core?.uncertainScore(raw)&&!core.scoreQuestionIntent(raw)&&
     /\b(?:par|birdie|bogey|eagle|albatross|tripled|doubled|quadrupled|scored)\b/i.test(raw)&&
     !/^(?:actually|correction)\b/i.test(raw))
@@ -369,7 +391,7 @@ function complete(raw,state,plan,confirmed=false){
  if(!confirmed&&delta<0&&final.par!=null&&results[0].relativeScore==null&&plan.operations.some(o=>o.type==='shot')&&C.narratedHole(raw)){
   const name=final.score===1?'a hole-in-one':delta===-1?'a birdie':delta===-2?'an eagle':delta===-3?'an albatross':(-delta)+' under par';
   const greeting=['What a hole!','Nice work!','Wow!'][n%3];
-  return {plan:{message:greeting+' Did you just make '+name+' on hole '+n+'? I counted '+final.score+'.',operations:[],needsReview:true,clarification:{celebrate:true,hole:n,score:final.score,at:Date.now()}}};
+  return {plan:{message:greeting+' Did you just make '+name+' on hole '+n+'? I counted '+final.score+'. Say yes and the number to confirm.',operations:[],needsReview:true,clarification:{celebrate:true,hole:n,score:final.score,at:Date.now()}}};
  }
  const target=n<Number(r.holes)?n+1:null,available=target&&!r.holeData?.some(h=>Number(h.hole)===target&&h.score!=null);
  const message=(delta<0?'Great shot! ':'')+'Hole '+n+': '+final.score+(label?', '+label:'')+'. '+(available?'Ready for hole '+target+'.':remaining(r,n)===0?'Last hole recorded. Finish round when ready.':target?'Next hole already has a score; choose the playing hole.':'Last hole recorded. Choose a remaining hole.');

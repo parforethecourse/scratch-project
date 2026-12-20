@@ -290,13 +290,15 @@ test('QA-040 infer from par, never commit before confirmation, honour explicit r
   const raw='3 wood 220 yards, 1 chip, 1 putt';
   const p=L.complete(raw,d,L.parse(raw,d)).plan;
   assert.match(p.message,new RegExp(label));assert.deepEqual(p.operations,[]);
-  const reply=L.holeReply('Absolutely',{...p.clarification,raw},d);
+  const pending={...p.clarification,raw,at:Date.now()-100};
+  assert.deepEqual(L.holeReply('Absolutely',pending,d,Date.now()).plan.operations,[]);
+  const reply=L.holeReply('Yes, three',pending,d,Date.now());
   assert.equal(apply(d,L.complete(reply.text,d,reply.plan,reply.confirmed).plan).active.hole,2);
  }
 });
 
 test('explicit aces bind one stroke to one hole and never replace existing strokes',()=>{
- for(const raw of ['I made an ace','I got a hole-in-one!','Hole in one','I just hit a hole in 1 on hole one']){
+ for(const raw of ['I made an ace','I got a hole-in-one!','I scored a hole in one','I just hit a hole in 1 on hole one']){
   const d=fresh(),p=L.parse(raw,d),out=L.complete(raw,d,p);
   C.validateTranscriptIntent(raw,out.plan,d);
   const after=apply(d,out.plan);
@@ -308,7 +310,7 @@ test('explicit aces bind one stroke to one hole and never replace existing strok
  }
  const d=fresh();d.rounds[0].holeData[0].score=4;
  assert.deepEqual(L.parse('I made an ace',d).operations,[]);
- for(const raw of ['Did I make an ace?','I almost made a hole in one','I wish I got an ace','I did not make an ace'])
+ for(const raw of ['Hole in one','That was an ace','Did I make an ace?','I almost made a hole in one','I wish I got an ace','I did not make an ace'])
   assert.equal(L.parse(raw,fresh())?.operations.length||0,0);
 });
 test('a complete recap counts strokes, never club numbers, and a subtotal stays partial',()=>{
