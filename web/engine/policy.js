@@ -203,7 +203,9 @@
     // another hole or an earlier time is involved, and never any number: distances and counts need a clean parse.
     const shots = frame.shots.filter(sh => !sh.retracted && ['self', 'implicit'].includes(subj(sh.seg)));
     const realHedge = frame.hedges.some(h => !h.unfamiliar);
-    const clean = !realHedge && !frame.results.length && !frame.holes.length && !frame.history.length && !frame.locations.length &&
+    // "again" on a shot is another swing on this hole, not an earlier hole.
+    const history = frame.history.filter(h => !/^again$/i.test(String(h.quote && h.quote.text || '').trim()));
+    const clean = !realHedge && !frame.results.length && !frame.holes.length && !history.length && !frame.locations.length &&
       !frame.times.length && !frame.futures.length && !frame.correction.length && !frame.aggregate.length && !frame.question &&
       Object.values(frame.subjects).every(v => v === 'self' || v === 'implicit');
     if (shots.length && clean && card.cursor && card.holeData[card.cursor]) {

@@ -54,3 +54,27 @@ regression set, not blind evidence. Ben's next phone log is the real test.
   catch it without a question; add only if testers miss scores.
 - Saved-shot confirmations still speak ("Driver on hole 1. Saved."). Could become a short tone if it feels chatty.
 - "I two-putted" heard as "I to put it" is not recovered yet.
+
+## Shot order (Ben, 2026-12-20, branch `claude/shot-sequence`)
+
+Every shot goes on the current hole. The app asks only when the order of clubs says a score was probably
+skipped (`web/engine/sequence.js`):
+
+- **A clearly longer full club** than the last shot on the hole: more than one club longer (about 10 yards of
+  typical carry), and at least a 9 iron. 5 iron then 2 iron asks; iron then driver asks; lob wedge then sand wedge
+  does not; 8 iron then 7 iron does not; driver twice (re-tee) does not.
+- **A full club after putts** on the hole.
+- **Par + 4 strokes** on a hole: one light check, worded differently each time ("I've got 8 on hole 1. Want me to
+  keep counting, or should we call it?"). Asked once per hole.
+
+The question is "Driver on hole 1 still?". Answers are understood in the golfer's own words:
+
+- yes / same hole / keep counting / still on it: the shot is logged on this hole.
+- no / next hole / I'm on hole 2: asks "What did you finish with on hole 1?", saves that, then logs the shot on hole 2.
+- a score in the answer ("No, I'm on 2, finished 1 with a birdie"): saved on the open hole, then the shot on the next.
+- "those last couple were on the next hole" (any count wording): that many shots move to the next hole in the same
+  save as the score, so Undo reverses both.
+- anything else: the question is dropped and nothing is saved on either hole.
+
+Typical carries only compare clubs; nothing is saved from them. Tests: `sequence.test.cjs` (rules and many
+wordings) and `conversations/shot-order.json`, `pick-up.json` (exact planned question counts).

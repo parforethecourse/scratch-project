@@ -52,6 +52,7 @@
       const st = {};
       for (const k of ['putts', 'chips', 'penalties']) if (c[k] != null) st[k] = c[k];
       if (Object.keys(st).length) ev.push({ type: 'SetStats', hole: c.hole, ...st });
+      if (c.removeLast) ev.push({ type: 'RemoveLastShots', hole: c.hole, count: c.removeLast });
       for (const s of c.shots || []) ev.push({ type: 'RecordShot', hole: c.hole, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) });
     }
     if (advance) ev.push({ type: 'Navigate', from: advance.from, to: advance.to });
@@ -113,6 +114,10 @@
       case 'PendingResult': h.pending = { relative: e.relative }; return null;
       case 'SetStats': for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) h[k] = e[k]; return null;
       case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club, ...(e.total != null ? { total: e.total, unit: e.unit } : {}) }); return null;
+      case 'RemoveLastShots':
+        // Shots that belonged to the next hole ("those last two were on the next hole").
+        if (!Number.isInteger(e.count) || e.count < 1 || !h.shots || e.count > h.shots.length) return 'bad_shot_move';
+        h.shots.splice(h.shots.length - e.count, e.count); return null;
       case 'Navigate':
         if (e.to !== e.from + 1 || e.to > c.holes) return 'bad_navigation';
         c.cursor = e.to; c.lastAdvance = { from: e.from, to: e.to, at: now }; return null;
