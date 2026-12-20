@@ -166,6 +166,11 @@
   /** Account acknowledgement: confirmed only if owner, round and digest match the local card. */
   function reconcile(card, ack) {
     if (!ack || ack.owner !== card.owner || ack.roundId !== card.roundId) return reject('owner');
+    // H003-23: an acknowledgement must name the committed account revision and the exact local version it
+    // stored. Missing, older or unrelated acknowledgements never clear pending work.
+    if (!Number.isInteger(ack.revision) || ack.revision < 1) return reject('missing_revision');
+    if (card.sync.confirmed && ack.revision <= card.sync.confirmed.revision) return reject('stale_ack');
+    if (ack.version !== card.version) return { status: 'conflict', card, reason: 'version' };
     if (ack.digest !== cardDigest(card)) return { status: 'conflict', card, reason: 'digest' };
     const next = clone(card);
     next.sync = { pending: [], confirmed: { revision: ack.revision, digest: ack.digest } };

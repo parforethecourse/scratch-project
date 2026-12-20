@@ -389,13 +389,28 @@
     // "bogey, not par": a negated alternative next to a stated result is a correction.
     if (frame.results.some(r => r.negated) && frame.results.some(r => !r.negated)) frame.correction.push({ seg: frame.results.find(r => r.negated).seg, quote: frame.results.find(r => r.negated).quote, at: frame.results.find(r => r.negated).at });
 
+    // Segments and sentences that carry a fact or a hole reference.
+    const factSegs = new Set(), factClauses = new Set();
+    for (const f of [...frame.results, ...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...frame.holes]) {
+      factSegs.add(f.seg);
+      const tok = T.find(t => t.seg === f.seg); if (tok) factClauses.add(tok.clause);
+    }
+    frame.commentary = [];
+    // A correction word in a later remark with no fact ("I made a bogey. Should be fun") is not a correction.
+    const firstFactClause = factClauses.size ? Math.min(...factClauses) : Infinity;
+    frame.correction = frame.correction.filter(c => { const tok = T.find(t => t.seg === c.seg); const cl = tok ? tok.clause : -1; return factClauses.has(cl) || cl < firstFactClause || c.leading; });
+
     // Period totals are summaries, never individual hole results.
     if (frame.results.some(r => r.via === 'over-under') && T.some(t => L.PERIODS.has(t.t))) frame.readCommand = true;
     for (let i=0; i<T.length; i++) {
       const tk=T[i];
       if (tk.num != null && !Number.isInteger(tk.num) && tk.role !== 'distance') frame.invalidNumber=true;
+      // An unfamiliar word next to a fact may change its meaning, so it earns a read-back. The same word in
+      // a separate remark ("I made a bogey. Windy out here") is commentary: it carries no number, hole or
+      // result, so it cannot change what is saved. This keeps the vocabulary list from growing forever.
       if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
-        frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
+        if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
+        else frame.commentary.push({seg:tk.seg,quote:q(i)});
       }
     }
 

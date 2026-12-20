@@ -28,6 +28,7 @@
   <input id="t" type="text" autocomplete="off" placeholder="I made a bogey">
   <button>Say</button>
   <button type="button" id="mic" class="secondary">🎤 Speak</button>
+  <button type="button" id="hf" class="secondary">Hands-free: off</button>
   <button type="button" id="undo" class="secondary">Undo</button>
   <button type="button" id="reset" class="secondary">New round</button>
 </form>
@@ -50,7 +51,7 @@
   async function reset() {
     const card = V.reducer.newCard({ owner: OWNER, roundId: ROUND, holes: 9, pars: { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 } });
     await store.transact(OWNER, ROUND, () => ({ card }));
-    engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND });
+    engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true });
     $('log').textContent = ''; draw();
   }
   async function draw() {
@@ -64,29 +65,56 @@
     if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
     $('log').prepend(d);
   }
-  function speak(text) { if (text && 'speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } }
+  // Resolves when playback ends (or at once with no speech), so the reply window opens only after the question.
+  function speak(text) {
+    return new Promise(res => {
+      if (!text || !('speechSynthesis' in window)) return res();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = u.onerror = () => res();
+      speechSynthesis.speak(u);
+    });
+  }
+  let handsFree = false;
+  /** Speak the reply, open the answer window after playback, then listen again if hands-free is on. */
+  async function reply(o) {
+    log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
+    draw();
+    await speak(o.say);
+    if (o.promptId) engine.armPrompt(o.promptId);
+    if (handsFree) listen();
+  }
   async function send(text, startedAt) {
     log('you', text);
-    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null });
-    log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
-    speak(o.say); draw();
+    const cur = (await store.load(OWNER, ROUND)).cursor;
+    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null, cursorAtCapture: cur });
+    await reply(o);
   }
   $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
-  $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); log('', o.say || o.reason, o.kind); speak(o.say); draw(); };
+  $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); await reply(o); };
   $('reset').onclick = reset;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) $('mic').disabled = true;
-  $('mic').onclick = () => {
+  let listening = false;
+  async function listen() {
+    if (!SR || listening) return;
+    listening = true;
     const r = new SR(), startedAt = Date.now(), promptAtStart = engine.pending?.id ?? null;
+    const cur = (await store.load(OWNER, ROUND)).cursor;
     r.lang = 'en-US'; r.interimResults = false;
+    let heard = false;
     r.onresult = (e) => {
+      heard = true;
       const text = e.results[0][0].transcript;
       log('you', text);
-      engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart })
-        .then(o => { log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}`); speak(o.say); draw(); });
+      engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
     };
+    r.onend = () => { listening = false; if (!heard && handsFree) setTimeout(listen, 250); };
+    r.onerror = () => { listening = false; };
     r.start();
-  };
+  }
+  $('mic').onclick = () => listen();
+  $('hf').onclick = () => { handsFree = !handsFree; $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
   window.__voiceDemo = { send, reset };
   reset();
 })();

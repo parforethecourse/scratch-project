@@ -33,6 +33,9 @@
     /** @type {null|{id:string, kind:string, issuedAt:number, version:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
     let pending = null;
     let queue = Promise.resolve();
+    const seen = new Set();
+    /** Optional app hook: false once the signed-in owner, active round or consent has changed. */
+    const current = () => (cfg.isCurrent ? !!cfg.isCurrent() : true);
 
     /** Serialise turns. */
     function handle(capture) {
@@ -47,6 +50,11 @@
       if (!card) return out('reject', 'no_round', null);
       if (card.status !== 'active' || (card.expiresAt != null && now() > card.expiresAt)) { pending = null; return out('reject', 'round_closed', 'This round is closed. Nothing saved.'); }
 
+      // H003-19: the same capture delivered twice is answered once, before any parsing or provider call.
+      if (seen.has(c.id) || card.applied['b:' + c.id] || card.applied['u:' + c.id]) return out('replay', 'duplicate_capture', null);
+      seen.add(c.id); if (seen.size > 500) seen.delete(seen.values().next().value);
+      if (!current()) return out('reject', 'session_changed', null);
+
       if (c.channel === 'manual') return manual(c, card);
       if (c.channel === 'undo') return undoTurn(c, card);
 
@@ -56,7 +64,7 @@
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
       const answerShaped = isAnswer(frame);
-      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || c.startedAt <= pending.issuedAt || c.startedAt > now())) {
+      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || (pending.armedAt != null ? c.startedAt < pending.armedAt : c.startedAt <= pending.issuedAt) || c.startedAt > now() || (cfg.requireArmedPrompt && pending.armedAt == null))) {
         // Speech captured before the question was asked cannot answer it.
         if (answerShaped) return out('reject', 'early_answer', null);
         pending = null;
@@ -77,7 +85,15 @@
         pending = null;
       }
       let decision = P.decide(frame, card, { now: now() });
+      // H003-14: "this hole" means the hole that was current when the golfer started speaking.
+      if (c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor && (decision.changes.some(ch => ch.current) || (decision.kind === 'ask_result' && decision.hole === card.cursor))) {
+        const cands = [c.cursorAtCapture, card.cursor].sort((a, b) => a - b);
+        decision = { kind: 'ask_target', reason: 'cursor_moved_during_capture', changes: [], candidates: cands, say: SP.say.askTarget(null, cands) };
+        pending = null;
+        return act(decision, frame, card, c);
+      }
       if (decision.kind === 'ask_result' && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
+      if (!current()) return out('reject', 'session_changed', null); // H003-21/22: recheck after every await
       return act(decision, frame, card, c);
     }
 
@@ -87,7 +103,7 @@
       let raw;
       try { raw = await cfg.proposer({ prompt: PR.buildPrompt({ transcript: text, par }), transcript: text, par }); } catch { return decision; }
       const fresh = await cfg.store.load(cfg.owner, cfg.roundId);
-      if (!fresh || fresh.version !== card.version) return decision; // card changed while waiting: drop the reply
+      if (!fresh || fresh.version !== card.version || fresh.status !== 'active' || (fresh.expiresAt != null && now() > fresh.expiresAt)) return decision; // card changed or closed while waiting: drop the reply
       const d = PR.decodeProposal(raw, text, { par });
       if (!d.ok) return { ...decision, proposalRejected: d.reason };
       const change = { hole, par, ...d.change };
@@ -111,9 +127,11 @@
       const events = R.toEvents(decision.changes, decision.advance);
       const batch = { batchId: c.batchId || `b:${c.id}`, owner: cfg.owner, roundId: cfg.roundId, events, before: before || R.beforeImage(card, events), cursorBefore: card.cursor, source: { captureId: c.id, channel: c.channel } };
       let res;
+      if (!current()) return { kind: 'reject', reason: 'session_changed', say: null, decision };
       try {
         res = await cfg.store.transact(cfg.owner, cfg.roundId, (cur) => {
           if (!cur) return { status: 'rejected', reason: 'no_round' };
+          if (!current()) return { status: 'rejected', reason: 'session_changed' };
           return R.apply(cur, batch, { now: now() });
         });
       } catch (e) {
@@ -122,7 +140,7 @@
       pending = null;
       if (res.status === 'replay') return { kind: 'replay', reason: 'duplicate', say: null, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision };
       if (res.status === 'conflict') return { kind: 'conflict', reason: 'changed_since_capture', say: SP.say.conflict(res.hole), decision };
-      if (res.status !== 'applied') return { kind: 'reject', reason: res.reason, say: SP.say.notSaved('Something did not match.'), decision };
+      if (res.status !== 'applied') return { kind: 'reject', reason: res.reason, say: res.reason === 'session_changed' ? null : SP.say.notSaved('Something did not match.'), decision };
       // A confirmed read-back is announced as saved only now, after the write succeeded.
       const kind = decision.kind === 'pending_par' ? 'pending_par' : 'commit';
       const said = decision.kind === 'commit' || decision.kind === 'pending_par' ? decision.say : SP.say.saved(decision.changes, decision.advance && decision.advance.to);
@@ -207,7 +225,10 @@
       return { kind: 'commit', reason: 'undo', say: 'Undone.', receipt: { ...res.receipt, local: 'saved', account: 'pending' }, card: res.card };
     }
 
-    return { handle, get pending() { return pending ? { id: pending.id, kind: pending.kind, say: pending.decision.say } : null } };
+    /** Call when the question has finished playing. Only speech that starts after this can answer it. */
+    function armPrompt(id, at = now()) { if (pending && pending.id === id) { pending.armedAt = at; return true; } return false; }
+
+    return { handle, armPrompt, get pending() { return pending ? { id: pending.id, kind: pending.kind, say: pending.decision.say } : null } };
   }
 
   const out = (kind, reason, say) => ({ kind, reason, say });

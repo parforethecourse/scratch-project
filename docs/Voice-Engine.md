@@ -4,7 +4,8 @@ A new, separate scoring engine for hands-free voice logging. It replaces phrase-
 structural parsing: every sentence is broken into parts (who, which hole, what result, shot details),
 the parts are paired, and only then does one policy decide to save, read back, or ask.
 
-**Status:** built and tested on its own. **Not wired into the app.** No existing app file was changed,
+**Status (updated):** reviewed by Codex (`docs/Voice-Engine-Review.md`) and followed up by Claude
+(`docs/Voice-Engine-Followup.md`, current numbers and approved/blocked/deferred list). Built and tested on its own. **Not wired into the app.** No existing app file was changed,
 nothing was deployed, and no model or paid service is called. Built by Claude from Handoff 003 at `e781b00`
 and the REVISE review. Codex should review it before any integration.
 
@@ -57,6 +58,7 @@ speech.js    "Bogey, 5 on hole 5. Saved. Now on hole 6."  (only after the write 
 | `web/engine/proposal.js` | Model prompt and strict decoder. No hole field exists; quotes must be verbatim and unique |
 | `web/engine/engine.js` | Orchestrator: one turn at a time, spoken confirmations bound to the prompt, manual edits, Undo |
 | `web/engine/speech.js` | Every spoken sentence that mentions a score names the hole and the total |
+| `web/engine/shadow.js` | Silent shadow mode: read-only app-state adapter, pure decision, disagreement categories |
 | `web/engine/demo.html` | Developer sandbox (type or speak, hear the reply). Not linked from the app; own storage key |
 | `docs/voice-engine/score-batch-rpc.sql` | Proposed Supabase function: per-round log with owner, unique batch ID, expected version, closed-round checks. **Not a migration** |
 | `tests/voice-engine/*` | Tests, corpora, the question-rate report, and a local `package.json` for fast-check |

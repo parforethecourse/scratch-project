@@ -182,10 +182,10 @@ test('H003-22 a result after the round closed is rejected', async () => {
 test('H003-23 account acknowledgement with matching owner and digest confirms without replay', () => {
   let c = qa003Card();
   c = R.apply(c, { batchId: 'k', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 5, strokes: 5 }], before: { 5: { par: 4, shots: [] } } }, { now: T0 }).card;
-  const ok = R.reconcile(c, { owner: c.owner, roundId: 'R', digest: R.cardDigest(c), revision: 7 });
+  const ok = R.reconcile(c, { owner: c.owner, roundId: 'R', digest: R.cardDigest(c), revision: 7, version: c.version });
   assert.equal(ok.status, 'confirmed'); assert.deepEqual(ok.card.sync, { pending: [], confirmed: { revision: 7, digest: R.cardDigest(c) } });
   assert.deepEqual(ok.card.holeData, c.holeData);
-  assert.equal(R.reconcile(c, { owner: c.owner, roundId: 'R', digest: 'other', revision: 8 }).status, 'conflict');
+  assert.equal(R.reconcile(c, { owner: c.owner, roundId: 'R', digest: 'other', revision: 8, version: c.version }).status, 'conflict');
 });
 
 test('H003-24 Undo is blocked when a later edit changed the same hole', async () => {
