@@ -1,0 +1,270 @@
+/* Voice engine: the single entry point. Every input (speech, typed, Live transcript, manual form, Undo,
+ * a spoken yes/no) goes through handle(). One turn at a time per owner and round.
+ *
+ *   capture -> analyze -> policy -> (optional AI proposal -> confirmation) -> reducer -> store -> receipt -> speech
+ *
+ * The golfer only hears "Saved" after the store has written the new card. Not wired into the app yet.
+ */
+(function (root, factory) {
+  const node = typeof module === 'object' && module.exports;
+  const dep = (n, p) => node ? require(p) : root.ScratchVoice[n];
+  const api = factory(dep('analyze', './analyze.js'), dep('policy', './policy.js'), dep('reducer', './reducer.js'), dep('proposal', './proposal.js'), dep('speech', './speech.js'));
+  if (node) module.exports = api;
+  else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.engine = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (A, P, R, PR, SP) {
+  'use strict';
+  const PROMPT_MS = 90000;
+
+  /**
+   * @typedef {{id:string, owner:string, roundId:string, channel:'speech'|'typed'|'live'|'manual'|'undo',
+   *   text?:string, promptId?:string|null, startedAt:number,
+   *   hole?:number, fields?:{score?:number,putts?:number,chips?:number,penalties?:number}, before?:any, batchId?:string}} Capture
+   * @typedef {{kind:string, reason?:string, say:string|null, receipt?:any, promptId?:string, decision?:any, card?:any}} Outcome
+   */
+
+  /**
+   * @param {{store:any, owner:string, roundId:string, now?:()=>number, newId?:()=>string,
+   *   proposer?:(input:{prompt:string, transcript:string, par:number|null})=>Promise<unknown>, aiEnabled?:boolean}} cfg
+   */
+  function createEngine(cfg) {
+    const now = cfg.now || (() => Date.now());
+    let counter = 0;
+    const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+    /** @type {null|{id:string, kind:string, issuedAt:number, version:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
+    let pending = null;
+    let queue = Promise.resolve();
+    const seen = new Set();
+    /** Optional app hook: false once the signed-in owner, active round or consent has changed. */
+    const current = () => (cfg.isCurrent ? !!cfg.isCurrent() : true);
+
+    // The session may change while waiting for a cross-tab lock, including on Undo.
+    function transact(reduce) {
+      return cfg.store.transact(cfg.owner, cfg.roundId, cur => {
+        if (!current()) return { status: 'rejected', reason: 'session_changed' };
+        if (!cur) return { status: 'rejected', reason: 'no_round' };
+        return reduce(cur);
+      });
+    }
+
+    /** Serialise turns. */
+    function handle(capture) {
+      const run = queue.then(() => turn(capture)).then(result =>
+        current() ? result : out('reject', 'session_changed', null));
+      queue = run.catch(() => {});
+      return run;
+    }
+
+    async function turn(c) {
+      if (!c || c.owner !== cfg.owner || c.roundId !== cfg.roundId) return out('reject', 'stale_owner_or_round', null);
+      const card = await cfg.store.load(cfg.owner, cfg.roundId);
+      if (!card) return out('reject', 'no_round', null);
+      if (card.status !== 'active' || (card.expiresAt != null && now() > card.expiresAt)) { pending = null; return out('reject', 'round_closed', 'This round is closed. Nothing saved.'); }
+
+      // H003-19: the same capture delivered twice is answered once, before any parsing or provider call.
+      if (seen.has(c.id) || card.applied['b:' + c.id] || card.applied['u:' + c.id]) return out('replay', 'duplicate_capture', null);
+      seen.add(c.id); if (seen.size > 500) seen.delete(seen.values().next().value);
+      if (!current()) return out('reject', 'session_changed', null);
+
+      if (c.channel === 'manual') return manual(c, card);
+      if (c.channel === 'undo') return undoTurn(c, card);
+
+      const text = String(c.text || '').trim();
+      if (!text) return out('read', 'empty', null);
+      const frame = A.analyze(text);
+
+      if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
+      const qualified = pending?.kind === 'confirm' && pending.decision.reason.split(',').includes('qualifying_remark');
+      const answerShaped = qualified || isAnswer(frame);
+      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || (pending.armedAt != null ? c.startedAt < pending.armedAt : c.startedAt <= pending.issuedAt) || c.startedAt > now() || ((cfg.requireArmedPrompt || qualified) && pending.armedAt == null))) {
+        // Speech captured before the question was asked cannot answer it.
+        if (answerShaped) return out('reject', 'early_answer', null);
+        pending = null;
+      } else if (!pending && answerShaped && frame.leadingAffirm && !hasFacts(frame)) {
+        return out('reject', 'nothing_to_confirm', null);
+      }
+      if (pending) {
+        const p = pending;
+        if (card.version !== p.version || card.cursor !== p.cursor) {
+          pending = null;
+          return out('conflict', 'stale_prompt', 'The card changed. Please repeat the hole and result.');
+        }
+        if (qualified) {
+          // Never reinterpret a denial or echoed result as an independent scoring turn.
+          if (frame.leadingDeny) {
+            pending = null;
+            return out('read', 'cancelled', 'Okay, not saved.');
+          }
+          const expected = p.decision.changes[0].strokes;
+          const explicit = /^yes[.!]?$/i.test(text) ||
+            (A.replyRole(frame, p.kind) === 'affirm' && /^yes[, ]/i.test(text) &&
+             frame.tokens.some(t => t.num === expected));
+          if (!explicit || (p.decision.requireNumber && !frame.tokens.some(t => t.num === expected))) {
+            // A repeated question has its own playback window and prompt identity. Tell the golfer
+            // which words count, so a "yeah" or a fresh report does not loop on the same question.
+            const again = await act(p.decision, p.frame, card, c);
+            if (again && again.kind === 'confirm' && again.say) again.say = `Please say yes or no. ${again.say}`;
+            return again;
+          }
+        }
+        const role = A.replyRole(frame, p.kind);
+        if (role === 'ambiguous') return { kind: p.kind, reason: 'ambiguous_answer', say: p.decision.say, promptId: p.id };
+        if (role === 'new') pending = null;
+        const r = pending ? await answer(p, frame, c, card) : null;
+        if (r) return r;
+        pending = null;
+      }
+      let decision = P.decide(frame, card, { now: now() });
+      // H003-14: "this hole" means the hole that was current when the golfer started speaking.
+      if (c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor && (decision.changes.some(ch => ch.current) || (decision.kind === 'ask_result' && decision.hole === card.cursor))) {
+        const cands = [c.cursorAtCapture, card.cursor].sort((a, b) => a - b);
+        decision = { kind: 'ask_target', reason: 'cursor_moved_during_capture', changes: [], candidates: cands, say: SP.say.askTarget(null, cands) };
+        pending = null;
+        return act(decision, frame, card, c);
+      }
+      if (decision.kind === 'ask_result' && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
+      if (!current()) return out('reject', 'session_changed', null); // H003-21/22: recheck after every await
+      return act(decision, frame, card, c);
+    }
+
+    async function withProposal(decision, text, card) {
+      const hole = decision.hole;
+      const par = card.holeData[hole]?.par ?? null;
+      let raw;
+      try { raw = await cfg.proposer({ prompt: PR.buildPrompt({ transcript: text, par }), transcript: text, par }); } catch { return decision; }
+      const fresh = await cfg.store.load(cfg.owner, cfg.roundId);
+      if (!fresh || fresh.version !== card.version || fresh.status !== 'active' || (fresh.expiresAt != null && now() > fresh.expiresAt)) return decision; // card changed or closed while waiting: drop the reply
+      const d = PR.decodeProposal(raw, text, { par });
+      if (!d.ok) return { ...decision, proposalRejected: d.reason };
+      const change = { hole, par, ...d.change };
+      const h = card.holeData[hole];
+      if (h && h.score != null && change.strokes != null && h.score !== change.strokes) { change.replace = true; change.before = h.score; }
+      const advance = change.strokes != null && hole === card.cursor && !change.replace && hole < card.holes && card.holeData[hole + 1]?.score == null ? { from: hole, to: hole + 1 } : null;
+      return { kind: 'confirm', reason: 'ai_proposal', changes: [change], advance, evidence: d.evidence, say: SP.say.confirm(change, false) };
+    }
+
+    async function act(decision, frame, card, c) {
+      if (decision.kind === 'commit' || decision.kind === 'pending_par') return commit(decision, card, c, null);
+      if (['confirm', 'ask_target', 'ask_result'].includes(decision.kind)) {
+        const events = decision.changes.length ? R.toEvents(decision.changes, decision.advance) : [];
+        pending = { id: newId(), kind: decision.kind, issuedAt: now(), version: card.version, decision, frame, before: R.beforeImage(card, events), cursor: card.cursor, hole: decision.hole };
+        return { kind: decision.kind, reason: decision.reason, say: decision.say, promptId: pending.id, decision };
+      }
+      return { kind: decision.kind, reason: decision.reason, say: decision.say ?? null, decision };
+    }
+
+    async function commit(decision, card, c, before) {
+      const events = R.toEvents(decision.changes, decision.advance);
+      const batch = { batchId: c.batchId || `b:${c.id}`, owner: cfg.owner, roundId: cfg.roundId, events, before: before || R.beforeImage(card, events), cursorBefore: card.cursor, source: { captureId: c.id, channel: c.channel } };
+      let res;
+      if (!current()) return { kind: 'reject', reason: 'session_changed', say: null, decision };
+      try {
+        res = await transact(cur => R.apply(cur, batch, { now: now() }));
+      } catch (e) {
+        return { kind: 'local_failed', reason: e && e.name || 'write_failed', say: SP.say.localFailed(), decision };
+      }
+      pending = null;
+      if (res.status === 'replay') return { kind: 'replay', reason: 'duplicate', say: null, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision };
+      if (res.status === 'conflict') return { kind: 'conflict', reason: 'changed_since_capture', say: SP.say.conflict(res.hole), decision };
+      if (res.status !== 'applied') return { kind: 'reject', reason: res.reason, say: res.reason === 'session_changed' ? null : SP.say.notSaved('Something did not match.'), decision };
+      // A confirmed read-back is announced as saved only now, after the write succeeded.
+      const kind = decision.kind === 'pending_par' ? 'pending_par' : 'commit';
+      const said = decision.kind === 'commit' || decision.kind === 'pending_par' ? decision.say : SP.say.saved(decision.changes, decision.advance && decision.advance.to);
+      return { kind, reason: decision.kind === 'confirm' ? 'confirmed' : decision.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision, card: res.card };
+    }
+
+    /** Handle a capture made while a question was pending. Returns null to treat it as a new statement. */
+    async function answer(p, frame, c, card) {
+      const yes = frame.leadingAffirm && !frame.leadingAffirm.exclaim;
+      const no = !!frame.leadingDeny;
+      const numbers = frame.tokens.filter(t => t.num != null).map(t => t.num);
+      if (p.kind === 'confirm') {
+        const change = p.decision.changes[0];
+        if (yes) {
+          if (p.decision.changes.length === 1 && change.strokes != null) {
+            if (p.decision.requireNumber && !numbers.includes(change.strokes)) return { kind: 'confirm', reason: 'number_required', say: `Say yes ${change.strokes} to save ${change.strokes} on hole ${change.hole}.`, promptId: p.id };
+            if (numbers.length && !numbers.includes(change.strokes)) { pending = null; return { kind: 'reject', reason: 'number_mismatch', say: SP.say.cancelled(change.hole) }; }
+          }
+          return commit(p.decision, card, c, p.before);
+        }
+        if (no) {
+          if (hasFacts(frame)) {
+            const d = P.decide(stripLead(frame), card, { now: now(), forcedHole: change.hole, answering: 'confirm' });
+            pending = null;
+            return act(d, frame, card, c);
+          }
+          pending = null;
+          const hole = change.hole;
+          const d = { kind: 'ask_result', reason: 'denied', changes: [], hole, say: SP.say.cancelled(hole) };
+          return act(d, frame, card, c);
+        }
+        return null;
+      }
+      if (p.kind === 'ask_target') {
+        const hole = frame.holes.length === 1 ? frame.holes[0].hole : (!hasFacts(frame) && frame.unexplained.length === 1 ? frame.unexplained[0].value : null);
+        if (hole == null) return no ? (pending = null, { kind: 'read', reason: 'cancelled', say: 'Okay, not saved.' }) : null;
+        if (hole < 1 || hole > card.holes) return { kind: 'ask_target', reason: 'out_of_range', say: SP.say.outOfRange(hole, card.holes), promptId: p.id };
+        pending = null;
+        const d = P.decide(p.frame, card, { now: now(), forcedHole: hole, answering: 'target' });
+        return act(d, p.frame, card, c);
+      }
+      if (p.kind === 'ask_result') {
+        if (no && !hasFacts(frame)) { pending = null; return { kind: 'read', reason: 'cancelled', say: 'Okay.' }; }
+        if (p.hole == null) return { kind: p.kind, reason: 'missing_target', say: p.decision.say, promptId: p.id };
+        let f = frame;
+        if (!hasFacts(frame) && frame.unexplained.length === 1 && !frame.holes.length) {
+          const u = frame.unexplained[0];
+          f = { ...frame, unexplained: [], results: [{ seg: u.seg, kind: 'strokes', value: u.value, quote: u.quote, via: 'answer', at: 0 }] };
+        }
+        if (!hasFacts(f)) return null;
+        pending = null;
+        const d = P.decide(f, card, { now: now(), forcedHole: p.hole, answering: 'result' });
+        return act(d, f, card, c);
+      }
+      return null;
+    }
+
+    async function manual(c, card) {
+      const hole = c.hole, f = c.fields || {};
+      if (!Number.isInteger(hole) || hole < 1 || hole > card.holes) return out('reject', 'hole_range', null);
+      const change = { hole, par: card.holeData[hole]?.par ?? null };
+      for (const k of ['putts', 'chips', 'penalties']) if (f[k] != null) change[k] = f[k];
+      if (f.score != null) { change.strokes = f.score; if (card.holeData[hole]?.score != null) change.replace = true; }
+      const decision = { kind: 'commit', reason: 'manual', changes: [change], advance: null, say: SP.say.saved([change], null) };
+      // The before-image is what the form showed when the golfer opened it, not what is stored now.
+      const events = R.toEvents(decision.changes, null);
+      const before = c.before !== undefined ? { [hole]: c.before } : R.beforeImage(card, events);
+      return commit(decision, card, c, before);
+    }
+
+    async function undoTurn(c, card) {
+      const target = c.batchId || [...card.log].reverse().find(id => card.applied[id] && !card.applied[id].undone && !card.applied[id].undoOf);
+      if (!target) return out('read', 'nothing_to_undo', 'Nothing to undo.');
+      let res;
+      try {
+        res = await transact(cur => R.undo(cur, { batchId: target, undoId: `u:${c.id}`, owner: cfg.owner, now: now() }));
+      } catch (e) { return out('local_failed', 'write_failed', SP.say.localFailed()); }
+      if (res.status === 'conflict') return out('conflict', 'changed_since', SP.say.conflict(res.hole));
+      if (res.status === 'replay') return out('replay', 'duplicate', null);
+      if (res.status !== 'applied') return out('reject', res.reason, null);
+      pending = null;
+      return { kind: 'commit', reason: 'undo', say: 'Undone.', receipt: { ...res.receipt, local: 'saved', account: 'pending' }, card: res.card };
+    }
+
+    /** Call when the question has finished playing. Only speech that starts after this can answer it. */
+    function armPrompt(id, at = now()) { if (pending && pending.id === id) { pending.armedAt = at; return true; } return false; }
+
+    return { handle, armPrompt, get pending() { return pending ? { id: pending.id, kind: pending.kind, say: pending.decision.say } : null } };
+  }
+
+  const out = (kind, reason, say) => ({ kind, reason, say });
+  function hasFacts(f) { return !!(f.results.length || f.putts.length || f.chips.length || f.penalties.length || f.shots.length || f.chipMentions.length); }
+  function isAnswer(f) {
+    if (f.leadingAffirm && !f.leadingAffirm.exclaim) return true;
+    if (f.leadingDeny) return true;
+    const words = f.tokens.filter(t => !t.p);
+    return words.length <= 2 && (f.unexplained.length === 1 || f.holes.length === 1);
+  }
+  function stripLead(f) { return { ...f, leadingDeny: null, correction: f.correction.filter(x => !x.leading) }; }
+
+  return Object.freeze({ createEngine, PROMPT_MS });
+});

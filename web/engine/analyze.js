@@ -1,0 +1,572 @@
+/* Voice engine, step 1: structural analysis.
+ *
+ * Turns one final transcript into a Frame: tokens with character spans, segments (clauses),
+ * and typed facts (results, hole references, stats, shots) each with the exact quote it came
+ * from. Every number must receive a role (hole, strokes, putts, club, distance, time, streak, ...).
+ * A number with no role is reported in `unexplained` and blocks automatic saving.
+ *
+ * Nothing here decides what to save. See policy.js.
+ */
+(function (root, factory) {
+  const lex = typeof module === 'object' && module.exports ? require('./lexicon.js') : root.ScratchVoice.lexicon;
+  const api = factory(lex);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.analyze = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L) {
+  'use strict';
+
+  /**
+   * @typedef {{t:string, raw:string, s:number, e:number, p?:boolean, num?:number, ord?:number, role?:string, used?:boolean}} Token
+   * @typedef {{s:number, e:number, text:string}} Quote
+   * @typedef {{seg:number, quote:Quote}} Located
+   * @typedef {Located & {kind:'relative'|'strokes', value:number, ace?:boolean, negated?:boolean, via:string}} ResultFact
+   * @typedef {Located & {hole:number}} HoleRef
+   * @typedef {Located & {club:string, total?:number, unit?:string, retracted?:boolean}} ShotFact
+   * @typedef {Object} Frame
+   */
+
+  const HARD = new Set(['.', ';', '!', '?', '—', '–']);
+  const SOFT = new Set([',', ':']);
+  const ARTICLES = new Set(['a', 'an', 'the']);
+  const OBJECT_VERBS = new Set(['holed', 'made', 'sank', 'sunk', 'drained', 'rolled', 'knocked', 'tapped', 'buried', 'canned', 'dropped', 'missed', 'hit', 'poured', 'jarred']);
+  const REPLACE_VERBS = new Set(['change', 'changed', 'make', 'mark', 'set', 'put', 'fix', 'fixed', 'update', 'updated', 'edit', 'correct', 'correction', 'switch', 'adjust']);
+  const REPLACE_IMPERATIVE = new Set(['change', 'make', 'mark', 'set', 'put', 'fix', 'update', 'edit', 'correct', 'correction', 'switch', 'adjust', 'changed', 'fixed', 'updated']);
+  const RETRACT = new Set(['no', 'i mean', 'sorry', 'scratch that', 'wait', 'actually', 'make that', 'nope', 'correction']);
+  const PRONOUN_ONE_BEFORE = new Set(['the', 'that', 'this', 'last', 'next', 'another', 'which', 'every', 'any', 'each', 'other', 'little', 'big', 'good', 'tough', 'hard', 'easy', 'long', 'short', 'earlier', 'previous', 'prior', 'first', 'second', 'third', 'one', 'same', 'nice', 'great', 'only', 'tricky', 'final', 'lost', 'dunked', 'found', 'another']);
+  const PRONOUN_ONE_AFTER = new Set(['from', 'by', 'with', 'we', 'i', 'before', 'after', 'that', 'where', 'you', 'of', 'more', 'near', 'next to', 'behind', 'there', 'in', 'into', 'out']);
+  const FILLER = new Set(['a', 'an', 'the', 'my', 'it', 'that', 'this', 'was', 'is', 'just', 'really', 'and', 'then', 'for', 'with', 'of', 'to', 'in', 'on', 'at', 'so', 'i', 'me', 'up', 'out', 'down', 'off', 'as']);
+
+  // Closed detail grammar used by the remark rule. Only words the engine parses
+  // as shot detail belong here; commentary words never do.
+  const DETAIL_FUNCTION = new Set(['a', 'an', 'the', 'my', 'with', 'of', 'to', 'from', 'off', 'on', 'onto', 'into', 'in', 'at',
+    'out', 'over', 'up', 'yards', 'yard', 'feet', 'foot', 'right', 'left', 'long', 'short', 'straight', 'iron', 'irons', 'wood', 'woods']);
+  const DETAIL_SUBJECT = new Set(['i', 'hit', 'took', 'had', 'used', 'needed', 'then', 'and', 'to', 'again', 'another',
+    'fatted', 'duffed', 'thinned', 'shanked', 'chunked', 'skulled', 'bladed', 'topped']);
+  const DETAIL_PLACES = new Set([...L.OBJECT_NOUNS].filter(w => !['back', 'front', 'day', 'way', 'number', 'card', 'scorecard', 'try', 'attempt', 'round', 'hole'].includes(w)));
+  function isDetailWord(w) {
+    return DETAIL_SUBJECT.has(w) || DETAIL_FUNCTION.has(w) || L.SOFT_BREAK.has(w) || DETAIL_PLACES.has(w) || L.CLUB_KINDS.has(w) || w in L.NAMED_CLUBS ||
+      L.SHOT_VERBS.has(w) || L.CHIP_WORDS.has(w) || L.PUTT_WORDS.has(w) || L.PENALTY_WORDS.has(w) || w in L.DISTANCE_UNITS;
+  }
+
+  const KNOWN = new Set([
+    ...L.MULTI, ...L.DESCRIPTORS, ...L.UNITS, ...Object.keys(L.TENS), ...L.ORDINALS, ...Object.keys(L.RESULT_NOUNS), ...Object.keys(L.RESULT_VERBS),
+    ...L.ACE, ...L.SELF, ...L.OTHER, ...L.GROUP, ...L.HEDGE, ...L.NOT_DONE, ...L.FUTURE, ...L.NEGATION, ...L.CORRECTION,
+    ...L.HISTORY, ...L.PLACE_PREPS, ...L.OBJECT_NOUNS, ...L.SOFT_BREAK, ...L.INTERJECTIONS, ...L.AFFIRM, ...L.DENY,
+    ...L.QUESTION_OPENERS, ...L.TOTAL_VERBS, ...L.SHOT_VERBS, ...L.CHIP_WORDS, ...L.PUTT_WORDS, ...L.PENALTY_WORDS,
+    ...Object.keys(L.NAMED_CLUBS), ...L.CLUB_KINDS, ...Object.keys(L.DISTANCE_UNITS), ...L.TIME_UNITS,
+    ...REPLACE_VERBS, ...OBJECT_VERBS, ...FILLER,
+    'hole', 'holes', 'number', 'score', 'scores', 'what', 'when', 'went', 'ended', 'up', 'from', 'yes', 'yeah', 'hit',
+    'birdies', 'pars', 'bogeys', 'birdied', 'today', 'round', 'nine', 'golf', 'shot', 'shots', 'stroke', 'strokes', 'ob', 'drop',
+    'water', 'chipped', 'putted', 'green', 'fairway', 'bunker', 'tee', 'number', 'current', 'here', 'there', 'okay', 'cool',
+    'which', 'what', 'did', 'do', 'had', 'have', 'has', 'been', 'be', 'got', 'get', 'go', 'went', 'played', 'play', 'playing',
+    'walked', 'finished', 'started', 'start', 'next', 'last', 'first', 'second', 'third', 'again', 'right', 'left', 'long', 'short',
+    'great', 'best', 'worst', 'nice', 'good', 'bad', 'ugly', 'easy', 'tough', 'lucky', 'unlucky', 'happy', 'finally', 'also',
+    'still', 'only', 'even', 'too', 'very', 'pretty', 'all', 'some', 'no', 'not', 'yep', 'gimme', 'tap', 'in', 'drive', 'wrong',
+    'club', 'clubs', 'ball', 'balls', 'flag', 'pin', 'hazard', 'lake', 'pond', 'creek', 'trees', 'woods', 'rough', 'sand', 'trap',
+    'putts', 'chip', 'pitch', 'card', 'scorecard', 'write', 'log', 'record', 'save', 'note', 'put', 'down', 'mark', 'give', 'tell',
+    'remind', 'read', 'show', 'how', 'did', 'whats', "what's", 'hey', 'claude', 'caddie', 'thanks', 'thank', 'you', 'please',
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'and', 'but', 'or', 'though', 'because', 'after',
+    'before', 'with', 'without', 'using', 'off', 'onto', 'into', 'out', 'over', 'under', 'back', 'front', 'side', 'way', 'lay', 'laid',
+    'try', 'attempt', 'chance', 'look', 'save', 'saved', 'sank', 'holed', 'missed', 'made', 'make', 'makes', 'making'
+  ]);
+
+  // ---------------------------------------------------------------- tokens
+
+  /** @param {string} text @returns {Token[]} */
+  function tokenize(text) {
+    const out = [];
+    const re = /(\d+)(st|nd|rd|th)\b|\d+(?:\.\d+)?|[A-Za-z]+(?:['’][A-Za-z]+)?|[#.,;:!?—–]/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const raw = m[0], tok = { raw, t: raw.toLowerCase().replace(/’/g, "'"), s: m.index, e: m.index + raw.length };
+      if (m[1]) { tok.ord = Number(m[1]); tok.t = m[1] + m[2].toLowerCase(); }
+      else if (/^\d/.test(raw)) tok.num = Number(raw);
+      else if (/^[#.,;:!?—–]$/.test(raw)) tok.p = true;
+      out.push(tok);
+    }
+    return mergeMulti(out);
+  }
+
+  function mergeMulti(tokens) {
+    const out = [];
+    const phrases = L.MULTI.map(p => p.split(' '));
+    for (let i = 0; i < tokens.length;) {
+      let hit = null;
+      for (const words of phrases) {
+        if (i + words.length > tokens.length || words.length < 2) continue;
+        let ok = true;
+        for (let k = 0; k < words.length; k++) if (tokens[i + k].p || tokens[i + k].t !== words[k]) { ok = false; break; }
+        if (ok) { hit = words; break; }
+      }
+      if (hit) {
+        const first = tokens[i], last = tokens[i + hit.length - 1];
+        out.push({ raw: first.raw, t: hit.join(' '), s: first.s, e: last.e, multi: true });
+        i += hit.length;
+      } else { out.push(tokens[i]); i++; }
+    }
+    // Number words, after merging so "hole in one" stays a result.
+    for (let i = 0; i < out.length; i++) {
+      const tk = out[i];
+      if (tk.p || tk.num != null || tk.ord != null || tk.multi) continue;
+      const u = L.UNITS.indexOf(tk.t);
+      if (u >= 0) tk.num = u;
+      else if (L.TENS[tk.t] != null) {
+        tk.num = L.TENS[tk.t];
+        const nx = out[i + 1];
+        const unit = nx && !nx.p ? L.UNITS.indexOf(nx.t) : -1;
+        if (unit > 0 && unit < 10) { tk.num += unit; tk.e = nx.e; tk.t += ' ' + nx.t; out.splice(i + 1, 1); }
+        else { const o = nx && !nx.p ? L.ORDINALS.indexOf(nx.t) : -1; if (o > 0 && o < 10) { delete tk.num; tk.ord = L.TENS[tk.t] + o; tk.e = nx.e; tk.t += ' ' + nx.t; out.splice(i + 1, 1); } }
+      } else {
+        const o = L.ORDINALS.indexOf(tk.t);
+        if (o > 0) tk.ord = o; else if (L.TEN_ORDINALS[tk.t]) tk.ord = L.TEN_ORDINALS[tk.t];
+      }
+    }
+    // "one" used as a pronoun ("the last one", "that one", "the one by the lake").
+    for (let i = 0; i < out.length; i++) {
+      const tk = out[i];
+      if (tk.num !== 1 || tk.t !== 'one') continue;
+      const prev = out[i - 1], next = out[i + 1];
+      if ((prev && !prev.p && PRONOUN_ONE_BEFORE.has(prev.t)) || (next && !next.p && PRONOUN_ONE_AFTER.has(next.t) && !(prev && ['on', 'hole', 'number', 'at'].includes(prev.t)))) {
+        delete tk.num; tk.t = 'one'; tk.pronoun = true;
+      }
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- segments
+
+  /** Assign each token a clause (hard punctuation) and a segment (also commas, colons, "and", "then"...). */
+  function segment(tokens) {
+    let clause = 0, seg = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const tk = tokens[i];
+      if (tk.p && HARD.has(tk.t)) { tk.clause = clause; tk.seg = seg; clause++; seg++; continue; }
+      if (tk.p && SOFT.has(tk.t)) { tk.clause = clause; tk.seg = seg; seg++; continue; }
+      if (!tk.p && L.SOFT_BREAK.has(tk.t) && i > 0) {
+        // "and" between two hole numbers ("on 2 and 3") keeps them together.
+        const prev = tokens[i - 1], next = tokens[i + 1];
+        if (!(tk.t === 'and' && prev && next && (prev.num != null || prev.ord != null) && (next.num != null || next.ord != null))) seg++;
+      }
+      tk.clause = clause; tk.seg = seg;
+    }
+    return tokens;
+  }
+
+  // ---------------------------------------------------------------- facts
+
+  const quoteOf = (text, a, b) => ({ s: a.s, e: b.e, text: text.slice(a.s, b.e) });
+
+  /** @param {string} text @returns {Frame} */
+  function analyze(text) {
+    text = String(text || '').normalize('NFC');
+    const T = segment(tokenize(text));
+    const W = (i) => (i >= 0 && i < T.length ? T[i] : null);
+    const isWord = (tk, ...ws) => !!tk && !tk.p && ws.includes(tk.t);
+    const isNum = tk => !!tk && tk.num != null && !tk.p;
+    const isOrd = tk => !!tk && tk.ord != null && !tk.p;
+    const q = (a, b = a) => quoteOf(text, T[a], T[b]);
+
+    const frame = {
+      text, tokens: T,
+      results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
+      parDescriptors: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
+      deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
+      leadingAffirm: null, leadingDeny: null, subjects: {}, retractedSegs: [], chipMentions: [], unknownPeople: [], ace: [], roles: []
+    };
+    const role = (i, r, extra) => { T[i].role = r; frame.roles.push({ i, role: r, quote: q(i), ...(extra || {}) }); };
+
+    // Leading interjections, affirmations and denials.
+    let first = 0;
+    while (first < T.length && (T[first].p || L.INTERJECTIONS.has(T[first].t)) && !(T[first].t === 'and' && first > 0)) first++;
+    if (W(first) && L.AFFIRM.has(W(first).t)) {
+      const after = W(first + 1);
+      frame.leadingAffirm = { quote: q(first), exclaim: !!(after && after.t === '!') };
+      T[first].used = true;
+    } else if (W(first) && (L.DENY.has(W(first).t) || W(first).t === 'no')) {
+      frame.leadingDeny = { quote: q(first) }; T[first].used = true;
+    }
+    let content = first + (frame.leadingAffirm || frame.leadingDeny ? 1 : 0);
+    while (content < T.length && (T[content].p || L.INTERJECTIONS.has(T[content].t))) content++;
+
+    // Questions and read requests.
+    if (T.some(t => t.t === '?')) frame.question = true;
+    const opener = W(content);
+    if (opener && L.QUESTION_OPENERS.has(opener.t) && !isWord(W(content + 1), 'a', 'an') && !(opener.t === 'was' && isWord(W(content + 1), 'a', 'an', 'my')))
+      frame.question = true;
+    if (opener && L.READ_COMMANDS.has(opener.t)) frame.readCommand = true;
+
+    // A trailing question can reverse an apparent assertion, even without ASR punctuation.
+    if (T.some((t,i) => i > content && ['did','do','does','was','were','is','am','are','can','could','would','should'].includes(t.t)
+      && W(i+1) && ['i','we','he','she','they','you'].includes(W(i+1).t))) frame.question = true;
+
+    const hasReplaceVerb = T.some(t => !t.p && REPLACE_IMPERATIVE.has(t.t));
+    // ---------- numbers: every number gets exactly one role
+    const clubName = (n, kind) => `${n} ${kind[0].toUpperCase()}${kind.slice(1)}`;
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i];
+      if (tk.p || (tk.num == null && tk.ord == null)) continue;
+      const prev = W(i - 1), prev2 = W(i - 2), next = W(i + 1), next2 = W(i + 2);
+      const n = tk.num != null ? tk.num : tk.ord;
+      if (tk.num != null) {
+        // Following-word roles first: they are the strongest evidence.
+        if (next && L.CLUB_KINDS.has(next.t)) { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: clubName(n, next.t === 'rescue' || next.t === 'utility' ? 'hybrid' : next.t), quote: q(prev && (prev.t === 'number' || prev.t === '#') ? i - 1 : i, i + 1), at: i }); next.used = true; if (prev && (prev.t === 'number' || prev.t === '#')) prev.used = true; continue; }
+        if (next && next.t === 'degree' && next2 && next2.t === 'wedge') { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: `${n} Degree Wedge`, quote: q(i, i + 2), at: i }); next.used = next2.used = true; continue; }
+        if (next && L.DISTANCE_UNITS[next.t]) {
+          role(i, 'distance');
+          frame.distances.push({ seg: tk.seg, value: n, unit: L.DISTANCE_UNITS[next.t], quote: q(i, i + 1), at: i });
+          next.used = true;
+          if (isWord(next2, 'drive') && L.DISTANCE_UNITS[next.t] === 'yd') { frame.shots.push({ seg: tk.seg, club: 'Driver', total: n, quote: q(i, i + 2), at: i }); next2.used = true; }
+          continue;
+        }
+        if (next && L.TIME_UNITS.has(next.t)) { role(i, 'time'); frame.times.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
+        if (next && L.PUTT_WORDS.has(next.t)) { role(i, 'putts'); frame.putts.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
+        if (next && (next.t === 'chips' || next.t === 'chip' || next.t === 'chipped' || next.t === 'pitches')) { role(i, 'chips'); frame.chips.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
+        if (next && L.PENALTY_WORDS.has(next.t)) { role(i, 'penalties'); frame.penalties.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
+        if (next && (next.t === 'strokes' || next.t === 'shots' || next.t === 'stroke')) { role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i, i + 1), via: 'count', at: i }); continue; }
+        if (next && (next.t === 'holes' || next.t === 'hole') && next2 && ['ago', 'back', 'earlier', 'previously', 'before'].includes(next2.t)) { role(i, 'history'); frame.history.push({ seg: tk.seg, quote: q(i, i + 2) }); continue; }
+        if (next && next.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
+        if (next && ['consecutive', 'different', 'straight', 'more', 'other', 'separate', 'whole'].includes(next.t) && next2 && next2.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 2) }); continue; }
+        if (next && (next.t === 'over' || next.t === 'under' || next.t === 'over par' || next.t === 'under par')) {
+          role(i, 'relative'); const sign = next.t.startsWith('under') ? -1 : 1;
+          frame.results.push({ seg: tk.seg, kind: 'relative', value: sign * n, quote: q(i, i + 1), via: 'over-under', at: i }); next.used = true;
+          if (W(i + 2) && W(i + 2).t === 'par') W(i + 2).used = true;
+          continue;
+        }
+        if (prev && prev.t === 'par' && !prev.used) { role(i, 'par'); prev.used = true; prev.descriptor = true; frame.parDescriptors.push({ seg: tk.seg, value: n, quote: q(i - 1, i) }); continue; }
+        if (prev && (prev.t === 'number' || prev.t === '#')) { role(i, 'hole'); prev.used = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
+        if (prev && (prev.t === 'hole' || (prev.t === 'number' && prev2 && prev2.t === 'hole'))) { role(i, 'hole'); prev.used = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
+        if (prev && (Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, prev.t) || L.CLUB_KINDS.has(prev.t) || prev.t === 'from') || (next && next.t === 'out' && !isWord(W(i + 2), 'of'))) {
+          role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue;
+        }
+        // "five on three", "a 6 on the 6th"
+        const onTarget = next && next.t === 'on' ? (isNum(next2) || isOrd(next2) ? i + 2 : isWord(next2, 'the') && (isOrd(W(i + 3)) || isNum(W(i + 3))) && !isWord(W(i + 4), 'holes') ? i + 3 : isWord(next2, 'hole') && isNum(W(i + 3)) ? i + 3 : -1) : -1;
+        if (onTarget > 0 && !(W(onTarget).role)) {
+          role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i), via: 'n-on-m', at: i });
+          continue;
+        }
+        if (prev && REPLACE_VERBS.has(prev.t) && next && (['as', 'to', 'a', 'an', ':', 'was', 'is', 'from', 'with'].includes(next.t) || L.RESULT_NOUNS[next.t] != null)) { role(i, 'hole'); frame.replaceTarget = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
+        // A number after a club in the same segment is how far it went ("7 iron went 150").
+        const clubBefore = frame.shots.some(sh => sh.seg === tk.seg && sh.at < i);
+        if (clubBefore && (n > 30 || (prev && ['went', 'carried', 'flew', 'traveled', 'travelled', 'rolled', 'of', 'about', 'like'].includes(prev.t)))) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; }
+        const verbAt = prev && ARTICLES.has(prev.t) ? i - 2 : i - 1;
+        const verb = W(verbAt);
+        const arrow = verb && !verb.p && ((hasReplaceVerb && (verb.t === 'to' || verb.t === 'as')) || (verbAt === i - 2 && ['so', 'equals', 'total', 'totals'].includes(verb.t)));
+        if (verb && !verb.p && (arrow || L.TOTAL_VERBS.has(verb.t) || (verb.t === 'me' && isWord(W(verbAt - 1), 'put', 'mark'))) && !(verb.t === 'on' || verb.t === 'at')) {
+          role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(verb.t === 'me' ? verbAt - 1 : verbAt, i), via: 'verb', at: i });
+          continue;
+        }
+        if (prev && (prev.t === 'on' || prev.t === 'at')) { role(i, 'hole'); frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
+        if (prev && (prev.t === 'and' || prev.t === 'or') && prev2 && prev2.role === 'hole' && prev2.num !== n) { role(i, 'hole'); frame.holes.push({ seg: tk.seg, hole: n, quote: q(i), at: i }); continue; }
+        if (prev && REPLACE_VERBS.has(prev.t)) { role(i, 'hole'); frame.replaceTarget = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
+        if (next && (['was', 'is', 'were', '='].includes(next.t) || next.t === ':') && atClauseStart(T, i)) { role(i, 'hole'); frame.holes.push({ seg: tk.seg, hole: n, quote: q(i, i + 1), at: i }); continue; }
+        if (n === 1 && next && next.t === 'back') { role(i, 'idiom'); continue; }
+        if (next && next.t === 'for' && next2 && (next2.t === 'me' || next2.t === 'the')) { role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i, i + 2), via: 'for-me', at: i }); continue; }
+        role(i, 'unexplained'); frame.unexplained.push({ seg: tk.seg, value: n, quote: q(i) });
+      } else {
+        // Ordinals.
+        if (next && L.SHOT_INDEX_NOUNS.has(next.t)) { role(i, 'shot-index'); continue; }
+        if (next && (L.STREAK_AFTER.has(next.t) || ((next.t === 'hole' || L.RESULT_NOUNS[next.t] != null) && next2 && L.STREAK_AFTER.has(next2.t)))) { role(i, 'streak'); frame.streaks.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
+        if (prev && (prev.t === 'my' || prev.t === 'his' || prev.t === 'her' || prev.t === 'our')) { role(i, 'streak'); frame.streaks.push({ seg: tk.seg, quote: q(i - 1, i) }); continue; }
+        if (next && L.RESULT_NOUNS[next.t] != null) { role(i, 'streak'); frame.streaks.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
+        if (prev && (prev.t === 'the' || REPLACE_VERBS.has(prev.t) || prev.t === 'on' || prev.t === 'at' || prev.t === 'number' || prev.role === 'par')) {
+          role(i, 'hole');
+          if (prev2 && REPLACE_VERBS.has(prev2.t)) frame.replaceTarget = true;
+          frame.holes.push({ seg: tk.seg, hole: n, quote: q(prev.t === 'the' ? i - 1 : i - 1, next && next.t === 'hole' ? i + 1 : i), at: i });
+          if (next && next.t === 'hole') next.used = true;
+          continue;
+        }
+        if (next && next.t === 'hole') { role(i, 'hole'); frame.holes.push({ seg: tk.seg, hole: n, quote: q(i, i + 1), at: i }); next.used = true; continue; }
+        if (atClauseStart(T, i) && next && (['was', 'is', ':'].includes(next.t))) { role(i, 'hole'); frame.holes.push({ seg: tk.seg, hole: n, quote: q(i), at: i }); continue; }
+        role(i, 'unexplained'); frame.unexplained.push({ seg: tk.seg, value: n, quote: q(i) });
+      }
+    }
+
+    // ---------- words: results, clubs, stats, references, modality
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i];
+      if (tk.p || tk.used || tk.role) continue;
+      const prev = W(i - 1), next = W(i + 1);
+      const t = tk.t;
+      if (L.ACE.has(t)) {
+        frame.results.push({ seg: tk.seg, kind: 'strokes', value: 1, ace: true, quote: q(i), via: 'ace', at: i });
+        frame.ace.push({ seg: tk.seg, quote: q(i) }); continue;
+      }
+      if (L.RESULT_NOUNS[t] != null && !tk.descriptor) {
+        if (t === 'par' && next && (isNum(next) || isWord(next, 'three', 'four', 'five', 'six'))) continue; // descriptor handled above
+        if (next && !next.p && L.RESULT_MODIFIED_BY.has(next.t)) { tk.role = 'modifier'; continue; }
+        if ((t === 'double' || t === 'triple' || t === 'quad' || t === 'quadruple') && next && !next.p && !['bogey', 'on', 'for', 'there', 'again', 'and', 'then', 'so', 'with', 'but', 'which', 'to'].includes(next.t) && !L.HISTORY.has(next.t)) continue;
+        frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue;
+      }
+      if (L.RESULT_VERBS[t] != null) { frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_VERBS[t], quote: q(i), via: 'verb', at: i }); continue; }
+      if (Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, t) && !(t === 'putter')) { frame.shots.push({ seg: tk.seg, club: L.NAMED_CLUBS[t], quote: q(i), at: i }); continue; }
+      if (t === 'a couple of' || t === 'a couple' || t === 'couple of' || t === 'couple') {
+        if (next && L.PUTT_WORDS.has(next.t)) { frame.putts.push({ seg: tk.seg, value: 2, quote: q(i, i + 1) }); next.used = true; continue; }
+        if (next && (next.t === 'chips' || next.t === 'chip')) { frame.chips.push({ seg: tk.seg, value: 2, quote: q(i, i + 1) }); next.used = true; continue; }
+      }
+      if (L.CHIP_WORDS.has(t)) { frame.chipMentions.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
+      if (L.PENALTY_WORDS.has(t) && prev && (prev.t === 'a' || prev.t === 'one')) { frame.penalties.push({ seg: tk.seg, value: 1, quote: q(i - 1, i) }); continue; }
+      if (t === 'hole' && prev && prev.t === 'the' && next && !next.p && ['we', 'i', 'that', 'where', 'you', 'they', 'he', 'she', 'which', 'when'].includes(next.t)) { frame.locations.push({ seg: tk.seg, quote: q(i - 1, i + 1) }); continue; }
+      if (t === 'this hole' || t === 'current hole' || t === 'this one' || t === 'here') { frame.deictic = frame.deictic === 'ambiguous' ? 'ambiguous' : 'current'; continue; }
+      if (t === 'that hole' || t === 'that one') { frame.deictic = 'ambiguous'; frame.deicticQuote = q(i); continue; }
+      if (L.HISTORY.has(t)) {
+        // "holed the last one", "my last putt" describe this hole, not an earlier one.
+        if (t === 'last' && next && (next.pronoun || L.PUTT_WORDS.has(next.t) || next.t === 'shot' || next.t === 'chip') && (OBJECT_VERBS.has(prev && prev.t) || OBJECT_VERBS.has(W(i - 2) && W(i - 2).t) || (prev && prev.t === 'my'))) continue;
+        if (t === 'there' && prev && ['is', 'was', 'are', 'were', 'out', 'get', 'got', 'in', 'up'].includes(prev.t) && !(prev.t === 'in')) continue;
+        if (t === 'again' && prev && L.CHIP_WORDS.has(prev.t)) continue;
+        // "I just finished with a bogey" reports this hole; "the hole I just finished" points back.
+        if (['just finished', 'just played', 'just completed'].includes(t)) {
+          let modifiesNoun = false;
+          for (let k = i - 1; k >= 0 && k >= i - 4; k--) {
+            const w = T[k];
+            if (w.p) break;
+            if (['hole', 'one', 'green', 'dogleg', 'par'].includes(w.t) || w.role === 'par') { modifiesNoun = true; break; }
+            if (!['i', 'we', 'you', 'that', 'which', 'just'].includes(w.t)) break;
+          }
+          if (!modifiesNoun) continue;
+        }
+        if (t === 'before' && next && L.CHIP_WORDS.has(next.t)) continue;
+        frame.history.push({ seg: tk.seg, quote: q(i) }); continue;
+      }
+      if (tk.pronoun && prev && prev.t === 'the') {
+        const nx = next && !next.p ? next.t : '';
+        if (nx && (L.PLACE_PREPS.has(nx) || ['from', 'we', 'i', 'that', 'where', 'on', 'before', 'after'].includes(nx))) frame.locations.push({ seg: tk.seg, quote: q(i - 1, i + 1) });
+        continue;
+      }
+      if (L.PLACE_PREPS.has(t) || ((t === 'on' || t === 'at' || t === 'in') && next && next.t === 'the')) {
+        const det = next && (next.t === 'the' || next.t === 'that' || next.t === 'a') ? i + 1 : -1;
+        const noun = det > 0 ? W(det + 1) : null;
+        if (noun && !noun.p && noun.num == null && noun.ord == null && !noun.role && !noun.pronoun && !L.OBJECT_NOUNS.has(noun.t) && L.RESULT_NOUNS[noun.t] == null && !L.HISTORY.has(noun.t)
+          && !Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, noun.t) && !['par', 'current hole', 'this hole', 'that hole', 'tee shot', 'cart path'].includes(noun.t) && !L.CLUB_KINDS.has(noun.t)) {
+          frame.locations.push({ seg: tk.seg, quote: q(i, det + 1) });
+        } else if (noun && t !== 'on' && t !== 'at' && t !== 'in' && (noun.t === 'water' || noun.t === 'trees' || noun.t === 'hole')) {
+          // "the hole with the water": a qualified hole is a description, not a number.
+          if (prev && prev.t === 'hole') frame.locations.push({ seg: tk.seg, quote: q(i - 1, det + 1) });
+        }
+        continue;
+      }
+      if (L.HEDGE.has(t)) { frame.hedges.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
+      if (L.NOT_DONE.has(t)) { frame.futures.push({ seg: tk.seg, quote: q(i), at: i, notDone: true }); continue; }
+      if (L.FUTURE.has(t)) {
+        if (t === 'try' && prev && (prev.ord != null || prev.t === 'first')) continue;
+        // "I'll take the bogey" accepts a result; "I want to change it to a 6" is a command.
+        if (["i'll", 'ill', 'will'].includes(t) && next && ['take', 'record', 'log', 'write'].includes(next.t)) continue;
+        if (['want', 'need', 'wanted', 'needed', 'would', "i'd", 'like'].includes(t) && next && next.t === 'to' && W(i + 2) && (REPLACE_IMPERATIVE.has(W(i + 2).t) || ['record', 'log', 'write', 'add', 'save', 'enter'].includes(W(i + 2).t))) continue;
+        if ((t === 'need' || t === 'needed' || t === 'want' || t === 'wanted') && !frame.results.length && false) continue;
+        frame.futures.push({ seg: tk.seg, quote: q(i), at: i }); continue;
+      }
+      if (L.NEGATION.has(t) && !(t === 'no' && i === first)) { frame.negations = frame.negations || []; frame.negations.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
+      if ((t === 'wait' || t === 'sorry') && prev && !prev.p && !L.INTERJECTIONS.has(prev.t)) continue; // "after a long wait"
+      if (L.CORRECTION.has(t)) { frame.correction.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
+      if (REPLACE_VERBS.has(t) && next && (next.t === 'hole' || next.t === 'the' || next.t === 'number')) {
+        // "make the third a bogey", "change hole 3 to par"
+        const after = next.t === 'the' ? W(i + 2) : next.t === 'hole' ? W(i + 2) : W(i + 2);
+        if (after && after.role === 'hole') { frame.replaceTarget = true; frame.correction.push({ seg: tk.seg, quote: q(i), at: i }); }
+        continue;
+      }
+    }
+    if (hasReplaceVerb && frame.holes.length) frame.replaceTarget = true;
+    if (frame.leadingDeny) frame.correction.push({ seg: T[first].seg, quote: frame.leadingDeny.quote, at: first, leading: true });
+
+    frame.shots.sort((a, b) => a.at - b.at);
+    frame.results.sort((a, b) => a.at - b.at);
+    // Retractions: a segment that starts with "no", "I mean"... cancels the shots of the segment before it.
+    const segsWithContent = new Map();
+    for (const s of frame.shots) segsWithContent.set(s.seg, true);
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i];
+      if (tk.p || !RETRACT.has(tk.t) || i === first) continue;
+      const startsSeg = !W(i - 1) || W(i - 1).seg !== tk.seg;
+      if (!startsSeg) continue;
+      // Find the previous segment that had a shot, and a later shot in this or the next segment.
+      const prevShot = [...frame.shots].reverse().find(s => s.at < i);
+      const nextShot = frame.shots.find(s => s.at > i);
+      if (prevShot && nextShot && nextShot.seg - prevShot.seg <= 3) { prevShot.retracted = true; frame.retractedSegs.push(prevShot.seg); }
+      else if (prevShot && !nextShot) { /* "driver, no" with nothing after: leave it for a question */ frame.correction.push({ seg: tk.seg, quote: q(i), at: i }); }
+    }
+
+    // Distances attach to the nearest preceding unretracted club in the same segment.
+    for (const d of frame.distances) {
+      if (frame.shots.some(s => s.total === d.value && s.quote.s <= d.quote.s && d.quote.e <= s.quote.e)) continue;
+      const club = [...frame.shots].reverse().find(s => s.at < (d.at ?? Infinity) && s.seg === d.seg && s.total == null);
+      if (club) { club.total = d.value; club.unit = d.unit; club.quote = { s: club.quote.s, e: d.quote.e, text: text.slice(club.quote.s, d.quote.e) }; d.attached = true; }
+    }
+
+    // Results negated by "not", "didn't", "almost"... in the same segment, before them.
+    const neg = frame.negations || [];
+    for (const r of frame.results) {
+      if (neg.some(n => n.seg === r.seg && n.at < r.at)) r.negated = true;
+      if (frame.futures.some(f => f.notDone && f.seg === r.seg && f.at < r.at)) r.negated = true;
+    }
+
+    // "bogey, not par": a negated alternative next to a stated result is a correction.
+    if (frame.results.some(r => r.negated) && frame.results.some(r => !r.negated)) frame.correction.push({ seg: frame.results.find(r => r.negated).seg, quote: frame.results.find(r => r.negated).quote, at: frame.results.find(r => r.negated).at });
+
+    // Segments and sentences that carry a fact or a hole reference.
+    const factSegs = new Set(), factClauses = new Set();
+    for (const f of [...frame.results, ...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...frame.holes]) {
+      factSegs.add(f.seg);
+      const tok = T.find(t => t.seg === f.seg); if (tok) factClauses.add(tok.clause);
+    }
+    frame.commentary = [];
+    // A correction word in a later remark with no fact ("I made a bogey. Should be fun") is not a correction.
+    const firstFactClause = factClauses.size ? Math.min(...factClauses) : Infinity;
+    frame.correction = frame.correction.filter(c => { const tok = T.find(t => t.seg === c.seg); const cl = tok ? tok.clause : -1; return factClauses.has(cl) || cl < firstFactClause || c.leading; });
+
+    // Structural remark rule (QA-005 recheck). Words spoken after the first
+    // fact can retract, qualify, reassign or reword it ("take one back",
+    // "for Sarah", "just kidding"). A list of harmless topics cannot tell those
+    // apart from small talk, because harmless words combine into revisions.
+    // So, with no word list for commentary:
+    //  - a later segment with no fact is a remark, unless it is only "and"/"then";
+    //  - a later segment whose only facts are details (putts, chips, penalties,
+    //    clubs, distances) must be pure detail grammar, so "take one back with
+    //    2 putts" cannot slip a revision in beside a detail.
+    // A remark earns one spoken read-back, confirmed only by an explicit yes.
+    if (factSegs.size) {
+      const firstFactSeg = Math.min(...factSegs);
+      // A segment whose only fact is a negated result ("never got one") states nothing to save.
+      const resultSegs = new Set(frame.results.filter(r => !r.negated).map(r => r.seg));
+      const statedSegs = new Set([...resultSegs, ...[...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...frame.holes].map(f => f.seg)]);
+      for (const t of T) {
+        if (t.seg <= firstFactSeg || t.p) continue;
+        const remark = !statedSegs.has(t.seg) ? !L.SOFT_BREAK.has(t.t)
+          : !resultSegs.has(t.seg) && !t.role && !t.used && t.num == null && !isDetailWord(t.t);
+        if (remark) { frame.ambiguousRemark = true; break; }
+      }
+    }
+
+    // Period totals are summaries, never individual hole results.
+    if (frame.results.some(r => r.via === 'over-under') && T.some(t => L.PERIODS.has(t.t))) frame.readCommand = true;
+    for (let i=0; i<T.length; i++) {
+      const tk=T[i];
+      if (tk.num != null && !Number.isInteger(tk.num) && tk.role !== 'distance') frame.invalidNumber=true;
+      // An unfamiliar word next to a fact may change its meaning, so it earns a read-back. The same word in
+      // a separate neutral remark ("I made a bogey. Windy out here") is commentary.
+
+      if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
+        if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
+        else frame.commentary.push({seg:tk.seg,quote:q(i)});
+      }
+    }
+
+    // Subjects per segment: the words before the first fact decide who the fact is about.
+    const factAt = new Map();
+    const factStarts = [...frame.results.map(r => r.at), ...frame.shots.map(s => s.at), ...frame.chipMentions.map(c => c.at)];
+    for (const p of [...frame.putts, ...frame.chips, ...frame.penalties]) factStarts.push(T.findIndex(t => t.s === p.quote.s));
+    for (const at of factStarts) { if (at == null || at < 0) continue; const sg = T[at].seg; if (!factAt.has(sg) || factAt.get(sg) > at) factAt.set(sg, at); }
+    let lastSubject = null;
+    const segIds = [...new Set(T.filter(t => !t.p).map(t => t.seg))];
+    for (const sg of segIds) {
+      const stop = factAt.has(sg) ? factAt.get(sg) : Infinity;
+      let subj = null;
+      for (let i = 0; i < T.length && i < stop; i++) {
+        const tk = T[i];
+        if (tk.seg !== sg || tk.p) continue;
+        if (L.OTHER.has(tk.t) || /'s$/.test(tk.t) && !['that\'s', "it's", "what's", "there's", "here's", "let's", "he's", "she's"].includes(tk.t) && !KNOWN.has(tk.t)) { subj = 'other'; break; }
+        if (L.GROUP.has(tk.t)) { subj = 'group'; break; }
+        if (L.SELF.has(tk.t) || (tk.t === 'my' && !(T[i + 1] && L.OTHER.has(T[i + 1].t)))) { subj = 'self'; break; }
+        if (isName(tk, i, T, first)) { subj = 'unknown'; frame.unknownPeople.push({ seg: sg, quote: q(i) }); break; }
+      }
+      // A reported speaker supersedes the narrator. A postposed beneficiary
+      // also owns the result. Never let their hole qualify the narrator's score.
+      if (factAt.has(sg)) {
+        for (let i=0; i<T.length; i++) {
+          const tk=T[i];
+          if (tk.seg!==sg || tk.p) continue;
+          if (L.OTHER.has(tk.t) && (i<stop || isWord(W(i-1),'for','to') ||
+              (isWord(W(i-1),'my','the','our') && isWord(W(i-2),'for','to')))) subj='other';
+          else if (subj!=='other' && (isName(tk,i,T,first) ||
+              (i>stop && isWord(W(i-1),'for') && !KNOWN.has(tk.t) && !tk.role))) subj='unknown';
+        }
+      }
+      if (subj == null && factAt.has(sg)) subj = lastSubject; // "I one-putted and bogeyed it"
+      if (subj != null) lastSubject = subj; // "My partner: eagle" carries the subject forward
+      frame.subjects[sg] = subj || 'implicit';
+    }
+    frame.requiresTarget = !!(frame.history.length || frame.locations.length || frame.times.length ||
+      frame.deictic === 'ambiguous' || frame.correction.length || frame.unexplained.length);
+    frame.holes = frame.holes.filter(h => frame.subjects[h.seg] !== 'other');
+    return frame;
+  }
+
+  // Only an answer consisting entirely of the requested role may inherit
+  // a pending target. Keep questions and new reports independent.
+  function replyRole(frame, kind) {
+    const words = frame.tokens.filter(t=>!t.p);
+    if (frame.question || frame.readCommand) return 'new';
+    if (frame.invalidNumber) return 'ambiguous';
+    if (frame.leadingAffirm) {
+      const rest = words.slice(1);
+      return !frame.leadingAffirm.exclaim && (!rest.length ||
+        (rest.length===1 && Number.isInteger(rest[0].num) && rest[0].role==='unexplained')) ? 'affirm' : 'ambiguous';
+    }
+    if (frame.holes.length) {
+      if (kind==='ask_target' && frame.holes.length===1 && words.every(t=>t.role==='hole'||['hole','number','the','on'].includes(t.t))) return 'target';
+      return frame.leadingDeny ? 'ambiguous' : 'new';
+    }
+    if (frame.leadingDeny && words.length===1) return 'deny';
+    if (frame.hedges.length || frame.history.length || frame.locations.length || frame.negations?.length ||
+        Object.values(frame.subjects).some(s=>!['implicit','self'].includes(s))) return 'ambiguous';
+    if (frame.unexplained.length===1 && words.every(t=>t.role==='unexplained'||['a','an'].includes(t.t))) return 'number';
+    if (frame.unexplained.length) return 'ambiguous';
+    if (kind==='ask_target') return 'ambiguous';
+    if (frame.leadingDeny && frame.results.length!==1) return 'ambiguous';
+    return 'answer';
+  }
+
+  // Check the role in the original transcript, not a fragment stripped
+  // of its surrounding units. A quoted club or putt cannot support a total.
+  function supportsValue(text, span, field, value) {
+    const frame = analyze(text);
+    const inside = q => q.s >= span.s && q.e <= span.e;
+    if (field !== 'strokes') return frame[field].some(f => f.value === value && inside(f.quote));
+    const numbers = frame.tokens.filter(t => t.num != null && inside(t));
+    if (!numbers.length) return value === 1 && frame.ace.some(f => inside(f.quote));
+    return numbers.length === 1 && numbers[0].num === value && numbers[0].role === 'strokes';
+  }
+
+  function atClauseStart(T, i) {
+    for (let k = i - 1; k >= 0; k--) {
+      const tk = T[k];
+      if (tk.p) return true;
+      if (L.INTERJECTIONS.has(tk.t) || L.CORRECTION.has(tk.t) || L.AFFIRM.has(tk.t) || L.DENY.has(tk.t) || tk.t === 'hole') continue;
+      return false;
+    }
+    return true;
+  }
+
+  function isName(tk, i, T, first) {
+    if (!/^[a-z]+$/.test(tk.t) || KNOWN.has(tk.t)) return false;
+    const next = T[i + 1];
+    const VERBS = ['made', 'got', 'had', 'scored', 'shot', 'carded', 'took', 'finished', 'holed', 'sank', 'hit', 'is', 'was', 'has', 'makes', 'gets'];
+    return !!next && !next.p && (VERBS.includes(next.t) || L.RESULT_VERBS[next.t] != null || L.ACE.has(next.t) || (/ed$/.test(next.t) && !L.CHIP_WORDS.has(next.t)));
+  }
+
+  /** Find where a verbatim quote occurs in the transcript (case and spacing tolerant). Returns null if absent or ambiguous. */
+  function locateQuote(text, quote) {
+    if (typeof quote !== 'string' || !quote.trim() || quote.length > 300) return null;
+    // Normalise with an index map so the match maps back to exact transcript offsets.
+    const fold = (s) => {
+      const chars = [], map = [];
+      let space = true;
+      for (let i = 0; i < s.length; i++) {
+        let c = s[i].toLowerCase();
+        if (c === '\u2019' || c === '\u2018') c = "'";
+        if (/[a-z0-9']/.test(c)) { chars.push(c); map.push(i); space = false; }
+        else if (!space) { chars.push(' '); map.push(i); space = true; }
+      }
+      while (chars.length && chars[chars.length - 1] === ' ') { chars.pop(); map.pop(); }
+      return { str: chars.join(''), map };
+    };
+    const hay = fold(text), needle = fold(quote).str;
+    if (!needle) return null;
+    const padded = ' ' + hay.str + ' ';
+    const at = padded.indexOf(' ' + needle + ' ');
+    if (at < 0) return null;
+    if (padded.indexOf(' ' + needle + ' ', at + 1) >= 0) return { ambiguous: true };
+    const s = hay.map[at], e = hay.map[at + needle.length - 1] + 1;
+    return { s, e, text: text.slice(s, e) };
+  }
+
+  return Object.freeze({ analyze, tokenize, locateQuote, replyRole, supportsValue });
+});

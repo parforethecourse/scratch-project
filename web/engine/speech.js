@@ -1,0 +1,63 @@
+/* Voice engine: what the golfer hears. Every sentence that mentions a score names the hole and
+ * the stroke total, so the golfer can catch a wrong hole without looking at the phone. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.speech = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const NAMES = { '-4': 'condor', '-3': 'albatross', '-2': 'eagle', '-1': 'birdie', 0: 'par', 1: 'bogey', 2: 'double bogey', 3: 'triple bogey', 4: 'quadruple bogey' };
+
+  /** @param {number|null|undefined} strokes @param {number|null|undefined} par */
+  function resultName(strokes, par) {
+    if (strokes === 1) return 'Hole in one';
+    if (strokes == null || par == null) return null;
+    const d = strokes - par;
+    const n = NAMES[d];
+    return n ? n[0].toUpperCase() + n.slice(1) : d > 0 ? `${d} over` : `${-d} under`;
+  }
+
+  /** "Bogey, 5 on hole 5" / "5 on hole 5" / "Bogey on hole 5, par not known yet" */
+  function describe(change) {
+    const bits = [];
+    if (change.strokes != null) {
+      const name = resultName(change.strokes, change.par);
+      bits.push(name && change.strokes !== 1 ? `${name}, ${change.strokes} on hole ${change.hole}` : change.strokes === 1 ? `Hole in one on hole ${change.hole}` : `${change.strokes} on hole ${change.hole}`);
+    } else if (change.relative != null) {
+      const n = NAMES[change.relative] || `${change.relative} over`;
+      bits.push(`${n[0].toUpperCase() + n.slice(1)} on hole ${change.hole}, waiting for the par`);
+    }
+    const stats = [];
+    if (change.putts != null) stats.push(`${change.putts} putt${change.putts === 1 ? '' : 's'}`);
+    if (change.chips != null) stats.push(`${change.chips} chip${change.chips === 1 ? '' : 's'}`);
+    if (change.penalties != null) stats.push(`${change.penalties} penalt${change.penalties === 1 ? 'y' : 'ies'}`);
+    if (change.shots && change.shots.length) stats.push(change.shots.map(s => s.total != null ? `${s.club} ${s.total}` : s.club).join(', '));
+    if (!bits.length && stats.length) return `${cap(stats.join(', '))} on hole ${change.hole}`;
+    return bits.concat(stats).join(', ');
+  }
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+  const say = {
+    saved: (changes, next) => changes.map(describe).join('. ') + '. Saved.' + (next ? ` Now on hole ${next}.` : ''),
+    confirm: (change, requireNumber) => `${describe(change)}?` + (requireNumber ? ` Say yes and the number to save.` : ''),
+    confirmMany: (changes) => changes.map(describe).join('. ') + '?',
+    askTarget: (what, candidates) => `Which hole was ${what ? 'the ' + what : 'that'} on?` + (candidates && candidates.length === 2 ? ` Hole ${candidates[0]} or hole ${candidates[1]}?` : ''),
+    askResult: (hole) => `What did you make on hole ${hole}?`,
+    outOfRange: (hole, holes) => `This card only has ${holes} holes. Which hole did you mean?`,
+    notSaved: (why) => `Not saved. ${why}`,
+    cancelled: (hole) => `Okay, not saved.${hole ? ` What did you make on hole ${hole}?` : ''}`,
+    already: (change) => `Already have ${describe(change)}.`,
+    pendingPar: (change) => `${describe(change)}. Saved as ${change.relative === 0 ? 'par' : 'relative to par'} until the par is known.`,
+    conflict: (hole) => `Hole ${hole} changed somewhere else. Nothing saved. Say it again to update hole ${hole}.`,
+    localFailed: () => `Couldn't save on this phone. Nothing changed. Try again.`
+  };
+
+  /** Answer a read-only question from the committed card. */
+  function answer(card, hole) {
+    const h = card.holeData && card.holeData[hole];
+    if (!h || h.score == null) return `No score yet on hole ${hole}.`;
+    return `You have ${describe({ hole, strokes: h.score, par: h.par, putts: h.putts })}.`;
+  }
+
+  return Object.freeze({ resultName, describe, say, answer });
+});

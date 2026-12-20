@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice engine sandbox</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; color: #1d2a22; background: #f6f8f5; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.note { margin: 0 0 12px; color: #55645a; font-size: 14px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  input[type=text] { flex: 1 1 100%; padding: 10px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; }
+  button { padding: 10px 14px; font-size: 16px; border-radius: 8px; border: 1px solid #2f6b45; background: #2f6b45; color: #fff; }
+  button.secondary { background: #fff; color: #2f6b45; }
+  #log > div { padding: 8px 10px; border-radius: 8px; margin: 6px 0; background: #fff; border: 1px solid #dfe6e0; }
+  #log .you { background: #eef4ff; }
+  #log .meta { font-size: 12px; color: #6b786f; }
+  table { border-collapse: collapse; width: 100%; background: #fff; margin-top: 12px; font-size: 14px; }
+  td, th { border: 1px solid #dfe6e0; padding: 4px 6px; text-align: center; }
+  th.cur, td.cur { background: #fff6d6; }
+  #status { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #dfe6e0; font-weight: 600; }
+  #status.listening { background: #e7f6ea; border-color: #2f6b45; }
+  #status.speaking { background: #eef4ff; }
+  #status.error { background: #fdecea; border-color: #b3261e; color: #8a1c15; }
+  #stats { font-size: 14px; color: #3d4a41; margin: 6px 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .tools input { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; width: 9em; }
+  .tools button { padding: 8px 12px; font-size: 14px; }
+  details { margin: 8px 0; font-size: 14px; color: #3d4a41; }
+</style>
+</head>
+<body>
+<h1>Voice engine sandbox</h1>
+<p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
+(<code>scratch.voice-engine.v1:sandbox</code>), a synthetic 9-hole round, and no AI. Speak or type what a golfer would say.</p>
+<form id="f">
+  <input id="t" type="text" autocomplete="off" placeholder="I made a bogey">
+  <button>Say</button>
+  <button type="button" id="mic" class="secondary">🎤 Speak</button>
+  <button type="button" id="hf" class="secondary">Hands-free: off</button>
+  <button type="button" id="undo" class="secondary">Undo</button>
+  <button type="button" id="reset" class="secondary">New round</button>
+</form>
+<div id="status" role="status" aria-live="polite">Idle. Tap Hands-free to start.</div>
+<details><summary>Phone test steps</summary>
+<ol>
+  <li>Tap <b>Hands-free</b> once and allow the microphone. The page speaks every reply and listens again on its own.</li>
+  <li>Say a plain score: "I made a bogey". It should save and move to the next hole.</li>
+  <li>Say a score with a remark: "Par, windy out here". It reads the score back; say "yes" to save or "no" to cancel.</li>
+  <li>Try things that must not save: "My partner made birdie", "Earlier I made a double", "I think I made par" (read back).</li>
+  <li>Say your own way of reporting scores. Anything odd: note what you said and what the page showed.</li>
+</ol>
+<p>Chrome on Android works best. iPhone Safari may stop listening between turns; if the status shows a mic error, tap Speak.</p>
+</details>
+<div id="stats" aria-live="polite"></div>
+<div class="tools">
+  <input id="tester" type="text" autocomplete="off" placeholder="Your name">
+  <button type="button" id="share" class="secondary">Send my log</button>
+  <button type="button" id="clearlog" class="secondary">Clear log</button>
+</div>
+<table id="card"></table>
+<div id="log"></div>
+<script src="lexicon.js"></script>
+<script src="analyze.js"></script>
+<script src="speech.js"></script>
+<script src="policy.js"></script>
+<script src="reducer.js"></script>
+<script src="proposal.js"></script>
+<script src="store.js"></script>
+<script src="engine.js"></script>
+<script>
+(() => {
+  const V = window.ScratchVoice, OWNER = 'sandbox', ROUND = 'demo';
+  const store = V.store.browserStore();
+  let engine, n = 0;
+  const $ = (id) => document.getElementById(id);
+  async function reset() {
+    const card = V.reducer.newCard({ owner: OWNER, roundId: ROUND, holes: 9, pars: { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 } });
+    await store.transact(OWNER, ROUND, () => ({ card }));
+    engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true });
+    $('log').textContent = ''; draw();
+  }
+  async function draw() {
+    const c = await store.load(OWNER, ROUND); if (!c) return;
+    const hs = Object.keys(c.holeData).map(Number);
+    const row = (label, f) => `<tr><th>${label}</th>${hs.map(h => `<td class="${h === c.cursor ? 'cur' : ''}">${f(c.holeData[h], h) ?? ''}</td>`).join('')}</tr>`;
+    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(s => s.club + (s.total ? ' ' + s.total : '')).join(', '));
+  }
+  function log(cls, text, meta) {
+    const d = document.createElement('div'); d.className = cls; d.textContent = text;
+    if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
+    $('log').prepend(d);
+  }
+  // Only successful playback opens the reply window.
+  function speak(text) {
+    return new Promise(res => {
+      if (!text || !('speechSynthesis' in window)) return res(false);
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = () => res(true);
+      u.onerror = () => res(false);
+      speechSynthesis.speak(u);
+    });
+  }
+  // Tester log: what was heard and what the engine did, kept on this phone only until the tester sends it.
+  const LOG_KEY = 'scratch.voice-engine.sandbox-log';
+  let session = [];
+  try { session = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (_) { session = []; }
+  $('tester').value = localStorage.getItem(LOG_KEY + ':tester') || '';
+  $('tester').onchange = () => localStorage.setItem(LOG_KEY + ':tester', $('tester').value.trim());
+  let lastHeard = null;
+  function record(o) {
+    if (!lastHeard) return;
+    session.push({ at: new Date().toISOString(), heard: lastHeard.text, channel: lastHeard.channel, answering: lastHeard.answering,
+      kind: o.kind, reason: o.reason || null, said: o.say || null,
+      changes: (o.decision && o.decision.changes || []).map(c => ({ hole: c.hole, strokes: c.strokes ?? null, putts: c.putts ?? null })) });
+    lastHeard = null;
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(session)); } catch (_) {}
+    stats();
+  }
+  // Question rate: of the turns that were not answers to the app's own question, how many got a question back.
+  function stats() {
+    const turns = session.filter(x => !x.answering && x.channel !== 'undo');
+    const saved = turns.filter(x => x.kind === 'commit' || x.kind === 'pending_par').length;
+    const readBack = turns.filter(x => x.kind === 'confirm').length;
+    const asked = turns.filter(x => /^ask/.test(x.kind)).length;
+    const q = turns.length ? Math.round(100 * (readBack + asked) / turns.length) : 0;
+    $('stats').textContent = turns.length ? `${turns.length} things said · ${saved} saved straight away · ${readBack} read back · ${asked} questions · question rate ${q}%` : '';
+    return { turns: turns.length, saved, readBack, asked, questionRate: q };
+  }
+  stats();
+  async function shareLog() {
+    const tester = $('tester').value.trim() || 'anonymous';
+    const body = JSON.stringify({ tester, exportedAt: new Date().toISOString(), page: location.pathname, userAgent: navigator.userAgent, stats: stats(), turns: session }, null, 1);
+    const name = `voice-log-${tester.replace(/[^a-z0-9]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      const file = new File([body], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Voice engine test log' }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    try { await navigator.clipboard.writeText(body); status('Log downloaded and copied.'); } catch (_) { status('Log downloaded.'); }
+  }
+  $('share').onclick = shareLog;
+  $('clearlog').onclick = () => { session = []; localStorage.removeItem(LOG_KEY); stats(); };
+  let handsFree = false;
+  const status = (text, cls = '') => { $('status').textContent = text; $('status').className = cls; };
+  // iPhone Safari only plays speech that was first started from a tap; a silent utterance unlocks it.
+  let unlocked = false;
+  function unlockSpeech() {
+    if (unlocked || !('speechSynthesis' in window)) return;
+    unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (_) {}
+  }
+  /** Speak the reply, open the answer window after playback, then listen again if hands-free is on. */
+  async function reply(o) {
+    record(o);
+    log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
+    draw();
+    if (o.say) status('Speaking…', 'speaking');
+    const played = await speak(o.say);
+    if (!handsFree) status(o.promptId ? 'Waiting for your answer. Tap Speak.' : 'Idle.');
+    if (o.promptId && played) engine.armPrompt(o.promptId);
+    if (handsFree) listen();
+  }
+  async function send(text, startedAt) {
+    log('you', text);
+    lastHeard = { text, channel: 'typed', answering: !!engine.pending };
+    const cur = (await store.load(OWNER, ROUND)).cursor;
+    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null, cursorAtCapture: cur });
+    await reply(o);
+  }
+  $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
+  $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); await reply(o); };
+  $('reset').onclick = reset;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('mic').disabled = true; $('hf').disabled = true; status('This browser has no speech recognition. Type instead, or use Chrome.', 'error'); }
+  let listening = false;
+  async function listen() {
+    if (!SR || listening) return;
+    listening = true;
+    const r = new SR(), startedAt = Date.now(), promptAtStart = engine.pending?.id ?? null;
+    const cur = (await store.load(OWNER, ROUND)).cursor;
+    r.lang = 'en-US'; r.interimResults = false;
+    let heard = false;
+    r.onresult = (e) => {
+      heard = true;
+      const text = e.results[0][0].transcript;
+      log('you', text);
+      lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
+      engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
+    };
+    let fatal = false;
+    r.onend = () => { listening = false; if (!heard && handsFree && !fatal) setTimeout(listen, 250); else if (!heard && !fatal) status('Idle.'); };
+    r.onerror = (e) => {
+      listening = false;
+      const code = e && e.error || 'unknown';
+      if (code === 'no-speech' || code === 'aborted') return; // quiet turn: hands-free listens again
+      // Permission or hardware problems: stop the loop instead of retrying forever, and say why.
+      fatal = true; handsFree = false; $('hf').textContent = 'Hands-free: off';
+      status(`Microphone error: ${code}. Tap Speak or Hands-free to try again.`, 'error');
+      log('', `Microphone error: ${code}`);
+    };
+    status('Listening…', 'listening');
+    try { r.start(); } catch (e) { listening = false; status(`Microphone error: ${e.message}`, 'error'); }
+  }
+  $('mic').onclick = () => { unlockSpeech(); listen(); };
+  $('hf').onclick = () => { unlockSpeech(); handsFree = !handsFree; if (!handsFree) status('Idle.'); $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
+  window.__voiceDemo = { send, reset, stats, session: () => session };
+  reset();
+})();
+</script>
+</body>
+</html>
