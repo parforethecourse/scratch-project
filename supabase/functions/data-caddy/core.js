@@ -140,37 +140,108 @@ function relativeWords(raw){
 const holeNames='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen'.split(' ');
 const ordinalNames='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth'.split(' ');
 const ordinalToken=ordinalNames.join('|')+'|\\d+(?:st|nd|rd|th)';
-const alias=new RegExp('(?<![a-z0-9])(?:(?:hole )?(?:number |#\\s*)('+holeNames.join('|')+'|\\d+)|(?:the )?('+ordinalToken+') hole|(?:the |on |at |for )('+ordinalToken+')(?=[,.!?;]|$| (?:was|is|with|for|and|par|birdie|bogey|double|triple|quadruple|eagle|albatross)\\b))\\b','g');
-// Only rewrite explicit hole labels. A club, putt count or score is not a target.
+const alias=new RegExp('(?<![a-z0-9])(?:(?:hole )?(?:number |#\\s*)('+holeNames.join('|')+'|\\d+)|(?:the )?('+ordinalToken+') hole|(?:the |on |at |for )('+ordinalToken+')(?=[,.!?;]|$| (?:was|is|with|for|and|after|before|using|despite|because|by|thanks|par|birdie|bogey|double|triple|quadruple|eagle|albatross)\\b))\\b','g');
+const cardinalToken=holeNames.join('|')+'|\\d+';
+const equipment=new RegExp('(?:\\bnumber |#\\s*)('+cardinalToken+')(?=[ -]?(?:iron|wood|hybrid|wedge|putter|club|driver)\\b)','g');
+const streak=new RegExp('\\b(?:(?:for|on) )?(?:the )?(?:'+ordinalToken+')(?: hole)? (?:in a row|in succession|straight|running)\\b','g');
+const quantity=/\b\d+(?:\.\d+)?[ -]?(?:irons?|woods?|hybrids?|wedges?|clubs?|putters?|yards?|yds?|feet|ft|foot|putts?|strokes?|chips?|shots?|penalties|times?|holes?(?= (?:ago|back|earlier|previously)))\b/g;
+function numericWords(text){
+ return text.replace(/\b[a-z]+\b/g,w=>holeNames.includes(w)?String(holeNames.indexOf(w)):w);
+}
+// Recognize a complete result plus one non-scoring modifier. Never discard
+// an arbitrary suffix, a second result, a negation or a hole label.
+const outcome=/^(?:i )?(?:(?:made|got|had|scored|shot) )?(?:a |an )?(?:(?:double |triple |quadruple )?bogey|par|birdie|eagle|albatross)$/;
+const action=/^(?:i )?(?:hit|missed|holed|sank|drained|used|picked|chose|played) /;
+const objectOfAction=new RegExp('^(?:my |a |the )?(?:(?:last|first|next|wrong|right|another) )?(?:club|fairway|green|putt|ball|shot|'+clubPattern+')$');
+const instrument=new RegExp('^with (?:my |a |the )?'+clubPattern+'(?: off the tee)?$');
+function isDetail(clause){
+ if(instrument.test(clause))return true;
+ // An infinitive of purpose with a quantified gain describes the result.
+ if(/^to [a-z]+ (?:a |the )?\d+(?: strokes?| shots?)? back$/.test(clause))return true;
+ if(!action.test(clause))return false;
+ const object=clause.replace(action,'').replace(/ though$/,'').replace(/ from \d+ (?:yards?|feet|ft)$/,'');
+ // A pronoun following an action refers to its object, not to the hole.
+ return objectOfAction.test(object)||/^(?:the |my )?(?:last|first|next) 1$/.test(object);
+}
+function resultClause(text,hasStreak){
+ const body=numericWords(relativeWords(text)).replace(/[.!]+$/,'').trim();
+ if(hasStreak&&outcome.test(body))return body;
+ const clauses=body.split(/\s*(?:[.,;]|\band\b|(?=\bwith\b)|(?=\bto\b))\s*/).filter(Boolean);
+ if(clauses.length!==2)return;
+ const [left,right]=clauses;
+ if(outcome.test(left)&&isDetail(right))return left;
+ if(outcome.test(right)&&isDetail(left))return right;
+}
+// Identify the head of a location phrase and inspect its modifiers. In
+// "the par four we just played", four describes par, not a hole number.
+function locationContext(text){
+ let pointing=false,history=false;
+ const locations=/\b(?:holes?|one|greens?|fairway|tee|par[ -](?:\d+|three|four|five|six))\b/g;
+ for(const m of text.matchAll(locations)){
+  const before=text.slice(0,m.index).trimEnd();
+  const after=text.slice(m.index+m[0].length).trimStart();
+  // Bare 'one' is normally a quantity (one back, one from the rough).
+  if(m[0]==='one'&&!/\b(?:the|that|this|last|previous|prior|earlier|next|following)$/.test(before))continue;
+  // A subject after the noun opens a relative clause, regardless of its verb.
+  if(/^(?:(?:that|which) )?(?:i|we|you|they|he|she|just)\b/.test(after))history=true;
+  if(/^(?:ago|earlier|previously|behind|before|back|from|where)\b/.test(after))history=true;
+  if(/\b(?:previous|prior|earlier|next|following|last)$/.test(before))history=true;
+  if(/\bbefore (?:this|that|the last)$/.test(before))history=true;
+  if(/\bthat$/.test(before))pointing=true;
+ }
+ // Location adverbs can also be used without a noun.
+ if(/\b(?:over|back|from|out) there\b|\bback (?:then|on|at|to|and)\b|\b(?:went|go|going|came|come|looking|look) back\b/.test(text))history=true;
+ return {pointing,history};
+}
 function resolveHoleReference(raw,context={}){
  const source=String(raw).toLowerCase().trim().replace(/\s+/g,' ');
- const canonical=source.replace(alias,(match,cardinal,ordinal,short)=>{
+ const equipmentText=source.replace(equipment,'$1');
+ const base=equipmentText.replace(streak,'').trim();
+ const result=resultClause(base,base!==equipmentText);
+ const canonical=(result||base).replace(alias,(match,cardinal,ordinal,short,offset,text)=>{
+  const before=text.slice(0,offset),after=text.slice(offset+match.length);
+  // A standalone shorthand needs a score/location slot, never a following unit.
+  if(cardinal&&!match.startsWith('hole ')&&
+     (!/^(?:$|.*\b(?:on|at|for|to|from|played|bogeyed|birdied|parred|eagled) )$/.test(before)||
+      !/^(?:$|[.,;:!?]| (?:was|is|with|and|after|before|using|despite|because|by|thanks|i|we|a|an|par|birdie|bogey|eagle|double|triple|on)\b)/.test(after)))return match;
   const word=ordinal||short;
-  const n=cardinal?(holeNames.includes(cardinal)?holeNames.indexOf(cardinal):Number(cardinal)):
+  const n=cardinal?Number(numericWords(cardinal)):
    (ordinalNames.includes(word)?ordinalNames.indexOf(word)+1:parseInt(word,10));
   return (short&&/^(on|at|for) /.test(match)?match.split(' ')[0]+' ':'')+'hole '+n;
  });
  const named=new Set();
- const scope=canonical.replace(/\b[a-z]+\b/g,w=>holeNames.includes(w)?String(holeNames.indexOf(w)):w);
- for(const m of scope.matchAll(/(?:\bhole\s+|#\s*)(\d+)\b/g))named.add(Number(m[1]));
+ // A count modifies plural holes, even with intervening adjectives.
+ const counted=numericWords(canonical);
+ const group=/\b(?:on|at|for) (?:the )?(?:number |#\s*)?\d+ (?:[a-z]+ ){0,2}holes\b/.test(counted);
+ const scope=counted.replace(quantity,'quantity');
+ const addRange=(a,b,list)=>{
+  named.add(a);named.add(b);
+  if(a>=1&&b<=18)for(let n=a+1;n<b;n++)named.add(n);
+  for(const n of list.match(/\d+/g)||[])named.add(Number(n));
+ };
+ for(const m of scope.matchAll(/\b(?:holes?|on|at) (\d+)\b(?: (?:through|to|-) (\d+))?((?: and \d+\b)*)/g))
+  addRange(Number(m[1]),Number(m[2]||m[1]),m[3]);
+ if(group)named.clear();
  const explicit=named.size>0;
- // A par value or stroke count cannot add another target to an explicit declaration.
- if(!explicit){
-  const shorthand=scope.replace(/\b(?:a|the|this|that) par \d+\b/g,'');
-  for(const m of shorthand.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
-  for(const m of shorthand.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
+ // Preserve compact multi-hole scorecards only when whole clauses form a list.
+ const clauses=relativeWords(scope).replace(/[.!]+$/,'').split(/\s*[,;]\s*|\s+and (?=[a-z])/);
+ if(!explicit&&clauses.length>1){
+  const pairs=clauses.map(c=>c.replace(/^(?:and )?(?:i )?/,'').match(/^(?:(?:double |triple )?(?:par|bogey|birdie|eagle) (\d+(?: and \d+)*)|(\d+) (?:double |triple )?(?:par|bogey|birdie|eagle))$/));
+  if(pairs.every(Boolean))for(const pair of pairs)for(const n of (pair[1]||pair[2]).split(' and '))named.add(Number(n));
  }
- for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){if(explicit&&!m[0].startsWith('hole'))continue;const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
- const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
+ const active=Number(context.active?.hole),last=scope.match(/^(?:i )?parred (?:the )?last (\d+) holes[.!]?$/);
+ if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
  const round=context.round||context.rounds?.find(r=>r.id===context.active?.roundId);
  const limit=Number(round?.holes||round?.courseCard?.holeCount||18);
  const invalid=[...named].some(n=>n<1||n>limit);
- const history=/\b(?:(?:hole|one|green) (?:before|behind|(?:that )?(?:i|we|you) (?:just )?(?:finished|played|left|completed)|just (?:finished|played|completed))|(?:holes?|greens?) (?:ago|back|earlier|previously)|(?:last|previous|prior|earlier|next|following) (?:one|holes?|greens?|tee|fairway)|back on (?:the )?(?:last|previous|prior)|before (?:this|that|the last) (?:one|hole|green)|(?:the|that) one back)\b/.test(source);
- const pointing=/\bthat (?:hole|one|green)\b/.test(source);
- const correction=/\b(?:miscount\w*|recount\w*|wrong|mistake|revis\w*)\b/.test(source);
+ const referent=result||base;
+ const {pointing,history}=locationContext(referent);
+ const correction=/\b(?:miscount\w*|recount\w*|wrong|mistake|revis\w*|fixed|corrected|changed)\b/.test(referent);
  const hasPrior=active>1||round?.holeData?.some(h=>Number(h.hole)!==active&&h.score!=null);
- const unresolved=invalid||!explicit&&(history||hasPrior&&(pointing||correction));
- return {canonical,named,unresolved,pointing,correction,invalid};
+ // Unsupported numbered location syntax cannot fall through to the active hole.
+ const unparsed=/\b(?:on|at|for) (?:the )?(?:number |#\s*)\d+\b/.test(scope);
+ const unresolved=invalid||group||unparsed||!explicit&&(history||hasPrior&&(pointing||correction));
+ return {canonical,named,unresolved,pointing,correction,invalid,result};
 }
 function unresolvedHole(raw,context){return resolveHoleReference(raw,context).unresolved;}
 function uncertainScore(raw){
@@ -283,6 +354,7 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  // Mutations without their own hole inherit the cursor left by preceding operations.
  let cursor=active,firstTarget;
  for(const op of plan.operations){
+  if(provider&&op.type==='move_hole'&&!named.has(Number(op.hole)))throw mismatch('Please specify the destination hole.');
   if(['move_hole','start_round','note'].includes(op.type))cursor=Number(op.hole??cursor);
   if(!['hole','shot','correct_shot'].includes(op.type))continue;
   cursor=Number(op.hole??cursor);

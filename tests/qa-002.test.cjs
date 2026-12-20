@@ -57,3 +57,42 @@ test('course par and intervening cursor changes cannot redirect a score',()=>{
   [{type:'move_hole',hole:4},{type:'hole',relativeScore:1}]
  ])assert.throws(()=>C.validateTranscriptIntent(raw,{operations},d,true),/hole/);
 });
+test('equipment and repetitions never authorize a different score, shot or cursor',()=>{
+ const d=state();d.active.hole=5;
+ const check=(raw,n)=>{
+  assert.deepEqual([...C.resolveHoleReference(raw,d).named],[],raw);
+  for(const op of [{type:'hole',hole:n,relativeScore:1},{type:'shot',hole:n,club:n+' Iron',total:150},{type:'move_hole',hole:n}]){
+   assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[op]},d,true),raw);
+  }
+ };
+ for(const n of [2,3,4,6,7,8,9])for(const label of ['number '+n,'#'+n]){
+  check('I hit my '+label+' iron 150',n);
+  for(const club of ['wood','hybrid','iron'])check('I made bogey with my '+label+' '+club,n);
+  const raw='I hit my '+label+' iron 150 on hole 4';
+  assert.deepEqual([...C.resolveHoleReference(raw,d).named],[4],raw);
+ }
+ for(const [raw,n] of [['Bogey for the second hole in a row',2],['Par for the fourth hole in succession',4],['I made bogey with my number three wood off the tee',3],['I made bogey on 3 putts',3]])check(raw,n);
+});
+test('relative clauses ask across unseen verbs, while side comments leave the result intact',()=>{
+ const d=state();d.active.hole=5;
+ for(const noun of ['the hole','the par four','the green'])for(const clause of ['we came from','I just walked off','that we rushed through','they finished before us']){
+  const raw='I made bogey on '+noun+' '+clause;
+  assert.deepEqual(L.parse(raw,d).operations,[],raw);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:5,relativeScore:1}]},d,true),raw);
+ }
+ for(const raw of ['I made par, holed the first putt from nine feet','I chose the wrong club and made par','Par. Missed the next green','I made par to claw two strokes back']){
+  assert.deepEqual(L.parse(raw,d).operations,[{type:'hole',hole:5,relativeScore:0}],raw);
+ }
+});
+test('a count of holes differs from a single target followed by a description',()=>{
+ const d=state();d.active.hole=5;
+ for(const raw of ['I made bogey on number three after a weak drive','I bogeyed the third after losing a ball','I made bogey on number three using my 5 iron']){
+  assert.deepEqual([...C.resolveHoleReference(raw,d).named],[3]);
+  C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:3,relativeScore:1}]},d,true);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:5,relativeScore:1}]},d,true));
+ }
+ for(const raw of ['Bogey on three holes in a row','I made bogey on 3 consecutive holes']){
+  assert.deepEqual([...C.resolveHoleReference(raw,d).named],[]);
+  for(const hole of [3,5])assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole,relativeScore:1}]},d,true));
+ }
+});

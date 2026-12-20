@@ -11,7 +11,11 @@ for(const path of engines)test(rows.length+' labelled utterances with '+path,()=
  require(path);const C=globalThis.ScratchCore;assert.equal(typeof C.validatePlan,'function');
  for(const {say,context,expect,...fields} of rows){
   const d=fixture(context!=='playing');
-  if(fields.hole>2)d.rounds[0].holeData.push({hole:fields.hole,par:4});
+  if(context==='fifth'){
+   d.active.hole=5;
+   d.rounds[0].holeData=Array.from({length:9},(_,i)=>({hole:i+1,par:4,...(i<4?{score:4}:{})}));
+   Object.assign(d.notes[0],{completedHole:4,nextHole:5,createdAt:new Date().toISOString()});
+  }else if(fields.hole>2)d.rounds[0].holeData.push({hole:fields.hole,par:4});
   if(context==='recent triple'){
    Object.assign(d.notes[0],{createdAt:new Date().toISOString(),notes:'I tripled it'});
    d.rounds[0].holeData[0].score=7;

@@ -270,7 +270,7 @@ function clarifyFinish(raw,state,plan){
  const resultOp=plan?.operations.find(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
  const facts=resultOp&&[resultOp.chips,resultOp.putts,resultOp.penalties].some(v=>v!=null);
  const asserted=/^(?:i (?:just )?(?:made|got|scored|shot|finished(?: (?:it|the hole))? with|had)|that was my|my (?:final )?score (?:is|was)) (?:a |an )?(?:\d+(?: strokes?)?|(?:double |triple |quadruple )?bogey|par|birdie|eagle|albatross|ace|hole in 1)[.!]*$/.test(s)||
-  /^(?:i )?(?:par|birdie|eagle|bogey) to (?:get|win|take|earn|gain) \d+ back[.!]*$/.test(s);
+  !!ref.result;
  if(Number.isFinite(age)&&age<=90000&&resultOp&&!facts&&!asserted&&!plan.operations.some(o=>o.type==='shot'))
   return askTarget(last,state,raw,plan);
  if(age>15000||age<0&&!(Number.isFinite(captured)&&captured>=Date.parse(last.createdAt)))return plan;
@@ -290,7 +290,7 @@ function clarifyFinish(raw,state,plan){
   (op.score==null||op.score===h?.score)&&(op.relativeScore==null||op.relativeScore===delta)&&
   ['putts','chips','penalties'].every(k=>op[k]==null||h?.[k]==null||op[k]===h[k])&&
   plan.operations.filter(o=>o.type==='shot').every((o,i)=>o.club===h?.shots?.[i]?.club&&o.total===h.shots[i].total);
- if(repeatedLabel||repeatedScore)return askTarget(last,state,raw,plan);
+ if(repeatedLabel||repeatedScore&&!ref.result)return askTarget(last,state,raw,plan);
  return plan;
 }
 // Discard only an immediately retracted club, never a saved shot or
@@ -333,7 +333,7 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
     return {message:'Please check the existing strokes. Which hole and final score should I use?',operations:[],needsReview:true};
    return {message:'Hole in one on hole '+hole+'.',operations:[{type:'hole',hole,score:1,putts:0}],needsReview:false};
   }
-  const parsed=strokeFacts(s.replace(/^(i (?:par|birdie|eagle|bogey)) to (?:get|win|take|earn|gain) \d+ back$/,'$1'));
+  const parsed=strokeFacts(s);
   if(parsed?.ask)return {message:'Please confirm the stroke counts and final score.',needsReview:true,operations:[]};
   if(parsed?.facts){
    const targets=[...s.matchAll(/\bhole (?:number )?(\d+)\b/g)];
@@ -375,7 +375,7 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
 // Undo restores both. Corrections/catch-up scores never jump the playing hole.
 function complete(raw,state,plan,confirmed=false){
  const r=state.rounds?.find(r=>r.id===state.active?.roundId),n=Number(state.active?.hole);
- if(!r||!plan||plan.needsReview||/\b(?:actually|correction|correct|change|instead|previous|last)\b/i.test(raw)||plan.operations.some(o=>['move_hole','end','start_round'].includes(o.type)))return {plan};
+ if(!r||!plan||plan.needsReview||/\b(?:actually|correction|correct|change|instead|previous|last)\b/i.test(engine.resolveHoleReference(raw,state).canonical)||plan.operations.some(o=>['move_hole','end','start_round'].includes(o.type)))return {plan};
  const results=plan.operations.filter(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
  if(results.length!==1||Number(results[0].hole||n)!==n)return {plan};
  const h=r.holeData?.find(h=>Number(h.hole)===n);if(h?.score!=null&&!h.scorePending)return {plan};

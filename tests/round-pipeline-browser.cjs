@@ -304,6 +304,28 @@ await check('Shared routing resolves spoken ordinals, rejects AI guesses and sep
   assert.deepEqual(await card(),[5,null,null,null,3]);
  }finally{await context.unroute('**/functions/v1/data-caddy',mock);}
 });
+await check('Equipment, streaks and backward references preserve the saved card on hole five',async()=>{
+ const rows=require('./golf-phrases.json').filter(row=>row.context==='fifth');
+ for(const row of rows){
+  await page.evaluate(()=>{
+   pendingHoleReply=null;data.notes=[];data.active.hole=5;aiSettings.enabled=true;aiAllowance=null;
+   currentRound().holes=9;
+   currentRound().holeData=Array.from({length:9},(_,i)=>({hole:i+1,par:4,...(i<4?{score:4}:{})}));
+   render();
+  });
+  const before=provider.length;
+  const reply=await page.evaluate(raw=>converse(raw),row.say);
+  const [cursor,card]=await page.evaluate(()=>[data.active.hole,currentRound().holeData]);
+  assert.equal(provider.length,before,row.say);
+  const scores=[4,4,4,4,null,null,null,null,null];
+  if(row.expect==='record')scores[(row.hole??5)-1]=4+row.relativeScore;
+  assert.deepEqual(card.map(h=>h.score??null),scores,row.say);
+  assert.equal(cursor,row.expect==='record'&&!row.hole?6:5,row.say);
+  if(row.expect==='ask')assert.match(reply.result,/hole/i,row.say);
+  const shots=card.flatMap(h=>(h.shots||[]).map(x=>[+h.hole,x.club,x.total]));
+  assert.deepEqual(shots,row.expect==='shot'?[[5,row.club,row.total]]:[],row.say);
+ }
+});
 await check('Live waits for the final transcript, reads the saved hole and discards premature model claims',async()=>{
  await page.evaluate(()=>{stopLiveCaddie();data.notes=[];currentRound().holeData=[{hole:1,par:3,score:1},{hole:2,par:4}];data.active.hole=2;aiSettings.liveMic=true;aiSettings.enabled=true;aiAllowance=null;go('Voice Log');});
  await start();

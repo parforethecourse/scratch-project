@@ -223,3 +223,17 @@ test('Gemini cannot substitute the active hole for an ordinal or back-reference'
   }
  }
 });
+test('finish endpoint refuses equipment, repetition and history as AI-selected targets',async()=>{
+ for(const [transcript,hole] of [
+  ['Bogey for the second hole in a row',2],['I made bogey with my number 3 wood off the tee',3],
+  ['I bogeyed the hole I just walked off',5],['I made bogey back there',5],['Went back and fixed three: bogey',5],
+  ['I made bogey on the par 4 we just played',5],['I made bogey on the hole we came from',5]
+ ]){
+  const {handler}=setup({plan:{intent:'finish',evidence:transcript,message:'Saved',needsReview:false,operations:[{type:'hole',hole,relativeScore:1}]}});
+  const r=await handler(req({transcript,context:{active:{mode:'round',hole:5},round:{holes:9,holeData:[{hole:5,par:4}]}}}));
+  const body=await r.json();
+  assert.equal(r.status,200,JSON.stringify(body));
+  assert.deepEqual(body.plan.operations,[],transcript);
+  assert.equal(body.plan.needsReview,true,transcript);
+ }
+});
