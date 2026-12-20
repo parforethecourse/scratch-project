@@ -42,7 +42,7 @@
     for (const k of Object.keys(p)) if (!ALLOWED.has(k)) return no('extra_key:' + k);
     if (p.kind !== 'report') return no('not_report');
     if (p.speaker !== 'self') return no('speaker');
-    const change = {}, evidence = [];
+    const change = {}, evidence = [], claims = [];
     const place = (quote) => {
       const at = A.locateQuote(transcript, quote);
       if (!at || at.ambiguous) return null;
@@ -60,6 +60,7 @@
       if (strokes != null) {
         if (!Number.isInteger(strokes) || strokes < 1 || strokes > 30) return no('strokes_range');
         if (nums.length && !nums.includes(strokes)) return no('quote_number_mismatch');
+        claims.push([at, 'strokes', strokes]);
         change.strokes = strokes;
       } else {
         if (!Number.isInteger(relative) || relative < -3 || relative > 5) return no('relative_range');
@@ -72,11 +73,16 @@
       if (typeof p[k] !== 'object') return no(k + '_shape');
       for (const kk of Object.keys(p[k])) if (!VALUE_KEYS.has(kk)) return no('extra_key:' + k + '.' + kk);
       if (!Number.isInteger(p[k].value) || p[k].value < 0 || p[k].value > 10) return no(k + '_range');
-      if (!place(p[k].quote)) return no('quote_not_found');
+      const span = place(p[k].quote);
+      if (!span) return no('quote_not_found');
+      claims.push([span, k, p[k].value]);
       change[k] = p[k].value;
     }
     if (!Object.keys(change).length) return no('empty');
     if (change.strokes != null && (change.putts ?? 0) + (change.chips ?? 0) + (change.penalties ?? 0) > change.strokes) return no('stats_exceed_total');
+    for (const [span, field, value] of claims) {
+      if (!A.supportsValue(transcript, span, field, value)) return no('quote_role_mismatch');
+    }
     return { ok: true, change, evidence };
   }
   const no = reason => ({ ok: false, reason });

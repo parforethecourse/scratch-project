@@ -108,6 +108,14 @@ test('club and distance details never change the hole or the total', () => {
   fc.assert(fc.property(scenario, detail, ([card, r], extra) => {
     fc.pre(valid(card, r));
     const a = P.decide(A.analyze(r.text), card, { now: T0 }), b = P.decide(A.analyze(r.text + extra), card, { now: T0 });
+    // Count fixture components independently. The generator can append a
+    // second shot to a result with only one non-putting stroke available.
+    const clubs = (r.text.match(/(?:7 iron|3 wood)/g) || []).length + 1;
+    if (clubs + (r.putts ?? 0) > r.strokes(card.holeData[target(card,r)].par)) {
+      assert.equal(b.kind, 'ask_result', r.text + extra);
+      assert.deepEqual(b.changes, []);
+      return;
+    }
     if (a.reason === 'already_recorded') { assert.ok(b.changes.every(c => c.strokes === card.holeData[c.hole].score), r.text + extra); return; }
     assert.equal(b.kind, a.kind, `${r.text + extra}: ${b.kind}/${b.reason} vs ${a.kind}`);
     assert.deepEqual(b.changes.map(c => [c.hole, c.strokes]), a.changes.map(c => [c.hole, c.strokes]), r.text + extra);

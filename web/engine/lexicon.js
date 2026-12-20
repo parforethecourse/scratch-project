@@ -52,7 +52,7 @@
   const GROUP = ['we', "we've", 'us', 'our', 'ours', "we're", 'team', 'everybody'];
 
   /** Modality. Any of these on a scoring clause removes automatic write authority. */
-  const HEDGE = ['think', 'thought', 'probably', 'maybe', 'might', 'perhaps', 'believe', 'guess', 'likely', 'possibly',
+  const HEDGE = ['may', 'doubt', 'uncertain', 'unclear', 'or', 'allegedly', 'think', 'thought', 'probably', 'maybe', 'might', 'perhaps', 'believe', 'guess', 'likely', 'possibly',
     'suppose', 'pretty sure', 'not sure', 'unsure', 'reckon', 'apparently', 'seems', 'kinda', 'kind of', 'sort of', 'bet'];
   const NOT_DONE = ['almost', 'nearly', 'just missed', 'barely missed', 'missed', 'lipped', 'lipped out', 'burned', 'burnt', 'horseshoed'];
   const FUTURE = ['will', "i'll", 'ill', 'going to', 'gonna', 'hoping', 'hope', 'hoped', 'tried', 'try', 'trying',
@@ -134,10 +134,15 @@
     'under par', 'over par'
   ];
 
+  // Familiar descriptive vocabulary can accompany a fact. Unassigned words
+  // outside the domain require review even when speech recognition drops case.
+  const DESCRIPTORS = ['fatted','duffed','thinned','shanked','another','slow','group','ahead','time','straight','found','mistake','scrambled','take','lost','baby','today','including','went','carried','flew','rolled','tap','swing','also','wait','really','later','tap-in','course'];
+  const PERIODS = ['round','day','week','season','tournament','today','this round','front nine','back nine'];
   const lowerSet = a => new Set(a.map(x => x.toLowerCase()));
   return Object.freeze({
     UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
     CLUB_KINDS: lowerSet(CLUB_KINDS), NAMED_CLUBS, DISTANCE_UNITS, TIME_UNITS: lowerSet(TIME_UNITS),
+    DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
     PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), SOFT_BREAK: lowerSet(SOFT_BREAK),

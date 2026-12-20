@@ -30,7 +30,7 @@
     const now = cfg.now || (() => Date.now());
     let counter = 0;
     const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-    /** @type {null|{id:string, kind:string, issuedAt:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
+    /** @type {null|{id:string, kind:string, issuedAt:number, version:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
     let pending = null;
     let queue = Promise.resolve();
 
@@ -56,7 +56,7 @@
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
       const answerShaped = isAnswer(frame);
-      if (pending && (c.promptId !== pending.id || c.startedAt < pending.issuedAt)) {
+      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || c.startedAt <= pending.issuedAt || c.startedAt > now())) {
         // Speech captured before the question was asked cannot answer it.
         if (answerShaped) return out('reject', 'early_answer', null);
         pending = null;
@@ -65,8 +65,16 @@
       }
       if (pending) {
         const p = pending;
-        const r = await answer(p, frame, c, card);
+        if (card.version !== p.version || card.cursor !== p.cursor) {
+          pending = null;
+          return out('conflict', 'stale_prompt', 'The card changed. Please repeat the hole and result.');
+        }
+        const role = A.replyRole(frame, p.kind);
+        if (role === 'ambiguous') return { kind: p.kind, reason: 'ambiguous_answer', say: p.decision.say, promptId: p.id };
+        if (role === 'new') pending = null;
+        const r = pending ? await answer(p, frame, c, card) : null;
         if (r) return r;
+        pending = null;
       }
       let decision = P.decide(frame, card, { now: now() });
       if (decision.kind === 'ask_result' && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
@@ -93,7 +101,7 @@
       if (decision.kind === 'commit' || decision.kind === 'pending_par') return commit(decision, card, c, null);
       if (['confirm', 'ask_target', 'ask_result'].includes(decision.kind)) {
         const events = decision.changes.length ? R.toEvents(decision.changes, decision.advance) : [];
-        pending = { id: newId(), kind: decision.kind, issuedAt: now(), decision, frame, before: R.beforeImage(card, events), cursor: card.cursor, hole: decision.hole };
+        pending = { id: newId(), kind: decision.kind, issuedAt: now(), version: card.version, decision, frame, before: R.beforeImage(card, events), cursor: card.cursor, hole: decision.hole };
         return { kind: decision.kind, reason: decision.reason, say: decision.say, promptId: pending.id, decision };
       }
       return { kind: decision.kind, reason: decision.reason, say: decision.say ?? null, decision };
@@ -158,6 +166,7 @@
       }
       if (p.kind === 'ask_result') {
         if (no && !hasFacts(frame)) { pending = null; return { kind: 'read', reason: 'cancelled', say: 'Okay.' }; }
+        if (p.hole == null) return { kind: p.kind, reason: 'missing_target', say: p.decision.say, promptId: p.id };
         let f = frame;
         if (!hasFacts(frame) && frame.unexplained.length === 1 && !frame.holes.length) {
           const u = frame.unexplained[0];
@@ -165,7 +174,7 @@
         }
         if (!hasFacts(f)) return null;
         pending = null;
-        const d = P.decide(f, card, { now: now(), forcedHole: p.hole ?? card.cursor, answering: 'result' });
+        const d = P.decide(f, card, { now: now(), forcedHole: p.hole, answering: 'result' });
         return act(d, f, card, c);
       }
       return null;

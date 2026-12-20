@@ -37,7 +37,7 @@
   const FILLER = new Set(['a', 'an', 'the', 'my', 'it', 'that', 'this', 'was', 'is', 'just', 'really', 'and', 'then', 'for', 'with', 'of', 'to', 'in', 'on', 'at', 'so', 'i', 'me', 'up', 'out', 'down', 'off', 'as']);
 
   const KNOWN = new Set([
-    ...L.UNITS, ...Object.keys(L.TENS), ...L.ORDINALS, ...Object.keys(L.RESULT_NOUNS), ...Object.keys(L.RESULT_VERBS),
+    ...L.MULTI, ...L.DESCRIPTORS, ...L.UNITS, ...Object.keys(L.TENS), ...L.ORDINALS, ...Object.keys(L.RESULT_NOUNS), ...Object.keys(L.RESULT_VERBS),
     ...L.ACE, ...L.SELF, ...L.OTHER, ...L.GROUP, ...L.HEDGE, ...L.NOT_DONE, ...L.FUTURE, ...L.NEGATION, ...L.CORRECTION,
     ...L.HISTORY, ...L.PLACE_PREPS, ...L.OBJECT_NOUNS, ...L.SOFT_BREAK, ...L.INTERJECTIONS, ...L.AFFIRM, ...L.DENY,
     ...L.QUESTION_OPENERS, ...L.TOTAL_VERBS, ...L.SHOT_VERBS, ...L.CHIP_WORDS, ...L.PUTT_WORDS, ...L.PENALTY_WORDS,
@@ -182,6 +182,10 @@
     if (opener && L.QUESTION_OPENERS.has(opener.t) && !isWord(W(content + 1), 'a', 'an') && !(opener.t === 'was' && isWord(W(content + 1), 'a', 'an', 'my')))
       frame.question = true;
     if (opener && L.READ_COMMANDS.has(opener.t)) frame.readCommand = true;
+
+    // A trailing question can reverse an apparent assertion, even without ASR punctuation.
+    if (T.some((t,i) => i > content && ['did','do','does','was','were','is','am','are','can','could','would','should'].includes(t.t)
+      && W(i+1) && ['i','we','he','she','they','you'].includes(W(i+1).t))) frame.question = true;
 
     const hasReplaceVerb = T.some(t => !t.p && REPLACE_IMPERATIVE.has(t.t));
     // ---------- numbers: every number gets exactly one role
@@ -385,6 +389,16 @@
     // "bogey, not par": a negated alternative next to a stated result is a correction.
     if (frame.results.some(r => r.negated) && frame.results.some(r => !r.negated)) frame.correction.push({ seg: frame.results.find(r => r.negated).seg, quote: frame.results.find(r => r.negated).quote, at: frame.results.find(r => r.negated).at });
 
+    // Period totals are summaries, never individual hole results.
+    if (frame.results.some(r => r.via === 'over-under') && T.some(t => L.PERIODS.has(t.t))) frame.readCommand = true;
+    for (let i=0; i<T.length; i++) {
+      const tk=T[i];
+      if (tk.num != null && !Number.isInteger(tk.num) && tk.role !== 'distance') frame.invalidNumber=true;
+      if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
+        frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
+      }
+    }
+
     // Subjects per segment: the words before the first fact decide who the fact is about.
     const factAt = new Map();
     const factStarts = [...frame.results.map(r => r.at), ...frame.shots.map(s => s.at), ...frame.chipMentions.map(c => c.at)];
@@ -403,11 +417,62 @@
         if (L.SELF.has(tk.t) || (tk.t === 'my' && !(T[i + 1] && L.OTHER.has(T[i + 1].t)))) { subj = 'self'; break; }
         if (isName(tk, i, T, first)) { subj = 'unknown'; frame.unknownPeople.push({ seg: sg, quote: q(i) }); break; }
       }
+      // A reported speaker supersedes the narrator. A postposed beneficiary
+      // also owns the result. Never let their hole qualify the narrator's score.
+      if (factAt.has(sg)) {
+        for (let i=0; i<T.length; i++) {
+          const tk=T[i];
+          if (tk.seg!==sg || tk.p) continue;
+          if (L.OTHER.has(tk.t) && (i<stop || isWord(W(i-1),'for','to') ||
+              (isWord(W(i-1),'my','the','our') && isWord(W(i-2),'for','to')))) subj='other';
+          else if (subj!=='other' && (isName(tk,i,T,first) ||
+              (i>stop && isWord(W(i-1),'for') && !KNOWN.has(tk.t) && !tk.role))) subj='unknown';
+        }
+      }
       if (subj == null && factAt.has(sg)) subj = lastSubject; // "I one-putted and bogeyed it"
       if (subj != null) lastSubject = subj; // "My partner: eagle" carries the subject forward
       frame.subjects[sg] = subj || 'implicit';
     }
+    frame.requiresTarget = !!(frame.history.length || frame.locations.length || frame.times.length ||
+      frame.deictic === 'ambiguous' || frame.correction.length || frame.unexplained.length);
+    frame.holes = frame.holes.filter(h => frame.subjects[h.seg] !== 'other');
     return frame;
+  }
+
+  // Only an answer consisting entirely of the requested role may inherit
+  // a pending target. Keep questions and new reports independent.
+  function replyRole(frame, kind) {
+    const words = frame.tokens.filter(t=>!t.p);
+    if (frame.question || frame.readCommand) return 'new';
+    if (frame.invalidNumber) return 'ambiguous';
+    if (frame.leadingAffirm) {
+      const rest = words.slice(1);
+      return !frame.leadingAffirm.exclaim && (!rest.length ||
+        (rest.length===1 && Number.isInteger(rest[0].num) && rest[0].role==='unexplained')) ? 'affirm' : 'ambiguous';
+    }
+    if (frame.holes.length) {
+      if (kind==='ask_target' && frame.holes.length===1 && words.every(t=>t.role==='hole'||['hole','number','the','on'].includes(t.t))) return 'target';
+      return frame.leadingDeny ? 'ambiguous' : 'new';
+    }
+    if (frame.leadingDeny && words.length===1) return 'deny';
+    if (frame.hedges.length || frame.history.length || frame.locations.length || frame.negations?.length ||
+        Object.values(frame.subjects).some(s=>!['implicit','self'].includes(s))) return 'ambiguous';
+    if (frame.unexplained.length===1 && words.every(t=>t.role==='unexplained'||['a','an'].includes(t.t))) return 'number';
+    if (frame.unexplained.length) return 'ambiguous';
+    if (kind==='ask_target') return 'ambiguous';
+    if (frame.leadingDeny && frame.results.length!==1) return 'ambiguous';
+    return 'answer';
+  }
+
+  // Check the role in the original transcript, not a fragment stripped
+  // of its surrounding units. A quoted club or putt cannot support a total.
+  function supportsValue(text, span, field, value) {
+    const frame = analyze(text);
+    const inside = q => q.s >= span.s && q.e <= span.e;
+    if (field !== 'strokes') return frame[field].some(f => f.value === value && inside(f.quote));
+    const numbers = frame.tokens.filter(t => t.num != null && inside(t));
+    if (!numbers.length) return value === 1 && frame.ace.some(f => inside(f.quote));
+    return numbers.length === 1 && numbers[0].num === value && numbers[0].role === 'strokes';
   }
 
   function atClauseStart(T, i) {
@@ -421,7 +486,7 @@
   }
 
   function isName(tk, i, T, first) {
-    if (!/^[A-Z][a-z]+$/.test(tk.raw) || KNOWN.has(tk.t) || /(?:ly|ed|ing)$/.test(tk.t)) return false;
+    if (!/^[a-z]+$/.test(tk.t) || KNOWN.has(tk.t)) return false;
     const next = T[i + 1];
     const VERBS = ['made', 'got', 'had', 'scored', 'shot', 'carded', 'took', 'finished', 'holed', 'sank', 'hit', 'is', 'was', 'has', 'makes', 'gets'];
     return !!next && !next.p && (VERBS.includes(next.t) || L.RESULT_VERBS[next.t] != null || L.ACE.has(next.t) || (/ed$/.test(next.t) && !L.CHIP_WORDS.has(next.t)));
@@ -453,5 +518,5 @@
     return { s, e, text: text.slice(s, e) };
   }
 
-  return Object.freeze({ analyze, tokenize, locateQuote });
+  return Object.freeze({ analyze, tokenize, locateQuote, replyRole, supportsValue });
 });

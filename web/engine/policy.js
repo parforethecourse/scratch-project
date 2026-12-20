@@ -45,6 +45,7 @@
       return read('question', { readHole: asked, say: SP.answer(card, asked) });
     }
 
+    if (frame.invalidNumber) return ask('ask_result','invalid_number','Please repeat the hole and result in whole numbers.',{});
     const subj = (seg) => frame.subjects[seg] || 'implicit';
     const mine = (f) => ['self', 'implicit'].includes(subj(f.seg));
     const unsure = (f) => ['group', 'unknown'].includes(subj(f.seg));
@@ -71,7 +72,9 @@
         return ask('ask_result', 'no_result', SP.say.askResult(named), { hole: named });
       }
       if (frame.holes.length > 1) return ask('ask_target', 'several_holes', SP.say.askTarget(), {});
-      const hole = recent ? null : card.cursor;
+      if (recent || frame.requiresTarget)
+        return ask('ask_target', 'unresolved_reference', SP.say.askTarget(), {});
+      const hole = card.cursor;
       return ask('ask_result', facts.negated.length ? 'negated' : 'unrecognised', hole ? SP.say.askResult(hole) : SP.say.askTarget(), { hole, aiEligible: !facts.negated.length && !!hole });
     }
 
@@ -116,6 +119,10 @@
           return ask('ask_target', 'unexplained_number', SP.say.askTarget(whatWord), { facts: keep(facts) });
         if (recent && (frame.deictic === 'ambiguous' || frame.correction.length))
           return ask('ask_target', 'after_advance', SP.say.askTarget(whatWord, [recent.from, recent.to]), { facts: keep(facts), candidates: [recent.from, recent.to] });
+        // A reload or elapsed time cannot resolve an ambiguous reference.
+        if ((frame.deictic === 'ambiguous' || frame.correction.length) &&
+            (card.cursor > 1 || Object.values(card.holeData).some(h => h.score != null)))
+          return ask('ask_target', 'unspecified_hole', SP.say.askTarget(whatWord), { facts: keep(facts) });
         if (!card.cursor) return ask('ask_target', 'no_cursor', SP.say.askTarget(whatWord), { facts: keep(facts) });
         targets = [{ hole: card.cursor, facts, current: true }];
       }
@@ -220,6 +227,11 @@
     for (const d of frame.parDescriptors) if (par != null && d.value !== par) return { ask: 'ask_target', reason: 'par_mismatch', say: say.askTarget() };
 
     const shots = f.shots.map(s => ({ club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) }));
+    // A completed score cannot contain fewer strokes than the distinct
+    // non-putter shots and reported counts. Never double count a putter.
+    const minimum = shots.filter(s=>s.club!=='Putter').length + (putts??0) + (chips??0) + (penalties??0);
+    if (strokes != null && minimum > strokes)
+      return { ask:'ask_result', reason:'shots_exceed_total', say:say.askResult(hole) };
     let blocker = null;
     // Narrated hole with no stated total: count it, then confirm with the number.
     if (strokes == null && relative == null && putts != null && shots.length && f.results.length === 0) {
