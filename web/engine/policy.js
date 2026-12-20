@@ -45,6 +45,8 @@
       return read('question', { readHole: asked, say: SP.answer(card, asked) });
     }
 
+    if (frame.ambiguousRemark) return ask('ask_result', 'ambiguous_remark',
+      'Nothing saved. Please repeat the hole and score.', {});
     if (frame.invalidNumber) return ask('ask_result','invalid_number','Please repeat the hole and result in whole numbers.',{});
     const subj = (seg) => frame.subjects[seg] || 'implicit';
     const mine = (f) => ['self', 'implicit'].includes(subj(f.seg));

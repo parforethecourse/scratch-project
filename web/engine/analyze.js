@@ -400,14 +400,33 @@
     const firstFactClause = factClauses.size ? Math.min(...factClauses) : Infinity;
     frame.correction = frame.correction.filter(c => { const tok = T.find(t => t.seg === c.seg); const cl = tok ? tok.clause : -1; return factClauses.has(cl) || cl < firstFactClause || c.leading; });
 
+    // A fact-free segment can still retract, qualify or reassign a result.
+    // A standalone pronoun points back to the report, unlike a determiner in
+    // "that bunker". Modal "should be" alone can introduce a casual prediction.
+    if (factSegs.size) {
+      const firstFactSeg = Math.min(...factSegs);
+      for (let i = 0; i < T.length; i++) {
+        const t = T[i];
+        if (t.seg <= firstFactSeg || factSegs.has(t.seg) || t.p) continue;
+        const next = T[i + 1];
+        const reference = ['that', 'it', 'this'].includes(t.t) &&
+          ((t.t !== 'it' && (!next || next.p || next.seg !== t.seg)) || ['was','is','back','belongs','counts'].includes(next?.t));
+        if (reference || L.REVISION.has(t.t) || L.SCORE_SCOPE.has(t.t) ||
+            (L.CORRECTION.has(t.t) && t.t !== 'should be')) {
+          frame.ambiguousRemark = true;
+          break;
+        }
+      }
+    }
+
     // Period totals are summaries, never individual hole results.
     if (frame.results.some(r => r.via === 'over-under') && T.some(t => L.PERIODS.has(t.t))) frame.readCommand = true;
     for (let i=0; i<T.length; i++) {
       const tk=T[i];
       if (tk.num != null && !Number.isInteger(tk.num) && tk.role !== 'distance') frame.invalidNumber=true;
       // An unfamiliar word next to a fact may change its meaning, so it earns a read-back. The same word in
-      // a separate remark ("I made a bogey. Windy out here") is commentary: it carries no number, hole or
-      // result, so it cannot change what is saved. This keeps the vocabulary list from growing forever.
+      // a separate neutral remark ("I made a bogey. Windy out here") is commentary.
+
       if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
         if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
         else frame.commentary.push({seg:tk.seg,quote:q(i)});

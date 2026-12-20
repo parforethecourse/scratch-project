@@ -90,3 +90,15 @@ test('hands-free: speech captured while the question is still playing cannot ans
   const y = await r.say('yes');
   assert.equal(y.kind, 'commit'); assert.equal((await r.card()).holeData[5].score, 4);
 });
+
+test('H003-21/22: session change while Undo waits for storage preserves the card', async () => {
+  let active = true;
+  const r = rig({ isCurrent: () => active });
+  await r.say('I made a bogey');
+  const before = await r.card();
+  const transact = r.store.transact.bind(r.store);
+  r.store.transact = (...args) => { active = false; return transact(...args); };
+  const result = await r.say('', { channel: 'undo' });
+  assert.deepEqual(await r.card(), before);
+  assert.equal(result.say, null);
+});

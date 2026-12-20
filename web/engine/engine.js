@@ -37,9 +37,19 @@
     /** Optional app hook: false once the signed-in owner, active round or consent has changed. */
     const current = () => (cfg.isCurrent ? !!cfg.isCurrent() : true);
 
+    // The session may change while waiting for a cross-tab lock, including on Undo.
+    function transact(reduce) {
+      return cfg.store.transact(cfg.owner, cfg.roundId, cur => {
+        if (!current()) return { status: 'rejected', reason: 'session_changed' };
+        if (!cur) return { status: 'rejected', reason: 'no_round' };
+        return reduce(cur);
+      });
+    }
+
     /** Serialise turns. */
     function handle(capture) {
-      const run = queue.then(() => turn(capture));
+      const run = queue.then(() => turn(capture)).then(result =>
+        current() ? result : out('reject', 'session_changed', null));
       queue = run.catch(() => {});
       return run;
     }
@@ -129,11 +139,7 @@
       let res;
       if (!current()) return { kind: 'reject', reason: 'session_changed', say: null, decision };
       try {
-        res = await cfg.store.transact(cfg.owner, cfg.roundId, (cur) => {
-          if (!cur) return { status: 'rejected', reason: 'no_round' };
-          if (!current()) return { status: 'rejected', reason: 'session_changed' };
-          return R.apply(cur, batch, { now: now() });
-        });
+        res = await transact(cur => R.apply(cur, batch, { now: now() }));
       } catch (e) {
         return { kind: 'local_failed', reason: e && e.name || 'write_failed', say: SP.say.localFailed(), decision };
       }
@@ -216,7 +222,7 @@
       if (!target) return out('read', 'nothing_to_undo', 'Nothing to undo.');
       let res;
       try {
-        res = await cfg.store.transact(cfg.owner, cfg.roundId, cur => R.undo(cur, { batchId: target, undoId: `u:${c.id}`, owner: cfg.owner, now: now() }));
+        res = await transact(cur => R.undo(cur, { batchId: target, undoId: `u:${c.id}`, owner: cfg.owner, now: now() }));
       } catch (e) { return out('local_failed', 'write_failed', SP.say.localFailed()); }
       if (res.status === 'conflict') return out('conflict', 'changed_since', SP.say.conflict(res.hole));
       if (res.status === 'replay') return out('replay', 'duplicate', null);

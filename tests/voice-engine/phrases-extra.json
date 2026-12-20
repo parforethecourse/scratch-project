@@ -1443,5 +1443,107 @@
 "context": "qa003",
 "expect": "no_write",
 "review": "claude-004"
+},
+{
+"say": "I made a bogey. Wrong hole",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Different hole",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Scratch that",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Disregard that",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Cancel that",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. That was net",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Add a stroke",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. That was his",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Score is wrong",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. I miscounted",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Wait",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. That was practice",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. I take that back",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Ignore that",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. That was provisional",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. Wrong score",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
+},
+{
+"say": "I made a bogey. I meant elsewhere",
+"context": "qa003",
+"expect": "no_write",
+"review": "004"
 }
 ]

@@ -74,7 +74,7 @@ test('an unresolved target stays unresolved when only a result follows', async (
 });
 
 test('review cases through the store, including all holes and negative before-images', async () => {
-  const rows = require('./phrases-extra.json').filter(r => r.review === '003');
+  const rows = require('./phrases-extra.json').filter(r => ['003', '004'].includes(r.review));
   assert.ok(rows.length >= 35);
   const failures = [];
   for (const row of rows) {
