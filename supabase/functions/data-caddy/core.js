@@ -154,9 +154,13 @@ function resolveHoleReference(raw,context={}){
  const scope=canonical.replace(/\b[a-z]+\b/g,w=>holeNames.includes(w)?String(holeNames.indexOf(w)):w);
  for(const m of scope.matchAll(/(?:\bhole\s+|#\s*)(\d+)\b/g))named.add(Number(m[1]));
  const explicit=named.size>0;
- for(const m of scope.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
- for(const m of scope.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
- for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
+ // A par value or stroke count cannot add another target to an explicit declaration.
+ if(!explicit){
+  const shorthand=scope.replace(/\b(?:a|the|this|that) par \d+\b/g,'');
+  for(const m of shorthand.matchAll(/\b(?:the )?(\d+)\s+(?:hole\b|(?:double |triple )?bogey\b|par\b|birdie\b|eagle\b)/g))named.add(Number(m[1]));
+  for(const m of shorthand.matchAll(/\b(?:par|bogey|birdie|eagle)\s+(\d+)((?:\s+and\s+\d+)*)/g)){named.add(Number(m[1]));for(const n of m[2].match(/\d+/g)||[])named.add(Number(n));}
+ }
+ for(const m of scope.matchAll(/\b(?:holes?|on|at)\s+(\d+)(?:\s+(?:through|to|-)\s+(\d+))?((?:\s+and\s+\d+)*)/g)){if(explicit&&!m[0].startsWith('hole'))continue;const a=Number(m[1]),b=Number(m[2]||a);if(a>=1&&b<=18&&b>=a)for(let n=a;n<=b;n++)named.add(n);for(const n of m[3].match(/\d+/g)||[])named.add(Number(n));}
  const active=Number(context.active?.hole),last=scope.match(/\blast (\d+) holes\b/);if(last&&active>=1&&Number(last[1])<active)for(let n=active-Number(last[1]);n<active;n++)named.add(n);
  const round=context.round||context.rounds?.find(r=>r.id===context.active?.roundId);
  const limit=Number(round?.holes||round?.courseCard?.holeCount||18);
@@ -276,9 +280,18 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  const {named,unresolved}=reference;
  if(unresolved&&plan.operations.some(o=>['hole','shot','correct_shot','move_hole'].includes(o.type)))throw mismatch('Which hole did you mean?');
  const active=Number(context.active?.hole);
- const writes=plan.operations.filter(op=>['hole','shot','correct_shot'].includes(op.type)),targets=new Set(writes.map(op=>Number(op.hole||active)).filter(Number.isFinite));
- if(!named.size&&targets.size>1)throw mismatch('This entry did not identify multiple holes.');
- for(const op of writes){const n=Number(op.hole||active);if(n>limit||(named.size?!named.has(n):active>=1&&n!==active))throw mismatch('The interpreted hole was not identified in this entry.');}
+ // Mutations without their own hole inherit the cursor left by preceding operations.
+ let cursor=active,firstTarget;
+ for(const op of plan.operations){
+  if(['move_hole','start_round','note'].includes(op.type))cursor=Number(op.hole??cursor);
+  if(!['hole','shot','correct_shot'].includes(op.type))continue;
+  cursor=Number(op.hole??cursor);
+  if(!named.size&&Number.isFinite(cursor)){
+   firstTarget??=cursor;
+   if(cursor!==firstTarget)throw mismatch("This entry did not identify multiple holes.");
+  }
+  if(cursor>limit||(named.size?!named.has(cursor):active>=1&&cursor!==active))throw mismatch('The interpreted hole was not identified in this entry.');
+ }
  for(const op of plan.operations){
   if(op.type!=='hole'||op.score==null)continue;
   if((direct&&Number(op.score)!==Number(direct[1]))||(tally?.score!=null&&op.score!==tally.score))throw mismatch('Score differs from the stroke count.');

@@ -49,3 +49,11 @@ test('earlier-hole and correction intent wins over first-person wording even aft
   assert.throws(()=>C.validateTranscriptIntent(raw,provider,d,true));
  }
 });
+test('course par and intervening cursor changes cannot redirect a score',()=>{
+ const d=state(),raw='I made bogey on number three on a par four';
+ assert.deepEqual([...C.resolveHoleReference(raw,d).named],[3]);
+ for(const operations of [
+  [{type:'hole',hole:4,relativeScore:1}],
+  [{type:'move_hole',hole:4},{type:'hole',relativeScore:1}]
+ ])assert.throws(()=>C.validateTranscriptIntent(raw,{operations},d,true),/hole/);
+});
