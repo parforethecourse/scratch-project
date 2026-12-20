@@ -22,6 +22,10 @@
   #status.listening { background: #e7f6ea; border-color: #2f6b45; }
   #status.speaking { background: #eef4ff; }
   #status.error { background: #fdecea; border-color: #b3261e; color: #8a1c15; }
+  #stats { font-size: 14px; color: #3d4a41; margin: 6px 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .tools input { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; width: 9em; }
+  .tools button { padding: 8px 12px; font-size: 14px; }
   details { margin: 8px 0; font-size: 14px; color: #3d4a41; }
 </style>
 </head>
@@ -48,6 +52,12 @@
 </ol>
 <p>Chrome on Android works best. iPhone Safari may stop listening between turns; if the status shows a mic error, tap Speak.</p>
 </details>
+<div id="stats" aria-live="polite"></div>
+<div class="tools">
+  <input id="tester" type="text" autocomplete="off" placeholder="Your name">
+  <button type="button" id="share" class="secondary">Send my log</button>
+  <button type="button" id="clearlog" class="secondary">Clear log</button>
+</div>
 <table id="card"></table>
 <div id="log"></div>
 <script src="lexicon.js"></script>
@@ -92,6 +102,48 @@
       speechSynthesis.speak(u);
     });
   }
+  // Tester log: what was heard and what the engine did, kept on this phone only until the tester sends it.
+  const LOG_KEY = 'scratch.voice-engine.sandbox-log';
+  let session = [];
+  try { session = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (_) { session = []; }
+  $('tester').value = localStorage.getItem(LOG_KEY + ':tester') || '';
+  $('tester').onchange = () => localStorage.setItem(LOG_KEY + ':tester', $('tester').value.trim());
+  let lastHeard = null;
+  function record(o) {
+    if (!lastHeard) return;
+    session.push({ at: new Date().toISOString(), heard: lastHeard.text, channel: lastHeard.channel, answering: lastHeard.answering,
+      kind: o.kind, reason: o.reason || null, said: o.say || null,
+      changes: (o.decision && o.decision.changes || []).map(c => ({ hole: c.hole, strokes: c.strokes ?? null, putts: c.putts ?? null })) });
+    lastHeard = null;
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(session)); } catch (_) {}
+    stats();
+  }
+  // Question rate: of the turns that were not answers to the app's own question, how many got a question back.
+  function stats() {
+    const turns = session.filter(x => !x.answering && x.channel !== 'undo');
+    const saved = turns.filter(x => x.kind === 'commit' || x.kind === 'pending_par').length;
+    const readBack = turns.filter(x => x.kind === 'confirm').length;
+    const asked = turns.filter(x => /^ask/.test(x.kind)).length;
+    const q = turns.length ? Math.round(100 * (readBack + asked) / turns.length) : 0;
+    $('stats').textContent = turns.length ? `${turns.length} things said · ${saved} saved straight away · ${readBack} read back · ${asked} questions · question rate ${q}%` : '';
+    return { turns: turns.length, saved, readBack, asked, questionRate: q };
+  }
+  stats();
+  async function shareLog() {
+    const tester = $('tester').value.trim() || 'anonymous';
+    const body = JSON.stringify({ tester, exportedAt: new Date().toISOString(), page: location.pathname, userAgent: navigator.userAgent, stats: stats(), turns: session }, null, 1);
+    const name = `voice-log-${tester.replace(/[^a-z0-9]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      const file = new File([body], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Voice engine test log' }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    try { await navigator.clipboard.writeText(body); status('Log downloaded and copied.'); } catch (_) { status('Log downloaded.'); }
+  }
+  $('share').onclick = shareLog;
+  $('clearlog').onclick = () => { session = []; localStorage.removeItem(LOG_KEY); stats(); };
   let handsFree = false;
   const status = (text, cls = '') => { $('status').textContent = text; $('status').className = cls; };
   // iPhone Safari only plays speech that was first started from a tap; a silent utterance unlocks it.
@@ -103,6 +155,7 @@
   }
   /** Speak the reply, open the answer window after playback, then listen again if hands-free is on. */
   async function reply(o) {
+    record(o);
     log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
     draw();
     if (o.say) status('Speaking…', 'speaking');
@@ -113,6 +166,7 @@
   }
   async function send(text, startedAt) {
     log('you', text);
+    lastHeard = { text, channel: 'typed', answering: !!engine.pending };
     const cur = (await store.load(OWNER, ROUND)).cursor;
     const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null, cursorAtCapture: cur });
     await reply(o);
@@ -134,6 +188,7 @@
       heard = true;
       const text = e.results[0][0].transcript;
       log('you', text);
+      lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
       engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
     };
     let fatal = false;
@@ -152,7 +207,7 @@
   }
   $('mic').onclick = () => { unlockSpeech(); listen(); };
   $('hf').onclick = () => { unlockSpeech(); handsFree = !handsFree; if (!handsFree) status('Idle.'); $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
-  window.__voiceDemo = { send, reset };
+  window.__voiceDemo = { send, reset, stats, session: () => session };
   reset();
 })();
 </script>
