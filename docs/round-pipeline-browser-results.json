@@ -51,6 +51,7 @@
     "Unattributed ace, correction after advance and unresolved history never update the active hole",
     "Shared routing resolves spoken ordinals, rejects AI guesses and separates score recovery from history",
     "Equipment, streaks and backward references preserve the saved card on hole five",
+    "Unrecognized history and numbered edits override a supplied active-hole bogey",
     "Live waits for the final transcript, reads the saved hole and discards premature model claims"
   ],
   "errors": []
