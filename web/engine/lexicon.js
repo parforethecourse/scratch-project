@@ -62,16 +62,6 @@
   const NEGATION = ['not', "didn't", 'didnt', 'did not', "wasn't", 'wasnt', 'was not', 'never', "don't", 'dont', "doesn't", "isn't", 'no', "couldn't", "won't", "haven't"];
 
   /** Cues that the golfer is changing something already recorded. */
-  // These classes can modify a preceding report even without a second numeric fact.
-  // A detached remark needs evidence of ordinary course, play or reaction commentary.
-  const COMMENT_TOPIC = ['weather','wind','windy','sunny','rain','greens','green','fairway','rough','bunker',
-    'course','lie','bounce','drive','putt','holed','drained','punched','water','row','day','ahead',
-    'terrible','brutal','what','finally','great','best','ugh','beautiful','fun','focus','feeling','loving','back','take'];
-  const REVISION = ['cancel','undo','discard','disregard','ignore','delete','erase','withdraw','retract',
-    'forget','scratch','stop','hold','wrong','incorrect','invalid','different','another','elsewhere',
-    'mistake','miscount','miscounted','misheard','messed','recount','add','subtract','remove','plus','minus'];
-  const SCORE_SCOPE = ['score','scores','stroke','strokes','penalty','penalties','net','gross','practice',
-    'provisional','mulligan','handicap','his','hers','theirs','yours'];
   const CORRECTION = ['actually', 'correction', 'correct that', 'change', 'changed', 'fix', 'fixed', 'meant', 'i mean',
     'wait', 'scratch that', 'strike that', 'my bad', 'my mistake', 'instead', 'should be', 'update', 'updated', 'make that', 'make it', 'miscounted',
     'oops', 'sorry', 'replace', 'edit', 'redo', 'set'];
@@ -153,8 +143,6 @@
     UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
     CLUB_KINDS: lowerSet(CLUB_KINDS), NAMED_CLUBS, DISTANCE_UNITS, TIME_UNITS: lowerSet(TIME_UNITS),
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
-    COMMENT_TOPIC: lowerSet(COMMENT_TOPIC),
-    REVISION: lowerSet(REVISION), SCORE_SCOPE: lowerSet(SCORE_SCOPE),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
     PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), SOFT_BREAK: lowerSet(SOFT_BREAK),

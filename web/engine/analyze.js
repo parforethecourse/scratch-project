@@ -36,6 +36,18 @@
   const PRONOUN_ONE_AFTER = new Set(['from', 'by', 'with', 'we', 'i', 'before', 'after', 'that', 'where', 'you', 'of', 'more', 'near', 'next to', 'behind', 'there', 'in', 'into', 'out']);
   const FILLER = new Set(['a', 'an', 'the', 'my', 'it', 'that', 'this', 'was', 'is', 'just', 'really', 'and', 'then', 'for', 'with', 'of', 'to', 'in', 'on', 'at', 'so', 'i', 'me', 'up', 'out', 'down', 'off', 'as']);
 
+  // Closed detail grammar used by the remark rule. Only words the engine parses
+  // as shot detail belong here; commentary words never do.
+  const DETAIL_FUNCTION = new Set(['a', 'an', 'the', 'my', 'with', 'of', 'to', 'from', 'off', 'on', 'onto', 'into', 'in', 'at',
+    'out', 'over', 'up', 'yards', 'yard', 'feet', 'foot', 'right', 'left', 'long', 'short', 'straight', 'iron', 'irons', 'wood', 'woods']);
+  const DETAIL_SUBJECT = new Set(['i', 'hit', 'took', 'had', 'used', 'needed', 'then', 'and', 'to', 'again', 'another',
+    'fatted', 'duffed', 'thinned', 'shanked', 'chunked', 'skulled', 'bladed', 'topped']);
+  const DETAIL_PLACES = new Set([...L.OBJECT_NOUNS].filter(w => !['back', 'front', 'day', 'way', 'number', 'card', 'scorecard', 'try', 'attempt', 'round', 'hole'].includes(w)));
+  function isDetailWord(w) {
+    return DETAIL_SUBJECT.has(w) || DETAIL_FUNCTION.has(w) || L.SOFT_BREAK.has(w) || DETAIL_PLACES.has(w) || L.CLUB_KINDS.has(w) || w in L.NAMED_CLUBS ||
+      L.SHOT_VERBS.has(w) || L.CHIP_WORDS.has(w) || L.PUTT_WORDS.has(w) || L.PENALTY_WORDS.has(w) || w in L.DISTANCE_UNITS;
+  }
+
   const KNOWN = new Set([
     ...L.MULTI, ...L.DESCRIPTORS, ...L.UNITS, ...Object.keys(L.TENS), ...L.ORDINALS, ...Object.keys(L.RESULT_NOUNS), ...Object.keys(L.RESULT_VERBS),
     ...L.ACE, ...L.SELF, ...L.OTHER, ...L.GROUP, ...L.HEDGE, ...L.NOT_DONE, ...L.FUTURE, ...L.NEGATION, ...L.CORRECTION,
@@ -400,37 +412,26 @@
     const firstFactClause = factClauses.size ? Math.min(...factClauses) : Infinity;
     frame.correction = frame.correction.filter(c => { const tok = T.find(t => t.seg === c.seg); const cl = tok ? tok.clause : -1; return factClauses.has(cl) || cl < firstFactClause || c.leading; });
 
-    // A fact-free segment can still retract, qualify or reassign a result.
-    // A standalone pronoun points back to the report, unlike a determiner in
-    // "that bunker". Modal "should be" alone can introduce a casual prediction.
+    // Structural remark rule (QA-005 recheck). Words spoken after the first
+    // fact can retract, qualify, reassign or reword it ("take one back",
+    // "for Sarah", "just kidding"). A list of harmless topics cannot tell those
+    // apart from small talk, because harmless words combine into revisions.
+    // So, with no word list for commentary:
+    //  - a later segment with no fact is a remark, unless it is only "and"/"then";
+    //  - a later segment whose only facts are details (putts, chips, penalties,
+    //    clubs, distances) must be pure detail grammar, so "take one back with
+    //    2 putts" cannot slip a revision in beside a detail.
+    // A remark earns one spoken read-back, confirmed only by an explicit yes.
     if (factSegs.size) {
       const firstFactSeg = Math.min(...factSegs);
-      const remarks = new Map();
-      for (let i = 0; i < T.length; i++) {
-        const t = T[i];
-        if (t.seg <= firstFactSeg || factSegs.has(t.seg) || t.p) continue;
-        if (!remarks.has(t.seg)) remarks.set(t.seg, []);
-        remarks.get(t.seg).push(t.t);
-        const next = T[i + 1];
-        const reference = ['that', 'it', 'this'].includes(t.t) &&
-          ((t.t !== 'it' && (!next || next.p || next.seg !== t.seg)) || ['was','is','back','belongs','counts'].includes(next?.t));
-        if (reference || L.REVISION.has(t.t) || L.SCORE_SCOPE.has(t.t) ||
-            (L.CORRECTION.has(t.t) && t.t !== 'should be')) {
-          frame.ambiguousRemark = true;
-          break;
-        }
-      }
-      // Silence about the target is insufficient evidence that a fragment is harmless.
-      // Require a neutral topic per segment. Beneficiary and exclusion markers take priority.
-      for (const [seg, words] of remarks) {
-        if (words.every(w => L.SOFT_BREAK.has(w)) ||
-            (seg < Math.max(...factSegs) && words.every(w => L.DENY.has(w)))) continue;
-        if (!words.some(w => L.COMMENT_TOPIC.has(w) || L.IDIOMS.has(w) || L.STREAK_AFTER.has(w)) ||
-            words.some(w => !KNOWN.has(w) && !L.COMMENT_TOPIC.has(w) && !/^\d+(st|nd|rd|th)?$/.test(w)) ||
-            words.some(w => ['for','belongs','without','excluding','except'].includes(w))) {
-          frame.ambiguousRemark = true;
-          break;
-        }
+      // A segment whose only fact is a negated result ("never got one") states nothing to save.
+      const resultSegs = new Set(frame.results.filter(r => !r.negated).map(r => r.seg));
+      const statedSegs = new Set([...resultSegs, ...[...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...frame.holes].map(f => f.seg)]);
+      for (const t of T) {
+        if (t.seg <= firstFactSeg || t.p) continue;
+        const remark = !statedSegs.has(t.seg) ? !L.SOFT_BREAK.has(t.t)
+          : !resultSegs.has(t.seg) && !t.role && !t.used && t.num == null && !isDetailWord(t.t);
+        if (remark) { frame.ambiguousRemark = true; break; }
       }
     }
 

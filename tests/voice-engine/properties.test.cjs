@@ -62,6 +62,7 @@ const reportArb = (holes) => fc.record({
 
 const scenario = cardArb.chain(card => fc.tuple(fc.constant(card), reportArb(card.holes)));
 
+const REMARK_EXTRAS = [', what a hole', ', finally', '. Slow group ahead', ', my first of the day', ' for the third time today', ' after a long wait'];
 function target(card, r) { return r.hole === 'cursor' ? card.cursor : r.hole; }
 function valid(card, r) {
   const t = target(card, r), s = r.strokes(card.holeData[t].par);
@@ -76,12 +77,16 @@ test('generated reports save the right total on the right hole (or read back an 
     const s = r.strokes(card.holeData[t].par);
     if (occupied && card.holeData[t].score === s) {
       // Same total again: nothing to change, or only new details (putts, shots) to add.
-      assert.ok(d.kind === 'read' || d.kind === 'commit', `${r.text} -> ${d.kind}/${d.reason}`);
+      const remarkSame = d.kind === 'confirm' && d.reason.split(',').includes('qualifying_remark') && REMARK_EXTRAS.some(x => r.text.endsWith(x));
+      assert.ok(d.kind === 'read' || d.kind === 'commit' || remarkSame, `${r.text} -> ${d.kind}/${d.reason}`);
       assert.ok(d.changes.every(c => c.hole === t && (c.strokes == null || c.strokes === s)), r.text);
       return;
     }
     const same = occupied && card.holeData[t].score === s; // same total plus new stats: adds the stats
-    assert.equal(d.kind, occupied && !same ? 'confirm' : 'commit', `${r.text} -> ${d.kind}/${d.reason}`);
+    // QA-005 recheck: a remark after the result (", what a hole") is read back once, never saved silently.
+    const remark = d.kind === 'confirm' && d.reason.split(',').includes('qualifying_remark');
+    assert.equal(d.kind, (occupied && !same) || remark ? 'confirm' : 'commit', `${r.text} -> ${d.kind}/${d.reason}`);
+    if (remark) assert.ok(REMARK_EXTRAS.some(x => r.text.endsWith(x)), `read back without a remark: ${r.text}`);
     assert.equal(d.changes.length, 1, r.text);
     assert.equal(d.changes[0].hole, t, r.text);
     assert.equal(d.changes[0].strokes, s, r.text);

@@ -99,8 +99,11 @@
             (A.replyRole(frame, p.kind) === 'affirm' && /^yes[, ]/i.test(text) &&
              frame.tokens.some(t => t.num === expected));
           if (!explicit || (p.decision.requireNumber && !frame.tokens.some(t => t.num === expected))) {
-            // A repeated question has its own playback window and prompt identity.
-            return act(p.decision, p.frame, card, c);
+            // A repeated question has its own playback window and prompt identity. Tell the golfer
+            // which words count, so a "yeah" or a fresh report does not loop on the same question.
+            const again = await act(p.decision, p.frame, card, c);
+            if (again && again.kind === 'confirm' && again.say) again.say = `Please say yes or no. ${again.say}`;
+            return again;
           }
         }
         const role = A.replyRole(frame, p.kind);

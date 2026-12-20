@@ -97,10 +97,13 @@ test('H003-11..13 narrated hole: recount excludes the retracted driver; early ye
   // H003-12: captured before the prompt existed.
   const early = await r.engine.handle({ id: 'early', owner: 'synthetic-A', roundId: 'R', channel: 'speech', text: 'Yes, six', startedAt: T0 - 1, promptId: null });
   assert.equal(early.kind, 'reject'); assert.deepEqual(scores(await r.card()), BASE);
+  // The narration carries remarks, so the read-back must finish playing before a yes counts (QA-005).
+  r.engine.armPrompt(o.promptId ?? r.engine.pending.id);
   // A bare yes is not enough for an inferred total.
   r.tick(1500);
   const bare = await r.say('Yes');
   assert.equal(bare.kind, 'confirm'); assert.deepEqual(scores(await r.card()), BASE);
+  r.engine.armPrompt(bare.promptId ?? r.engine.pending.id);
   // H003-13
   r.tick(1500);
   const yes = await r.say('Yes, six');

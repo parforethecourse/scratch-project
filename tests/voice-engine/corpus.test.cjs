@@ -12,6 +12,10 @@ const DIVERGENCES = {
 };
 
 const WRITE = new Set(['commit', 'pending_par']);
+// QA-005 recheck structural rule: a report with a remark after the result is read back once
+// (confirm/qualifying_remark) instead of saved directly. The read-back must still carry the
+// labelled change, so a yes saves exactly what the label says.
+const remarkReadBack = (d) => d.kind === 'confirm' && d.reason === 'qualifying_remark';
 const summary = (d) => `${d.kind}/${d.reason} ${JSON.stringify(d.changes.map(c => ({ h: c.hole, s: c.strokes, p: c.putts, c: c.chips, n: c.penalties })))}`;
 
 function checkChange(d, card, f, say) {
@@ -37,7 +41,7 @@ test(`parent corpus: ${parent.length} labelled utterances`, () => {
     if (DIVERGENCES[say] && context === 'fifth') { assert.equal(d.kind, DIVERGENCES[say], say); continue; }
     if (expect === 'answer') { assert.equal(d.kind, 'read', say); assert.equal(d.reason, 'question', say); continue; }
     if (expect === 'ask') { assert.ok(!WRITE.has(d.kind), `${say} must not write: ${summary(d)}`); continue; }
-    assert.equal(d.kind, 'commit', `${say}: ${summary(d)}`);
+    if (!remarkReadBack(d)) assert.equal(d.kind, 'commit', `${say}: ${summary(d)}`);
     checkChange(d, card, f, say);
   }
   test.diagnostic?.(JSON.stringify(tally));
@@ -54,7 +58,7 @@ function checkExtra({ say, context, expect, holes, ...f }) {
     const card = extraCard(context), d = P.decide(A.analyze(say), card, { now: T0 });
     if (expect === 'no_write') { assert.ok(!WRITE.has(d.kind), `${say} must not write: ${summary(d)}`); return; }
     if (expect === 'read') { assert.equal(d.kind, 'read', say); return; }
-    assert.equal(d.kind, expect, `${say}: ${summary(d)}`);
+    if (!(expect === 'commit' && remarkReadBack(d))) assert.equal(d.kind, expect, `${say}: ${summary(d)}`);
     if (holes) {
       assert.deepEqual(Object.fromEntries(d.changes.map(c => [String(c.hole), c.strokes])), holes, say);
       return;
