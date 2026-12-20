@@ -213,7 +213,7 @@ function holeReply(raw,pending,state,capturedAt=NaN){
   const answer=s.match(/^(?:yes|yep|yeah|absolutely|correct|that'?s right|that is right|sure|yes please)(?:[, ]+(\d+)(?: strokes?)?)?$/);
   const fresh=Number.isFinite(capturedAt)&&capturedAt>pending.at&&capturedAt<=Date.now()&&Date.now()-pending.at<=90000;
   if(answer&&(!fresh||Number(state.active?.hole)!==pending.hole||Number(answer[1])!==pending.score))
-   return {plan:{message:'No score changed. Please state your hole number and final score.',operations:[],needsReview:true}};
+   return {plan:{message:'No score changed. Which hole and final score should I record?',operations:[],needsReview:true}};
   if(!fresh)return null;
   if(answer){
    const text=pending.proposal?'Hole '+pending.hole+', I scored '+pending.score:pending.raw;
