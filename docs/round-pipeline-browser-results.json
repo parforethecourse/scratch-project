@@ -50,6 +50,7 @@
     "Pre-prompt numbered answers and unnumbered replies never confirm a total",
     "Unattributed ace, correction after advance and unresolved history never update the active hole",
     "Shared routing resolves spoken ordinals, rejects AI guesses and separates score recovery from history",
+    "Equipment, streaks and backward references preserve the saved card on hole five",
     "Live waits for the final transcript, reads the saved hole and discards premature model claims"
   ],
   "errors": []
