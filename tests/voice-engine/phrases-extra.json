@@ -1590,5 +1590,239 @@
 "strokes": 5,
 "review": "claude-q004",
 "why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
+},
+{
+"say": "I made a bogey. Belongs to Mike",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. For my opponent",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. For Sarah",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. On the front",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. During warmup",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Just kidding",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Only joking",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Hypothetical",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Pure speculation",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Never mind",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Nevermind",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Skip it",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Leave it out",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Retracted",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Canceled",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Cancelled",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Kidding",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Was joking",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Typo",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Disqualified",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Unofficial",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Tentative",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. For the group",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. For my buddy",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Without the drop",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Excluding the drop",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Counted twice",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Double counted",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. On a simulator",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. In rehearsal",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Just kidding about the drive",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Only joking about the weather",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Warmup day",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Disqualified today",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Kidding today",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Unofficial today",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Counted the putt twice",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Retracted after the drive",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
+},
+{
+"say": "I made a bogey. Tentative after the drive",
+"context": "qa003",
+"expect": "no_write",
+"review": "005"
 }
 ]

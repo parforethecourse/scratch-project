@@ -65,13 +65,14 @@
     if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
     $('log').prepend(d);
   }
-  // Resolves when playback ends (or at once with no speech), so the reply window opens only after the question.
+  // Only successful playback opens the reply window.
   function speak(text) {
     return new Promise(res => {
-      if (!text || !('speechSynthesis' in window)) return res();
+      if (!text || !('speechSynthesis' in window)) return res(false);
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.onend = u.onerror = () => res();
+      u.onend = () => res(true);
+      u.onerror = () => res(false);
       speechSynthesis.speak(u);
     });
   }
@@ -80,8 +81,8 @@
   async function reply(o) {
     log('', o.say || '(no reply)', `${o.kind}${o.reason ? ' · ' + o.reason : ''}${o.receipt ? ' · ' + o.receipt.local + ', account ' + o.receipt.account : ''}`);
     draw();
-    await speak(o.say);
-    if (o.promptId) engine.armPrompt(o.promptId);
+    const played = await speak(o.say);
+    if (o.promptId && played) engine.armPrompt(o.promptId);
     if (handsFree) listen();
   }
   async function send(text, startedAt) {

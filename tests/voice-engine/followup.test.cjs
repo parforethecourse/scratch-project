@@ -107,10 +107,48 @@ test('QA-004 recheck: a qualifying remark is read back once; "no" cancels, "yes"
   const r = rig();
   const q = await r.say('I made a bogey. That was his');
   assert.equal(q.kind, 'confirm'); assert.equal(q.say, 'Bogey, 5 on hole 5?');
+  r.engine.armPrompt(q.promptId);
   r.tick(500); await r.say('no');
   assert.equal((await r.card()).holeData[5].score, undefined);
   r.tick(500); const q2 = await r.say('I made a bogey. That was tough');
   assert.equal(q2.kind, 'confirm');
+  r.engine.armPrompt(q2.promptId);
   r.tick(500); const y = await r.say('yes');
   assert.equal(y.kind, 'commit'); assert.equal((await r.card()).holeData[5].score, 5);
+});
+
+test('QA-005: only explicit yes after a completed qualifying read-back can save', async () => {
+  const rows = require('./phrases-extra.json').filter(row => row.review === '004');
+  assert.equal(rows.length, 17);
+  const replies = ['no', 'no bogey', 'bogey', 'right', 'correct', 'sure', 'yeah', 'yes?',
+    'yes but stop', 'yes, no', 'yes yes', 'yes hole five', 'yes six', 'yes'];
+  for (const row of rows) {
+    for (const reply of replies) {
+      const r = rig();
+      const before = await r.card();
+      const q = await r.say(row.say);
+      assert.equal(q.say, 'Bogey, 5 on hole 5?', row.say);
+      r.tick(50);
+      await r.say('yes'); // playback incomplete
+      r.tick(50);
+      r.engine.armPrompt(q.promptId);
+      r.tick(50);
+      await r.say('yes', { startedAt: T0 + 75 });
+      await r.say('yes', { promptId: 'stale' });
+      assert.deepEqual(await r.card(), before);
+      const result = await r.say(reply);
+      if (reply === 'yes') {
+        assert.equal(result.kind, 'commit');
+        assert.equal((await r.card()).holeData[5].score, 5);
+        assert.equal((await r.card()).cursor, 6);
+      } else {
+        if (result.promptId) {
+          assert.notEqual(result.promptId, q.promptId);
+          r.tick(10);
+          await r.say('yes'); // replay is still speaking
+        }
+        assert.deepEqual(await r.card(), before, row.say + ' / ' + reply);
+      }
+    }
+  }
 });

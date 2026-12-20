@@ -73,8 +73,9 @@
       const frame = A.analyze(text);
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
-      const answerShaped = isAnswer(frame);
-      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || (pending.armedAt != null ? c.startedAt < pending.armedAt : c.startedAt <= pending.issuedAt) || c.startedAt > now() || (cfg.requireArmedPrompt && pending.armedAt == null))) {
+      const qualified = pending?.kind === 'confirm' && pending.decision.reason.split(',').includes('qualifying_remark');
+      const answerShaped = qualified || isAnswer(frame);
+      if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || (pending.armedAt != null ? c.startedAt < pending.armedAt : c.startedAt <= pending.issuedAt) || c.startedAt > now() || ((cfg.requireArmedPrompt || qualified) && pending.armedAt == null))) {
         // Speech captured before the question was asked cannot answer it.
         if (answerShaped) return out('reject', 'early_answer', null);
         pending = null;
@@ -86,6 +87,21 @@
         if (card.version !== p.version || card.cursor !== p.cursor) {
           pending = null;
           return out('conflict', 'stale_prompt', 'The card changed. Please repeat the hole and result.');
+        }
+        if (qualified) {
+          // Never reinterpret a denial or echoed result as an independent scoring turn.
+          if (frame.leadingDeny) {
+            pending = null;
+            return out('read', 'cancelled', 'Okay, not saved.');
+          }
+          const expected = p.decision.changes[0].strokes;
+          const explicit = /^yes[.!]?$/i.test(text) ||
+            (A.replyRole(frame, p.kind) === 'affirm' && /^yes[, ]/i.test(text) &&
+             frame.tokens.some(t => t.num === expected));
+          if (!explicit || (p.decision.requireNumber && !frame.tokens.some(t => t.num === expected))) {
+            // A repeated question has its own playback window and prompt identity.
+            return act(p.decision, p.frame, card, c);
+          }
         }
         const role = A.replyRole(frame, p.kind);
         if (role === 'ambiguous') return { kind: p.kind, reason: 'ambiguous_answer', say: p.decision.say, promptId: p.id };

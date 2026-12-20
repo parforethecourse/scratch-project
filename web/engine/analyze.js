@@ -405,14 +405,29 @@
     // "that bunker". Modal "should be" alone can introduce a casual prediction.
     if (factSegs.size) {
       const firstFactSeg = Math.min(...factSegs);
+      const remarks = new Map();
       for (let i = 0; i < T.length; i++) {
         const t = T[i];
         if (t.seg <= firstFactSeg || factSegs.has(t.seg) || t.p) continue;
+        if (!remarks.has(t.seg)) remarks.set(t.seg, []);
+        remarks.get(t.seg).push(t.t);
         const next = T[i + 1];
         const reference = ['that', 'it', 'this'].includes(t.t) &&
           ((t.t !== 'it' && (!next || next.p || next.seg !== t.seg)) || ['was','is','back','belongs','counts'].includes(next?.t));
         if (reference || L.REVISION.has(t.t) || L.SCORE_SCOPE.has(t.t) ||
             (L.CORRECTION.has(t.t) && t.t !== 'should be')) {
+          frame.ambiguousRemark = true;
+          break;
+        }
+      }
+      // Silence about the target is insufficient evidence that a fragment is harmless.
+      // Require a neutral topic per segment. Beneficiary and exclusion markers take priority.
+      for (const [seg, words] of remarks) {
+        if (words.every(w => L.SOFT_BREAK.has(w)) ||
+            (seg < Math.max(...factSegs) && words.every(w => L.DENY.has(w)))) continue;
+        if (!words.some(w => L.COMMENT_TOPIC.has(w) || L.IDIOMS.has(w) || L.STREAK_AFTER.has(w)) ||
+            words.some(w => !KNOWN.has(w) && !L.COMMENT_TOPIC.has(w) && !/^\d+(st|nd|rd|th)?$/.test(w)) ||
+            words.some(w => ['for','belongs','without','excluding','except'].includes(w))) {
           frame.ambiguousRemark = true;
           break;
         }
