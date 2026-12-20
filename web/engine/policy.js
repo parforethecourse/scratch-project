@@ -35,11 +35,16 @@
    * @param {{holes:number, cursor:number, holeData:Object<string,any>, lastAdvance?:{from:number,to:number,at:number}|null}} card
    * @param {{now?:number, forcedHole?:number, answering?:string, recentMs?:number}} [opts]
    */
-  function decide(frame, card, opts = {}) {
+  function decideCore(frame, card, opts = {}) {
     const now = opts.now ?? Date.now();
     const forced = opts.forcedHole;
     const recent = !forced && card.lastAdvance && now - card.lastAdvance.at <= (opts.recentMs ?? RECENT_MS) && card.lastAdvance.to === card.cursor ? card.lastAdvance : null;
 
+    // A question with nothing about the round in it ("can you hear me", "grab me a water would you") is
+    // table talk: stay quiet rather than recite the card.
+    const ROUND_WORDS = ['score', 'scores', 'total', 'card', 'scorecard', 'par', 'hole', 'holes', 'doing', 'standing', 'strokes', 'putts', 'over', 'under', 'shoot', 'shooting', 'record', 'recorded', 'saved', 'make', 'made', 'get', 'got', 'do', 'did', 'round', 'front', 'back', 'nine'];
+    if (frame.question && !frame.readCommand && !frame.holes.length && !frame.results.length && !frame.tokens.some(t => ROUND_WORDS.includes(t.t)))
+      return read('chatter', { say: null });
     if (frame.question || frame.readCommand) {
       const asked = frame.holes.length === 1 ? frame.holes[0].hole : (recent ? recent.from : card.cursor);
       return read('question', { readHole: asked, say: SP.answer(card, asked) });
@@ -169,6 +174,48 @@
     if (live.every(c => c.strokes == null && c.relative != null && c.pendingPar))
       return { kind: 'pending_par', reason: 'par_unknown', changes: live, advance: null, say: SP.say.pendingPar(live[0]) };
     return { kind: 'commit', reason: 'recognised', changes: live, advance, say: SP.say.saved(live, advance && advance.to) };
+  }
+
+
+  /**
+   * Quiet by default (Ben's phone test, 2026-12-20). A caddy does not question every remark, so outside an
+   * answer to the app's own question:
+   *  - talk with no score fact (narration, plans, chatter, noise) is never asked about: it is ignored silently;
+   *  - shot detail with no score result (clubs, distances, putts) is saved quietly when clean, saved when the
+   *    only doubt is a trailing remark, and skipped silently otherwise: a missing club never costs a question;
+   *  - only a reported score may ask, and the engine asks at most once.
+   * A skipped utterance never writes, so data safety is unchanged: silence replaces questions, not saves.
+   */
+  function decide(frame, card, opts = {}) {
+    const d = decideCore(frame, card, opts);
+    if (opts.forcedHole != null || opts.answering) return d;
+    const subj = (seg) => frame.subjects[seg] || 'implicit';
+    const ownResult = frame.results.some(r => !r.negated && subj(r.seg) !== 'other');
+    if (ownResult) return d;
+    if (d.kind === 'commit' || d.kind === 'pending_par' || d.kind === 'read') return d;
+    // Shots that add up to a total ("driver, six iron, chipped, three putts") are a score: keep the read-back.
+    if (d.changes.some(c => c.strokes != null)) return d;
+    if (d.kind === 'confirm' && d.reason === 'qualifying_remark' && d.changes.every(c => c.strokes == null))
+      return { ...d, kind: 'commit', reason: 'detail_with_remark', say: SP.say.saved(d.changes, d.advance && d.advance.to) };
+    // Silent: nothing is saved and nothing is asked. aiEligible lets an opted-in AI still propose a score.
+    // Shot narration with something unclear around it ("driver about 260 down the middle"): the clubs are
+    // still clear, so log just the clubs on the current hole, quietly. Not when a real hedge, another golfer,
+    // another hole or an earlier time is involved, and never any number: distances and counts need a clean parse.
+    const shots = frame.shots.filter(sh => !sh.retracted && ['self', 'implicit'].includes(subj(sh.seg)));
+    const realHedge = frame.hedges.some(h => !h.unfamiliar);
+    const clean = !realHedge && !frame.results.length && !frame.holes.length && !frame.history.length && !frame.locations.length &&
+      !frame.times.length && !frame.futures.length && !frame.correction.length && !frame.aggregate.length && !frame.question &&
+      Object.values(frame.subjects).every(v => v === 'self' || v === 'implicit');
+    if (shots.length && clean && card.cursor && card.holeData[card.cursor]) {
+      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club })), current: true };
+      return { kind: 'commit', reason: 'clubs_only', changes: [change], advance: null, say: SP.say.saved([change], null) };
+    }
+    // A hole reference with no result ("Hole seven", "the par 4 we just played") is remembered quietly, so a
+    // bare result that follows goes to that hole, or asks which hole, instead of landing on the current one.
+    const hint = !frame.results.length && (frame.holes.length || frame.history.length || frame.requiresTarget)
+      ? { hole: frame.holes.length === 1 && !frame.history.length && !frame.requiresTarget ? frame.holes[0].hole : null } : null;
+    return { kind: 'read', reason: 'ignored', ignored: d.reason, changes: [], say: null, hole: d.hole ?? card.cursor,
+      aiEligible: d.kind === 'ask_result' && !!d.aiEligible, targetHint: hint };
   }
 
   function ask(kind, reason, say, extra) { return { kind, reason, changes: [], say, ...extra }; }

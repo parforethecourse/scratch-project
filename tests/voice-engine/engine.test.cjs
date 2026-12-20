@@ -66,9 +66,9 @@ test('H003-07 streak is a count, not hole 2', async () => {
   assert.deepEqual(scores(c), { ...BASE, 5: 5 }); assert.equal(c.cursor, 6); assert.equal(r.calls(), 0);
 });
 
-test('H003-08 unfamiliar phrasing: a proposal that cannot quote the golfer is ignored, so we ask', async () => {
+test('H003-08 unfamiliar phrasing: a proposal that cannot quote the golfer is ignored; quiet mode stays silent', async () => {
   const r = rig({ proposer: bogeyOn5 }), before = await r.card(), o = await r.say(caseOf('H003-08').turn);
-  assert.equal(o.kind, 'ask_result'); assert.equal(o.decision.proposalRejected, 'quote_not_found');
+  assert.equal(o.kind, 'read'); assert.equal(o.say, null); assert.equal(o.decision.proposalRejected, 'quote_not_found');
   assert.deepEqual(await r.card(), before); assert.equal(r.calls(), 1);
 });
 
@@ -282,5 +282,5 @@ test('a provider reply that arrives after the card changed is dropped', async ()
   const c = await r.card(); c.holeData[5].score = 6; c.version++; r.store.put(c);
   release();
   const o = await pending;
-  assert.equal(o.kind, 'ask_result'); assert.equal((await r.card()).holeData[5].score, 6);
+  assert.equal(o.kind, 'read'); assert.equal((await r.card()).holeData[5].score, 6);
 });

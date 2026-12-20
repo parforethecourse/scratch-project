@@ -1,0 +1,43 @@
+{
+ "source": "Ben, iPhone Safari, 2026-12-20 (sandbox log, transcripts only)",
+ "pars": {
+  "1": 4,
+  "2": 4,
+  "3": 3,
+  "4": 5,
+  "5": 4,
+  "6": 4,
+  "7": 3,
+  "8": 4,
+  "9": 5
+ },
+ "turns": [
+  "All right I hit my driver 250 yards",
+  "I have 165 to the pen I'm gonna hit my 600",
+  "All right I hit my six iron and I'm a little short of the pen",
+  "Yes",
+  "All right I landed on the green",
+  "All right can you hear me",
+  "OK so I",
+  "I to put it in the hole",
+  "Boogie",
+  "Jersey Mike's",
+  "All right I'm gonna hit",
+  "I'm gonna hit a three hybrid",
+  "02",
+  "I haven't hit all my shots yet",
+  "All right that was very annoying and terrible sandbox"
+ ],
+ "expect": {
+  "scores": {
+   "1": 5
+  },
+  "cursor": 2,
+  "clubs": {
+   "1": [
+    "Driver",
+    "6 Iron"
+   ]
+  }
+ }
+}

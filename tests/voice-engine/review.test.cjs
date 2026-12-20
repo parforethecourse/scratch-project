@@ -13,8 +13,9 @@ async function conversation(first, second, options = {}) {
   const engine = createEngine({ store, owner, roundId, now: () => t });
   const say = (id, text, extra) => engine.handle({ id, text, owner, roundId, channel: 'speech',
     startedAt: t, promptId: engine.pending?.id, ...extra });
+  // Quiet mode: a first utterance with no result may be ignored silently instead of prompting.
   const prompt = await say('a', first);
-  assert.ok(prompt.promptId, first);
+  assert.ok(prompt.promptId || (prompt.kind === 'read' && prompt.say == null), first);
   t += 1000;
   if (options.edit) {
     card.version++;

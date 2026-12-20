@@ -1,0 +1,29 @@
+{
+ "source": "Claude-written narration of four holes in a golfer's own words: shots, plans, chatter, speech-to-text slips, one correction. Written before tuning; see docs/Quiet-Caddy.md.",
+ "pars": {"1":4,"2":4,"3":3,"4":5,"5":4,"6":4,"7":3,"8":4,"9":5},
+ "turns": [
+  "Okay first hole, here we go",
+  "Hit my driver about 260 down the middle",
+  "Got 140 left, gonna hit 8 iron",
+  "Hit the 8 iron to about 20 feet",
+  "Man the greens are fast today",
+  "Two putted for par",
+  "Hole two, nice looking hole",
+  "Hit 3 would off the tee, little left",
+  "In the rough, I'm gonna punch out",
+  "Punched out with a 7 iron",
+  "Hey grab me a water would you",
+  "Wedge on, ten feet",
+  "Missed it, tapped in for bogey",
+  "Short one here, 150 to the pen",
+  "I'm gonna hit my 700",
+  "Hit my 700 on the green",
+  "Can you hear me",
+  "Made a three",
+  "My buddy made a birdie",
+  "Driver, 3 wood, wedge, two putts, par",
+  "Actually that was a bogey on 4",
+  "yes"
+ ],
+ "expect": {"scores": {"1":4,"2":5,"3":3,"4":6}, "cursor": 5, "clubs": {"1":["Driver","8 Iron"],"2":["3 Wood","7 Iron","Wedge"],"3":["7 Iron"]}}
+}
