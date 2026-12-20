@@ -45,8 +45,6 @@
       return read('question', { readHole: asked, say: SP.answer(card, asked) });
     }
 
-    if (frame.ambiguousRemark) return ask('ask_result', 'ambiguous_remark',
-      'Nothing saved. Please repeat the hole and score.', {});
     if (frame.invalidNumber) return ask('ask_result','invalid_number','Please repeat the hole and result in whole numbers.',{});
     const subj = (seg) => frame.subjects[seg] || 'implicit';
     const mine = (f) => ['self', 'implicit'].includes(subj(f.seg));
@@ -132,6 +130,10 @@
     }
     if (subjectUnsure) blockers.push('unclear_speaker');
     if (frame.hedges.length) blockers.push('hedged');
+    // A later remark that could retract, reassign or requalify the result ("Wrong hole", "That was his",
+    // "That was tough") costs one spoken read-back of the exact change: "no" cancels, "yes" saves.
+    // Restarting the report would cost more and tells the golfer nothing about what was heard.
+    if (frame.ambiguousRemark) blockers.push('qualifying_remark');
     if (frame.leadingAffirm && !frame.leadingAffirm.exclaim && !opts.answering) blockers.push('unprompted_yes');
 
     // ---------------------------------------------------------- results per target

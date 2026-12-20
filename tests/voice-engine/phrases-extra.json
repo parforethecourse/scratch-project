@@ -1545,5 +1545,50 @@
 "context": "qa003",
 "expect": "no_write",
 "review": "004"
+},
+{
+"say": "I made a bogey. That was tough",
+"context": "qa003",
+"expect": "confirm",
+"hole": 5,
+"strokes": 5,
+"review": "claude-q004",
+"why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
+},
+{
+"say": "I made a bogey. It was windy",
+"context": "qa003",
+"expect": "confirm",
+"hole": 5,
+"strokes": 5,
+"review": "claude-q004",
+"why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
+},
+{
+"say": "I made a bogey. Hit another bad drive",
+"context": "qa003",
+"expect": "confirm",
+"hole": 5,
+"strokes": 5,
+"review": "claude-q004",
+"why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
+},
+{
+"say": "I made a bogey. Wrong club off the tee",
+"context": "qa003",
+"expect": "confirm",
+"hole": 5,
+"strokes": 5,
+"review": "claude-q004",
+"why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
+},
+{
+"say": "I made a bogey. That is golf",
+"context": "qa003",
+"expect": "confirm",
+"hole": 5,
+"strokes": 5,
+"review": "claude-q004",
+"why": "A remark that might qualify the result is read back once, never a restart and never a silent save"
 }
 ]

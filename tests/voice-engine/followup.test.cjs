@@ -102,3 +102,15 @@ test('H003-21/22: session change while Undo waits for storage preserves the card
   assert.deepEqual(await r.card(), before);
   assert.equal(result.say, null);
 });
+
+test('QA-004 recheck: a qualifying remark is read back once; "no" cancels, "yes" saves', async () => {
+  const r = rig();
+  const q = await r.say('I made a bogey. That was his');
+  assert.equal(q.kind, 'confirm'); assert.equal(q.say, 'Bogey, 5 on hole 5?');
+  r.tick(500); await r.say('no');
+  assert.equal((await r.card()).holeData[5].score, undefined);
+  r.tick(500); const q2 = await r.say('I made a bogey. That was tough');
+  assert.equal(q2.kind, 'confirm');
+  r.tick(500); const y = await r.say('yes');
+  assert.equal(y.kind, 'commit'); assert.equal((await r.card()).holeData[5].score, 5);
+});
