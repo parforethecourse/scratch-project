@@ -193,11 +193,36 @@ function locationContext(text){
  if(/\b(?:over|back|from|out) there\b|\bback (?:then|on|at|to|and)\b|\b(?:went|go|going|came|come|looking|look) back\b/.test(text))history=true;
  return {pointing,history};
 }
+// A correction has a target slot followed by a result slot. Consume the
+// entire command so a unit, question or second number cannot become a target.
+const relativeLabel='(?:(?:double |triple |quadruple )?bogey|par|birdie|eagle|albatross)';
+const editCommand=new RegExp('^(?:please )?(?:correction|change|correct|make|mark|set|update|record|fix)[:,]? (?:the )?(?:hole )?(?:number |#\\s*)?('+cardinalToken+'|'+ordinalToken+')(?: hole)?(?: was| is| to| as|:)? (?:a |an )?('+relativeLabel+')[.!]?$');
+function scoreEdit(source){
+ const edit=source.match(editCommand);
+ if(!edit)return;
+ const n=ordinalNames.includes(edit[1])?ordinalNames.indexOf(edit[1])+1:parseInt(numericWords(edit[1]),10);
+ return 'hole '+n+' '+edit[2];
+}
+// Positive authorization for a provider result without an explicit target.
+// Each production consumes the whole report, including any quantities.
+// Unknown modifiers must never be stripped to find a score buried inside.
+const appraisal=/,\s*which (?:was|is|felt|seemed) (?:great|good|excellent|my best)$/;
+function withoutAppraisal(text){return text.replace(appraisal,'');}
+const currentResult=new RegExp('^(?:(?:i )?(?:just )?(?:made|got|had|scored|shot|finished with|walked (?:away|off) with|ended up with|am in for)|i|in for|that was(?: my)?|it was)? ?(?:a |an )?'+relativeLabel+'(?: (?:for me|was the (?:end |final )?result|on (?:this|the current) hole|this hole|that hole|it))?$');
+function currentReport(text){
+ if(aceResult(text)||narratedHole(text)?.score)return true;
+ const body=numericWords(relativeWords(text)).replace(/[.!]+$/,'').trim();
+ const statement=withoutAppraisal(body).replace(/^(?:(?:well|okay|ok|somehow|what a (?:hole|round)|that wraps it up|after that scramble)[, ]+)?(?:\d+ putts? later )?/,'');
+ if(currentResult.test(statement))return true;
+ return /^(?:(?:i )?(?:made|got|scored|shot|finished(?: it| the hole)? with)|(?:my )?(?:final )?score(?: is| was)?|(?:please )?record my) (?:a )?\d+(?: strokes?)?(?:(?:, | and )\d+ putts?)?(?: on this hole)?$/.test(body)||
+  /^\d+(?: strokes?)?[,;] \d+ putts?$/.test(body);
+}
 function resolveHoleReference(raw,context={}){
  const source=String(raw).toLowerCase().trim().replace(/\s+/g,' ');
  const equipmentText=source.replace(equipment,'$1');
- const base=equipmentText.replace(streak,'').trim();
- const result=resultClause(base,base!==equipmentText);
+ const edit=scoreEdit(source);
+ const base=edit||equipmentText.replace(streak,'').trim();
+ const result=resultClause(base,!edit&&base!==equipmentText);
  const canonical=(result||base).replace(alias,(match,cardinal,ordinal,short,offset,text)=>{
   const before=text.slice(0,offset),after=text.slice(offset+match.length);
   // A standalone shorthand needs a score/location slot, never a following unit.
@@ -213,7 +238,7 @@ function resolveHoleReference(raw,context={}){
  // A count modifies plural holes, even with intervening adjectives.
  const counted=numericWords(canonical);
  const group=/\b(?:on|at|for) (?:the )?(?:number |#\s*)?\d+ (?:[a-z]+ ){0,2}holes\b/.test(counted);
- const scope=counted.replace(quantity,'quantity');
+ const scope=counted.replace(/\b\d+(?::\d+)?\s*(?:[ap]\.?m\.?|o'clock|hours?|minutes?)\b/g,'time').replace(quantity,'quantity');
  const addRange=(a,b,list)=>{
   named.add(a);named.add(b);
   if(a>=1&&b<=18)for(let n=a+1;n<b;n++)named.add(n);
@@ -237,11 +262,23 @@ function resolveHoleReference(raw,context={}){
  const referent=result||base;
  const {pointing,history}=locationContext(referent);
  const correction=/\b(?:miscount\w*|recount\w*|wrong|mistake|revis\w*|fixed|corrected|changed)\b/.test(referent);
- const hasPrior=active>1||round?.holeData?.some(h=>Number(h.hole)!==active&&h.score!=null);
+ const hasPrior=active>1||!!round?.holeData?.some(h=>Number(h.hole)!==active&&h.score!=null);
  // Unsupported numbered location syntax cannot fall through to the active hole.
  const unparsed=/\b(?:on|at|for) (?:the )?(?:number |#\s*)\d+\b/.test(scope);
  const unresolved=invalid||group||unparsed||!explicit&&(history||hasPrior&&(pointing||correction));
- return {canonical,named,unresolved,pointing,correction,invalid,result};
+ // Numbers left after consuming a target and known scoring roles are
+ // candidates for another hole. Never let the provider resolve that tie.
+ const residue=scope.replace(/^hole \d+[,;] \d+[,;] quantity[.!]?$/,' ')
+  .replace(/\b(?:holes?|on|at|par) \d+\b/g,' ')
+  .replace(/\b(?:score[d]?|made|got|shot|finished with|was|is) (?:a )?\d+\b/g,' ')
+  .replace(/\b\d+ (?:putted|chipped|penalty|strokes?)\b/g,' ');
+ const leftover=named.size===1&&!edit&&!narratedHole(canonical)&&!aceResult(canonical)&&
+  /(?:^|[ ,;:])(?:[1-9]|1[0-8])(?:st|nd|rd|th)?\b/.test(residue);
+ const authorized=!unresolved&&(named.size?!leftover:currentReport(canonical));
+ // Use a cue only to offer clarification. It never authorizes a write.
+ const needsTarget=!authorized&&(/\b(?:scored|finished with|bogey|birdie|par|eagle|albatross)\b/.test(relativeWords(source))||
+  /\b(?:got|made|had|shot) (?:a )?\d+\b(?![ -](?:iron|wood|hybrid|putt|chip|yard))/.test(counted));
+ return {canonical,named,unresolved,pointing,correction,invalid,result,authorized,needsTarget};
 }
 function unresolvedHole(raw,context){return resolveHoleReference(raw,context).unresolved;}
 function uncertainScore(raw){
@@ -304,7 +341,10 @@ function validateTranscriptIntent(raw,plan,context={},provider=false){
  if(mentionsAce(raw)&&!ace&&plan.operations.length)throw mismatch('Please identify your own result.');
  if(ace&&scoring&&plan.operations.filter(op=>provider||op.type!=='move_hole').some(op=>op.type!=='hole'||op.score!==1||op.relativeScore!=null||Number(op.hole??context.active?.hole)!==Number(ace.hole??context.active?.hole)||op.putts||op.chips||op.penalties))throw mismatch('Please confirm the ace.');
  if(provider){
-
+  const resultsToWrite=plan.operations.filter(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null));
+  if(resultsToWrite.length&&(!reference.authorized||reference.named.size>1&&
+     ![...reference.named].every(hole=>resultsToWrite.some(o=>o.hole===hole))))
+   throw mismatch('Which hole and result should I record?');
   const norm=x=>x.toLowerCase().replace(/[ -]/g,'');
   const shotText=text.replace(/\bdrive\b/g,'driver').replace(/\bputt\b/g,'putter').replace(/,\s*(?=\d+\s+yards)/g,' ');
   const clubs=[...shotText.matchAll(new RegExp('\\b('+clubPattern+'|putter)\\b','g'))];
@@ -395,6 +435,6 @@ function applyPlan(state,plan,{requestId,makeId,date,roundId}={}){validatePlan(p
  }
  if(originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.every(op=>['hole','note'].includes(op.type))||originalActive?.mode==='round'&&d.active?.roundId===originalActive.roundId&&plan.operations.some(op=>op.type==='hole')&&plan.operations.every(op=>['hole','shot','note'].includes(op.type)))d.active.hole=originalActive.hole;d.appliedRequests.push(requestId);return validateState(d);
 }
-root.ScratchCore={resolveHoleReference,mentionsAce,strokeComponents,aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
+root.ScratchCore={withoutAppraisal,resolveHoleReference,mentionsAce,strokeComponents,aceResult,unresolvedHole,clubPattern,scoreQuestionText,uncertainScore,scoreQuestionIntent,relativeWords,clone,validateState,validatePlan,applyPlan,validateTranscriptIntent,narratedHole,resolveRoundScores,validateCourse,validateCourseCard,coordinate,distance,rayPolygon,quantile,clubProfile,adviceProfile,isGolfQuestion,golfReply,ADVICE_MIN_SHOTS,ADVICE_MIN_DATES};
 if(typeof module!=='undefined')module.exports=root.ScratchCore;
 })(globalThis);

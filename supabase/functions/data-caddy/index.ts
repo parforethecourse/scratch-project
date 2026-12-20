@@ -21,9 +21,9 @@ function reviewFinish(raw:string,evidence:unknown,plan:any,context:any){
  const ask=()=>({message:'What was your final score for this hole?',needsReview:true,operations:[]});
  if(plan.needsReview)return {...plan,operations:[]};
  const ref=Core.resolveHoleReference(raw,context);
- if(ref.unresolved||ref.named.size>1)return {message:'Which hole did you mean?',needsReview:true,operations:[]};
- const hole=ref.named.size?[...ref.named][0]:context?.active?.hole;
  const components=Core.strokeComponents(raw);
+ if(ref.unresolved||ref.named.size>1||(!ref.authorized&&!components))return {message:'Which hole did you mean?',needsReview:true,operations:[]};
+ const hole=ref.named.size?[...ref.named][0]:context?.active?.hole;
  if(components){
   const quoted=typeof evidence==='string'&&evidence.trim().toLowerCase()===raw.trim().toLowerCase();
   return quoted&&hole&&plan.operations.every((op:any)=>Number(op.hole??hole)===Number(hole))?{...ask(),components}:ask();
@@ -164,6 +164,8 @@ export function createHandler({env=(key:string)=>Deno.env.get(key),fetcher=fetch
      if(intent==='question'||(plan.operations.length&&Core.scoreQuestionIntent(words)))plan={message:plan.operations.length?'What would you like to know?':plan.message,needsReview:false,operations:[]};
      else if(intent==='unclear')plan={message:plan.needsReview&&!plan.operations.length?plan.message:'What should I record?',needsReview:true,operations:[]};
      else if(intent==='finish'||Core.strokeComponents(words))plan=reviewFinish(words,evidence,plan,body.context);
+     else if(Core.resolveHoleReference(words,body.context).needsTarget&&plan.operations.some((op:any)=>op.type==='hole'&&(op.score!=null||op.relativeScore!=null)))
+      plan={message:'Which hole and result should I record?',needsReview:true,operations:[]};
      Core.validateTranscriptIntent(words,plan,body.context,true);
     }else Core.validatePlan(plan);
     if(body.mode==='health'){

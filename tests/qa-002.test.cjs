@@ -96,3 +96,21 @@ test('a count of holes differs from a single target followed by a description',(
   for(const hole of [3,5])assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole,relativeScore:1}]},d,true));
  }
 });
+test('unknown modifiers cannot authorize the active hole even with matching AI output',()=>{
+ const d=state();d.active.hole=5;
+ for(const qualifier of ['Earlier','Before this','During the warmup','Near the clubhouse','Anywhere else','Unparsed modifier']){
+  for(const raw of [qualifier+', I made a bogey','I made a bogey '+qualifier]){
+   assert.deepEqual(L.parse(raw,d).operations,[],raw);
+   for(const hole of [undefined,3,5])assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole,relativeScore:1}]},d,true),raw);
+  }
+ }
+ for(let n=1;n<=18;n++){
+  for(const raw of ['I made bogey, '+n,'I made bogey on hole 5, correction '+n]){
+   assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:5,relativeScore:1}]},d,true),raw);
+  }
+  const raw='Change '+n+' to a birdie';
+  assert.deepEqual(L.parse(raw,d).operations,[{type:'hole',hole:n,relativeScore:-1}],raw);
+  C.validateTranscriptIntent(raw,L.parse(raw,d),d,true);
+  assert.throws(()=>C.validateTranscriptIntent(raw,{operations:[{type:'hole',hole:n===5?3:5,relativeScore:-1}]},d,true));
+ }
+});

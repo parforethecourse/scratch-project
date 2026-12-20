@@ -43,6 +43,10 @@ function submitLiveTranscript(s,input){if(!input?.text?.trim()||s.epoch!==accoun
 function enqueueRoundTurn(raw,{id=uid(),roundId=currentRound()?.id,hole=data.active?.hole,engine='Voice',providedPlan=null,...options}={}){raw=String(raw||'').trim();if(!raw||raw.length>4000||!memberVerified)return Promise.resolve(null);let note=data.notes.find(n=>n.id===id);if(note?.roundId&&note.roundId!==roundId){roundProcessStatus='Entry ID belongs to another round. Resume the original round.';roundQueueView();return Promise.resolve(null);}if(roundPromises.has(id))return roundPromises.get(id);if(note&&!['waiting','capturing','queued'].includes(note.kind))return Promise.resolve(note);const retry=note?.kind==='waiting';if(!note){note={id,date:today(),createdAt:new Date().toISOString(),mode:'Conversation',notes:raw,result:'Queued for processing.',kind:'queued',roundId,hole,engine,undo:[]};data.notes.push(note);}else{note.notes=raw;note.kind='queued';note.result='Queued for processing.';}if(options.audioReady)note.transcriptionPending=true;clearEntryFeedback();persist();let done;const promise=new Promise(ok=>done=ok);roundPromises.set(id,promise);roundWork.push({id,raw,roundId,hole,retry,engine,providedPlan,options,audioReady:options.audioReady,epoch:accountEpoch,owner:localOwner,done});roundProcessStatus=`Processing… ${roundWork.length+(roundWorker?1:0)} ${roundWork.length+(roundWorker?1:0)===1?'entry':'entries'}`;roundQueueView();runRoundQueue();return promise;}
 function reviewProviderReply(plan,state,raw){
  if(!plan||state.active?.mode!=='round'||requestedCaddieReply(raw))return plan;
+ const ref=Core.resolveHoleReference(raw,state);
+ // Unrelated provider actions still go through strict mismatch handling.
+ if(ref.needsTarget&&plan.operations.some(o=>o.type==='hole'&&(o.score!=null||o.relativeScore!=null)))
+  return {message:'Which hole and result should I record?',needsReview:true,operations:[]};
  const hole=Number(state.active.hole),parts=Core.strokeComponents(raw);
  const score=parts?parts.shots+parts.chips+parts.putts:null;
  const h=state.rounds.find(r=>r.id===state.active.roundId)?.holeData?.find(x=>Number(x.hole)===hole);

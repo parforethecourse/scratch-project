@@ -237,3 +237,20 @@ test('finish endpoint refuses equipment, repetition and history as AI-selected t
   assert.equal(body.plan.needsReview,true,transcript);
  }
 });
+test('score authorization is independent of provider intent, claimed evidence and target',async()=>{
+ for(const intent of ['finish','other']){
+  for(const transcript of ['Earlier I made a bogey','Before this I made a bogey','The hole prior was a bogey','I made a bogey there','I made a bogey, 3','I made a bogey near the oak','Correction: 3 was a bogey','Change three to a bogey','Make the third a bogey','Mark 3 as a bogey','I made a bogey']){
+   const edit=/^(Correction|Change|Make|Mark)/.test(transcript);
+   for(const hole of [3,5]){
+    const {handler}=setup({plan:{intent,evidence:'bogey',message:'Recorded',needsReview:false,operations:[{type:'hole',hole,relativeScore:1}]}});
+    const r=await handler(req({transcript,context:{active:{mode:'round',hole:5},round:{holes:9,holeData:[{hole:3,par:4,score:4},{hole:5,par:4}]}}}));
+    const body=await r.json();
+    const target=edit?3:transcript==='I made a bogey'?5:null;
+    if(intent==='other'&&target&&hole!==target){assert.equal(body.code,'AI_INTENT_MISMATCH',transcript);continue;}
+    assert.equal(r.status,200,transcript);
+    assert.deepEqual(body.plan.operations,hole===target?[{type:'hole',hole,relativeScore:1}]:[],transcript);
+    if(!target)assert.equal(body.plan.needsReview,true,transcript);
+   }
+  }
+ }
+});

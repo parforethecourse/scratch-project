@@ -36,7 +36,9 @@ function simpleTurn(s,r,active){let text=s.replace(/[.!]+$/,'').replace(/^(?:all
  m=text.match(/^(?:i )?(\d+) (?:putts?|putted) for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/);if(m)return plan([{type:'hole',hole,putts:Number(m[1]),relativeScore:deltas[m[2]]}]);
  // A clear final relative result can be saved while the full putting narration stays a note.
  // Do not infer a putt count from a distance or an ambiguous sequence of misses.
- if(/\bputt\b/.test(text)&&!/(?:\bnot\b|\bmaybe\b|\bprobably\b|\?)/.test(text)){m=text.match(/\bin for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/);if(m)return plan([{type:'hole',hole,relativeScore:deltas[m[1]]}]);}return null;
+ const putting=text.split(/\s*(?:,|;|\band\b)\s*/).filter(Boolean);
+ const finish=putting.pop();
+ if(putting.length&&putting.every(c=>/^(?:(?:a |my |the )?(?:\d+[ -](?:foot|feet|ft|yard) )?putt|(?:i )?(?:missed|hit|made) (?:it|(?:my |the |a )?(?:tap[ -]in|putt))(?: left| right| short| long)?)$/.test(c))){m=finish.match(/^in for (?:a |an )?(par|bogey|double bogey|triple bogey|birdie|eagle)$/);if(m)return plan([{type:'hole',hole,relativeScore:deltas[m[1]]}]);}return null;
 }
 // Read-only recap. Only controlled golf terms and numbers enter the Live
 // answer. Never forward arbitrary shot notes or treat the question as a score.
@@ -145,7 +147,8 @@ function strokeFacts(input){
   .replace(/\b(?:on |for )?(?:the )?(?:this|that|current) hole\b/g,'')
   .replace(/\b(?:on |for )?hole (?:number )?\d+\b/g,'').trim()
   .replace(/^what an? (?:hole|round)[,! ]+/,'')
-  .replace(/,\s*which (?:was|is|felt|seemed)\b.*$/,'').trim();
+  .trim();
+ text=engine.withoutAppraisal(text);
  const facts={};
  const ask=()=>({ask:true});
  let events=0;
@@ -307,7 +310,13 @@ function correctedRecap(raw){
 function parse(raw,state){
  const ref=engine.resolveHoleReference(raw,state);
  const text=engine.scoreQuestionIntent(raw)||raw.includes('?')?raw:ref.canonical;
- return previousTurn(text,state)?.plan||clarifyFinish(raw,state,parseStatement(text,state));
+ const plan=previousTurn(text,state)?.plan||clarifyFinish(raw,state,parseStatement(text,state));
+ if(!plan&&state.active?.mode==='round'&&ref.needsTarget&&!engine.scoreQuestionIntent(raw)&&!raw.includes('?')){
+  const last=previousFinish(state);
+  if(last&&!ref.named.size)return askTarget(last,state,raw,null);
+  return {message:'Which hole and result should I record?',needsReview:true,operations:[]};
+ }
+ return plan;
 }
 function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.active?.roundId);if(state.active?.mode!=='round'||!r)return null;// Remove only leading conversational fillers. Keep negatives and questions intact.
  const question=normal(raw).trim();
@@ -364,8 +373,12 @@ function parseStatement(raw,state){const r=state.rounds?.find(r=>r.id===state.ac
  if(/\bforgot to log (?:the )?last \d+ holes\b/.test(s))return {message:'What results should I record for those holes?',needsReview:true,operations:[]};
  m=s.match(/^holes? (\d+) (?:through|to|-) (\d+) (?:were|was|are) (.+)$/);if(m){const values=m[3].split(/\s*,\s*|\s+and\s+/).filter(Boolean);if(values.length!==Number(m[2])-Number(m[1])+1)throw Error();for(let i=0;i<values.length;i++){if(!Object.prototype.hasOwnProperty.call(deltas,values[i]))throw Error();add(Number(m[1])+i,values[i]);}return plan();}
  let text=s.replace(/^(?:actually|correction)[, ]+/,'').replace(/\s*,?\s+not (?:a |an )?(?:birdie|bogey|par|eagle|double bogey).*$/,'').replace(/^i (?:scored|made|got) /,'').replace(/^i /,'').replace(/\s+and\s+(?=(?:i )?(?:on|hole|par|bogey|birdie|eagle|double|triple|quadruple|albatross))/g,', ');
- const clauses=text.split(/\s*[,;]\s*/).filter(Boolean);for(let c of clauses){c=c.replace(/^and /,'').replace(/^i /,'');let combined=c.match(new RegExp('^(?:on |hole )(\\d+) (?:i (?:got|scored|made) (?:a )?|score(?:d)? )?(\\d+)(?: strokes)? (?:for|and|which was) (?:a |an )?('+result+')$'));if(combined){add(combined[1],combined[3],true,combined[2]);continue;} let v=c.match(new RegExp('^(?:a |an )?('+result+') (?:on )?(?:holes? )?(\\d+(?:\\s+and\\s+\\d+)*)$'));if(v){for(const h of v[2].split(/\s+and\s+/))add(h,v[1]);continue;}
- v=c.match(new RegExp('^(?:on )?(?:hole )?(\\d+) (?:was |is |i (?:got|scored|made) )?(?:a |an )?('+result+')(?:\\s+(?:with|for)\\s+(\\d+)(?: strokes)?)?$'));if(v){add(v[1],v[2],true,v[3]);continue;}
+ const clauses=text.split(/\s*[,;]\s*/).filter(Boolean);for(let c of clauses){c=c.replace(/^and /,'').replace(/^i /,'');let combined=c.match(new RegExp('^(?:on |hole )(\\d+) (?:i (?:got|scored|made) (?:a )?|score(?:d)? )?(\\d+)(?: strokes)? (?:for|and|which was) (?:a |an )?('+result+')$'));if(combined){add(combined[1],combined[3],true,combined[2]);continue;} let v=c.match(new RegExp('^(?:a |an )?('+result+') (?:on )?(?:holes? )?(\\d+(?:\\s+and\\s+\\d+)*)$'));if(v){
+  if(clauses.length===1&&!/\b(?:on|holes?)\b/.test(c)&&!v[2].includes(' and '))throw Error('Unlabelled number.');
+  for(const h of v[2].split(/\s+and\s+/))add(h,v[1]);continue;}
+ v=c.match(new RegExp('^(?:on )?(?:hole )?(\\d+) (?:was |is |i (?:got|scored|made) )?(?:a |an )?('+result+')(?:\\s+(?:with|for)\\s+(\\d+)(?: strokes)?)?$'));if(v){
+  if(clauses.length===1&&!/^(?:on|hole) /.test(c))throw Error('Unlabelled number.');
+  add(v[1],v[2],true,v[3]);continue;}
  v=c.match(/^(?:on |hole )(\d+) (?:i (?:got|scored|made) (?:a )?|score(?:d)? |was )?(\d+)(?: strokes)?$/);if(v){add(v[1],v[2],false);continue;}
  v=c.match(new RegExp('^(?:a |an )?('+result+')$'));if(v&&clauses.length===1){add(active,v[1]);continue;}
  return null;}

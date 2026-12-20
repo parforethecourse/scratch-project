@@ -326,6 +326,21 @@ await check('Equipment, streaks and backward references preserve the saved card 
   assert.deepEqual(shots,row.expect==='shot'?[[5,row.club,row.total]]:[],row.say);
  }
 });
+await check('Unrecognized history and numbered edits override a supplied active-hole bogey',async()=>{
+ const wrong={message:'Saved',needsReview:false,operations:[{type:'hole',hole:5,relativeScore:1}]};
+ for(const raw of ['Earlier I made a bogey','Before this I made a bogey','The hole prior was a bogey','I made a bogey there','Correction: 3 was a bogey','Change three to a bogey','Make the third a bogey','Mark 3 as a bogey']){
+  const edit=/^(Correction|Change|Make|Mark)/.test(raw);
+  const result=await page.evaluate(async({raw,wrong})=>{
+   pendingHoleReply=null;data.active.hole=5;data.notes=[];
+   currentRound().holeData=Array.from({length:9},(_,i)=>({hole:i+1,par:4,...(i<4?{score:4}:{})}));
+   const note=await converse(raw,{providedPlan:wrong});
+   return [data.active.hole,currentRound().holeData.map(h=>h.score??null),note.result];
+  },{raw,wrong});
+  assert.equal(result[0],5,raw);
+  assert.deepEqual(result[1],[4,4,edit?5:4,4,null,null,null,null,null],raw);
+  if(!edit)assert.match(result[2],/which hole/i,raw);
+ }
+});
 await check('Live waits for the final transcript, reads the saved hole and discards premature model claims',async()=>{
  await page.evaluate(()=>{stopLiveCaddie();data.notes=[];currentRound().holeData=[{hole:1,par:3,score:1},{hole:2,par:4}];data.active.hole=2;aiSettings.liveMic=true;aiSettings.enabled=true;aiAllowance=null;go('Voice Log');});
  await start();
