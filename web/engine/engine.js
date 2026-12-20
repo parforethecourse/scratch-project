@@ -31,7 +31,7 @@
     let counter = 0;
     const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     /** @type {null|{id:string, kind:string, issuedAt:number, version:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
-    let pending = null;
+    let pending = null, context = null;
     let queue = Promise.resolve();
     const seen = new Set();
     /** Optional app hook: false once the signed-in owner, active round or consent has changed. */
@@ -74,7 +74,8 @@
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
       const qualified = pending?.kind === 'confirm' && pending.decision.reason.split(',').includes('qualifying_remark');
-      const answerShaped = qualified || isAnswer(frame);
+      // Only words that could answer the question are held to its timing rules; anything else is heard fresh.
+      const answerShaped = isAnswer(frame) || (qualified && (!!frame.leadingAffirm || !!frame.leadingDeny || (frame.results.length > 0 && !frame.holes.length)));
       if (pending && (c.promptId !== pending.id || !Number.isFinite(c.startedAt) || (pending.armedAt != null ? c.startedAt < pending.armedAt : c.startedAt <= pending.issuedAt) || c.startedAt > now() || ((cfg.requireArmedPrompt || qualified) && pending.armedAt == null))) {
         // Speech captured before the question was asked cannot answer it.
         if (answerShaped) return out('reject', 'early_answer', null);
@@ -99,21 +100,47 @@
             (A.replyRole(frame, p.kind) === 'affirm' && /^yes[, ]/i.test(text) &&
              frame.tokens.some(t => t.num === expected));
           if (!explicit || (p.decision.requireNumber && !frame.tokens.some(t => t.num === expected))) {
-            // A repeated question has its own playback window and prompt identity. Tell the golfer
-            // which words count, so a "yeah" or a fresh report does not loop on the same question.
-            const again = await act(p.decision, p.frame, card, c);
-            if (again && again.kind === 'confirm' && again.say) again.say = `Please say yes or no. ${again.say}`;
-            return again;
+            // A casual yes ("yeah", "sure") gets the question once more, saying which words count. Anything
+            // else is not an answer: the question is dropped (nothing saved) and the words are heard fresh,
+            // so a question can never trap the conversation.
+            // A bare result with no hole ("bogey") echoes the question, so it is an answer attempt too.
+            const casual = frame.leadingAffirm || A.replyRole(frame, p.kind) === 'affirm' || (frame.results.length > 0 && !frame.holes.length);
+            if (casual && !p.reasked) {
+              const again = await act(p.decision, p.frame, card, c);
+              if (again && again.kind === 'confirm' && again.say) again.say = `Please say yes or no. ${again.say}`;
+              if (pending) pending.reasked = true;
+              return again;
+            }
+            pending = null;
+            if (casual) return out('read', 'not_saved', 'Not saved.');
           }
         }
-        const role = A.replyRole(frame, p.kind);
-        if (role === 'ambiguous') return { kind: p.kind, reason: 'ambiguous_answer', say: p.decision.say, promptId: p.id };
-        if (role === 'new') pending = null;
+        const role = pending ? A.replyRole(frame, p.kind) : 'new';
+        // A reply that opens with yes or no is an answer: an unclear one gets the question once more.
+        // Anything else is not an answer: drop the question and treat the words as a fresh utterance.
+        if (role === 'ambiguous' && (frame.leadingAffirm || frame.leadingDeny)) {
+          if (!p.reasked) { p.reasked = true; return { kind: p.kind, reason: 'ambiguous_answer', say: `Please say yes or no. ${p.decision.say}`, promptId: p.id }; }
+          pending = null; return out('read', 'not_saved', 'Not saved.');
+        }
+        // A result without a hole, given while the app is asking which hole, still lacks the hole: ask once more.
+        if (pending && p.kind === 'ask_target' && frame.results.length && !frame.holes.length) {
+          if (!p.reasked) { p.reasked = true; return { kind: p.kind, reason: 'missing_target', say: p.decision.say, promptId: p.id }; }
+          pending = null; return out('read', 'not_saved', 'Not saved.');
+        }
+        if (role === 'ambiguous' || role === 'new') pending = null;
         const r = pending ? await answer(p, frame, c, card) : null;
         if (r) return r;
         pending = null;
       }
       let decision = P.decide(frame, card, { now: now() });
+      // A quiet hole reference from just before ("Hole seven." ... "Birdie.") owns a bare result that follows.
+      const hint = context && now() - context.at <= PROMPT_MS && card.version === context.version ? context : null;
+      context = null;
+      if (hint && ['commit', 'confirm', 'pending_par'].includes(decision.kind) && decision.changes.length && decision.changes.every(ch => ch.current) && frame.results.length) {
+        if (hint.hole != null && hint.hole >= 1 && hint.hole <= card.holes) decision = P.decide(frame, card, { now: now(), forcedHole: hint.hole, answering: "result" });
+        else decision = { kind: 'ask_target', reason: 'earlier_reference', changes: [], say: SP.say.askTarget(null) };
+      }
+      if (decision.reason === 'ignored' && decision.targetHint) context = { ...decision.targetHint, at: now(), version: card.version };
       // H003-14: "this hole" means the hole that was current when the golfer started speaking.
       if (c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor && (decision.changes.some(ch => ch.current) || (decision.kind === 'ask_result' && decision.hole === card.cursor))) {
         const cands = [c.cursorAtCapture, card.cursor].sort((a, b) => a - b);
@@ -121,7 +148,7 @@
         pending = null;
         return act(decision, frame, card, c);
       }
-      if (decision.kind === 'ask_result' && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
+      if ((decision.kind === 'ask_result' || decision.reason === 'ignored') && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
       if (!current()) return out('reject', 'session_changed', null); // H003-21/22: recheck after every await
       return act(decision, frame, card, c);
     }
@@ -209,7 +236,7 @@
       }
       if (p.kind === 'ask_result') {
         if (no && !hasFacts(frame)) { pending = null; return { kind: 'read', reason: 'cancelled', say: 'Okay.' }; }
-        if (p.hole == null) return { kind: p.kind, reason: 'missing_target', say: p.decision.say, promptId: p.id };
+        if (p.hole == null) return null;
         let f = frame;
         if (!hasFacts(frame) && frame.unexplained.length === 1 && !frame.holes.length) {
           const u = frame.unexplained[0];

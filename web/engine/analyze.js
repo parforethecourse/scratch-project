@@ -157,8 +157,22 @@
   const quoteOf = (text, a, b) => ({ s: a.s, e: b.e, text: text.slice(a.s, b.e) });
 
   /** @param {string} text @returns {Frame} */
+  /**
+   * Speech-to-text slips seen on phones, as general patterns (not phrases):
+   *  - "six iron" heard as "600": a bare hundred (300-900) right after my/a/the/his/her or a shot verb,
+   *    with no unit after it, is that iron. No single golf shot is 300-900 of anything without a unit.
+   *  - "3 wood" heard as "3 would": "would" right after a club number is wood.
+   *  - "pin" heard as "pen" after to/the/of.
+   */
+  function fixSpeech(text) {
+    return text
+      .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
+      .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b/gi, (_, n) => `${n} wood`)
+      .replace(/\b(to|the|of|at)\s+pen\b/gi, (_, w) => `${w} pin`);
+  }
+
   function analyze(text) {
-    text = String(text || '').normalize('NFC');
+    text = fixSpeech(String(text || '').normalize('NFC'));
     const T = segment(tokenize(text));
     const W = (i) => (i >= 0 && i < T.length ? T[i] : null);
     const isWord = (tk, ...ws) => !!tk && !tk.p && ws.includes(tk.t);
@@ -444,7 +458,7 @@
       // a separate neutral remark ("I made a bogey. Windy out here") is commentary.
 
       if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
-        if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i});
+        if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i,unfamiliar:true});
         else frame.commentary.push({seg:tk.seg,quote:q(i)});
       }
     }
