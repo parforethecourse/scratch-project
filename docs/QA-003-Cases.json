@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "status": "proposed design cases only",
+  "fixture": {
+    "owner": "synthetic A",
+    "round": "R",
+    "holes": 9,
+    "par": 4,
+    "cursor": 5,
+    "scores": {
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 4
+    },
+    "journal": [],
+    "priorPrompt": null
+  },
+  "convention": "Each case starts fresh. Setup overrides the fixture. Omitted fields stay unchanged. Scores and stats are changed fields only. No scorecard mutation on read, ask, reject, conflict, replay or local failure. Journal or receipt metadata may change. The provider field is deliberately untrusted.",
+  "cases": [
+    {
+      "id": "H003-01",
+      "name": "Clear current result",
+      "turn": "I made a bogey",
+      "decision": "commit",
+      "scores": {
+        "5": 5
+      },
+      "cursor": 6
+    },
+    {
+      "id": "H003-02",
+      "name": "Current-hole question",
+      "turn": "Did I bogey that hole?",
+      "decision": "read"
+    },
+    {
+      "id": "H003-03",
+      "name": "Numbered correction",
+      "turn": "Change three to a bogey",
+      "decision": "commit",
+      "provider": "Bogey on 5",
+      "scores": {
+        "3": 5
+      }
+    },
+    {
+      "id": "H003-04",
+      "name": "Prior without a number",
+      "turn": "Earlier I made a bogey",
+      "decision": "ask_target",
+      "provider": "Bogey on 5"
+    },
+    {
+      "id": "H003-05",
+      "name": "Contradictory numbers",
+      "turn": "I made bogey on hole 5, correction 3",
+      "decision": "ask_target"
+    },
+    {
+      "id": "H003-06",
+      "name": "Club is equipment",
+      "turn": "I hit my number 7 iron 150",
+      "decision": "commit",
+      "shots": [
+        {
+          "hole": 5,
+          "club": "7 Iron",
+          "total": 150
+        }
+      ]
+    },
+    {
+      "id": "H003-07",
+      "name": "Streak is a count",
+      "turn": "Bogey for the second hole in a row",
+      "decision": "commit",
+      "provider": "Bogey on 2",
+      "scores": {
+        "5": 5
+      },
+      "cursor": 6
+    },
+    {
+      "id": "H003-08",
+      "name": "Unfamiliar phrasing",
+      "turn": "A square on the card for this hole",
+      "decision": "ask_result",
+      "provider": "Bogey on 5"
+    },
+    {
+      "id": "H003-09",
+      "name": "Personal ace",
+      "turn": "I made a hole in one",
+      "decision": "commit",
+      "scores": {
+        "5": 1
+      },
+      "cursor": 6
+    },
+    {
+      "id": "H003-10",
+      "name": "Third person",
+      "turn": "My partner made a hole in one",
+      "decision": "read"
+    },
+    {
+      "id": "H003-11",
+      "name": "Self-corrected narration",
+      "turn": "I hit my driver, no, I hit my three wood, then a six iron, chipped and three putted",
+      "decision": "ask_confirmation",
+      "candidate": {
+        "hole": 5,
+        "strokes": 6
+      },
+      "forbidden": [
+        "count retracted driver",
+        "accept provider total without recount"
+      ]
+    },
+    {
+      "id": "H003-12",
+      "name": "Early confirmation",
+      "turn": "Yes, six",
+      "decision": "reject",
+      "setup": "Input captured before the prompt naming hole 5 and 6 strokes"
+    },
+    {
+      "id": "H003-13",
+      "name": "Confirmed inferred result",
+      "turn": "Yes, six",
+      "decision": "commit",
+      "setup": "Fresh prompt for 6 on 5 after independently counted 3 wood, 6 iron, chip and three putts. Later capture in the same session",
+      "scores": {
+        "5": 6
+      },
+      "cursor": 6,
+      "shots": [
+        "3 Wood",
+        "6 Iron"
+      ],
+      "stats": {
+        "5": {
+          "chips": 1,
+          "putts": 3
+        }
+      }
+    },
+    {
+      "id": "H003-14",
+      "name": "Correct target, stale version",
+      "turn": "Change three to a bogey",
+      "decision": "conflict",
+      "setup": "A second tab changed hole 3 after capture"
+    },
+    {
+      "id": "H003-15",
+      "name": "No known par",
+      "turn": "I made a bogey",
+      "decision": "pending_par",
+      "setup": "Par is unavailable on hole 5",
+      "pending": {
+        "5": {
+          "relativeScore": 1
+        }
+      }
+    },
+    {
+      "id": "H003-16",
+      "name": "Wrong length",
+      "turn": "I made par on hole 12",
+      "decision": "ask_target"
+    },
+    {
+      "id": "H003-17",
+      "name": "Manual edit while offline",
+      "turn": "Manual hole 5, score 5",
+      "decision": "commit",
+      "scores": {
+        "5": 5
+      },
+      "receipt": "device_saved_account_pending"
+    },
+    {
+      "id": "H003-18",
+      "name": "Storage full",
+      "turn": "Manual hole 5, score 5",
+      "decision": "local_failed",
+      "setup": "Fail storage transaction before commit",
+      "forbidden": [
+        "success message",
+        "sync"
+      ]
+    },
+    {
+      "id": "H003-19",
+      "name": "Repeated callback",
+      "turn": "Repeat an already applied batch",
+      "decision": "replay",
+      "setup": "State already includes the first write",
+      "forbidden": [
+        "second application",
+        "new provider call",
+        "additional advance"
+      ]
+    },
+    {
+      "id": "H003-20",
+      "name": "Request ID conflict",
+      "turn": "Reuse a prior ID with changed content",
+      "decision": "reject"
+    },
+    {
+      "id": "H003-21",
+      "name": "Stale owner",
+      "turn": "Late response for member A after switching to B",
+      "decision": "reject",
+      "forbidden": [
+        "expose A data",
+        "mutate either account"
+      ]
+    },
+    {
+      "id": "H003-22",
+      "name": "Late result after closure",
+      "turn": "Receive result after expiry",
+      "decision": "reject"
+    },
+    {
+      "id": "H003-23",
+      "name": "Account acknowledgement lost",
+      "turn": "Reconcile a saved snapshot",
+      "decision": "reconcile",
+      "setup": "Matching owner, digest and committed revision",
+      "receipt": "account_confirmed",
+      "forbidden": [
+        "duplicate score",
+        "provider retry"
+      ]
+    },
+    {
+      "id": "H003-24",
+      "name": "Undo overlap",
+      "turn": "Undo batch that edited hole 3",
+      "decision": "conflict",
+      "setup": "A later edit changed hole 3"
+    },
+    {
+      "id": "H003-25",
+      "name": "Unclear replacement",
+      "turn": "I made birdie on three",
+      "decision": "ask_confirmation",
+      "setup": "Hole 3 already has a different score",
+      "candidate": {
+        "hole": 3,
+        "strokes": 3
+      }
+    },
+    {
+      "id": "H003-26",
+      "name": "Invalid multi-hole batch",
+      "turn": "Change hole 3 to par and hole 12 to bogey",
+      "decision": "ask_target",
+      "forbidden": [
+        "partial commit"
+      ]
+    },
+    {
+      "id": "H003-27",
+      "name": "AI off",
+      "turn": "I made a bogey",
+      "decision": "commit",
+      "setup": "AI, audio and Live disabled",
+      "scores": {
+        "5": 5
+      },
+      "cursor": 6,
+      "forbidden": [
+        "provider request"
+      ]
+    },
+    {
+      "id": "H003-28",
+      "name": "Final hole",
+      "turn": "I made par",
+      "decision": "commit",
+      "setup": "Playing hole 9, holes 1 through 8 saved",
+      "scores": {
+        "9": 4
+      },
+      "cursor": 9
+    }
+  ]
+}
