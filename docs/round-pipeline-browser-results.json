@@ -49,6 +49,7 @@
     "Gemini proposal needs confirmation and empty success prose cannot claim a write",
     "Pre-prompt numbered answers and unnumbered replies never confirm a total",
     "Unattributed ace, correction after advance and unresolved history never update the active hole",
+    "Shared routing resolves spoken ordinals, rejects AI guesses and separates score recovery from history",
     "Live waits for the final transcript, reads the saved hole and discards premature model claims"
   ],
   "errors": []
