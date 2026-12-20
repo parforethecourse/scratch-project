@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/core.test.cjs tests/backend.test.mjs tests/watch.test.mjs tests/journal.test.cjs tests/conversation-engine.test.cjs tests/live-caddie.test.mjs tests/course-stats.test.cjs tests/bag-inputs.test.cjs tests/round-scoring.test.cjs tests/round-summary.test.cjs tests/round-expiry.test.cjs tests/qa-002.test.cjs tests/golf-language.cjs",
-    "verify": "npm test && node tests/database.cjs && node tests/ai-allowance.test.cjs && node tests/round-expiry-database.cjs && node tests/round-pipeline-browser.cjs && node tests/live-browser.cjs",
+    "verify": "npm test && node tests/database.cjs && node tests/ai-allowance.test.cjs && node tests/round-expiry-database.cjs && node tests/round-pipeline-browser.cjs && node tests/live-browser.cjs && node tests/member-browser.cjs",
     "test:browser": "node tests/browser.cjs",
     "prepare:functions": "node scripts/prepare-functions.cjs",
     "start": "node scripts/serve.cjs",

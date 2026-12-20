@@ -4,6 +4,7 @@
     "signed-out landing hides previous local records and navigation",
     "failed sign-in stays private and gives a normal error",
     "a new member never imports the previous member history or AI preference",
+    "account opt-out clears audio and Live and rejects non-boolean preferences",
     "sign-out clears data, drafts, answers and private navigation",
     "original member recovers only their own records and verified reload preserves them",
     "all member pages omit database and deployment setup instructions",

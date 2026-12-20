@@ -3,7 +3,17 @@ let roundSetupCourseId='',roundSetupOpen=false,assistantHealth='Not tested yet.'
 const assistantVoicePage=voicePage,assistantMic=startMic,assistantClear=clearMemberTransient,assistantActivate=activateMember,assistantGo=go;
 clearMemberTransient=function(){stopAssistantCapture(true);assistantAudioRetry=null;assistantHealth='Not tested yet.';speechStatus='';roundSetupOpen=false;roundSetupCourseId='';conversationMode='round';clearTimeout(speechStartTimer);assistantClear();};
 activateMember=async function(...args){const epoch=accountEpoch;await assistantActivate(...args);if(memberVerified&&accountEpoch>=epoch){conversationMode=data.active?.mode||'round';render();}};
-function saveAssistantChoice(name,value){aiSettings={...aiSettings,[name]:value};if(name==='enabled'&&!value)aiSettings.audio=false;localStorage.setItem(key+'-ai-'+session.user.id,JSON.stringify(aiSettings));render();}
+function saveAssistantChoice(name,value){
+ aiSettings={...aiSettings,[name]:value};
+ if(name==='enabled'&&!value){
+  aiSettings.audio=false;
+  aiSettings.liveMic=false;
+  stopAssistantCapture(true);
+ }
+ try{localStorage.setItem(key+'-ai-'+session.user.id,JSON.stringify(aiSettings));}
+ catch{toast('Preference changed for this session only.');}
+ render();
+}
 go=function(p){stopAssistantCapture(true);assistantAudioRetry=null;assistantGo(p);};
 function roundIsConfigured(){const r=currentRound();return data.active?.mode==='round'&&!!r?.course?.trim()&&!!r?.tees?.trim()&&[9,18].includes(Number(r.holes))&&Number.isInteger(data.active.hole)&&data.active.hole>=1&&data.active.hole<=Number(r.holes);}
 function assistantControls(){return `<details class="round-tools"><summary>Voice and assistant</summary><label><input type="checkbox" style="display:inline;width:auto;min-height:0" ${aiSettings.enabled?'checked':''} onchange="saveAssistantChoice('enabled',this.checked)"> AI understanding</label><p class="member-small">Text and golf context are sent to Google when enabled. Free-tier content may be used to improve its products. No precise GPS is sent.</p><label><input type="checkbox" style="display:inline;width:auto;min-height:0" ${aiSettings.audio?'checked':''} ${!aiSettings.enabled?'disabled':''} onchange="saveAssistantChoice('audio',this.checked)"> Let the caddie hear my recording directly</label><p class="member-small">Optional: sends up to 20 seconds of microphone audio to Gemini instead of using phone dictation. Audio is held temporarily in memory and is not saved in your journal or uploaded to file storage. Stops after a pause or another tap. Requires an iPhone test.</p><div class="actions">${button('Test AI connection','testAssistantConnection()')}${button('Test spoken replies',"spokenReply('Your caddie voice is ready.')")}</div><p id="assistantHealth" role="status">${esc(assistantHealth)}</p><p id="speechStatus" role="status">${esc(speechStatus)}</p><small>${aiSettings.enabled?(aiSettings.audio?'Direct audio + Gemini understanding selected.':'Phone dictation + Gemini understanding selected.'):'Local logging selected. AI is off.'} Spoken playback uses your device voice. Free AI requests are limited; no paid fallback.</small></details>`;}

@@ -3,7 +3,6 @@
 const Core=ScratchCore, interpretV2=interpret, settingsV2=settings, bagV2=bag, caddyV2=caddy, voicePageV2=voicePage, dashboardV2=dashboard, holeEditorV2=holeEditor;
 function readPreference(name,fallback=null){try{return localStorage.getItem(name)??fallback}catch{return fallback}}
 let pendingVoice=null, pendingScorecard=null, aiBusy=false, aiAnswer='', aiSettings={enabled:false}, playerPosition=null, gpsError='', gpsWatch=null, mapTarget=null, selectedCourse='',selectedHole=1,competition=readPreference(key+'-competition')!=='false',loadBlocked=false;
-try{aiSettings={...aiSettings,...JSON.parse(localStorage.getItem(key+'-ai')||'{}')}}catch{}
 function safeLoad(){try{if(initialLoadFailed)throw Error('Saved JSON could not be read.');data=validData(data)}catch(e){const raw=readPreference(key)||readPreference('roundlog-v1');if(raw){try{localStorage.setItem(key+'-recovery-'+Date.now(),raw)}catch{}}data=blank();storageOK=false;loadBlocked=true;toast('Saved data needs review. Writes are blocked to protect the original. Restore a valid backup in Settings.');}}
 safeLoad();
 const persistV2=persist;
