@@ -43,19 +43,36 @@
     return { schema: 1, owner, roundId, holes, cursor, status: 'active', expiresAt, version: 0, holeData, lastAdvance: null, applied: {}, log: [], sync: { pending: [], confirmed: null } };
   }
 
-  /** Build events from policy changes. */
-  function toEvents(changes, advance) {
+  /**
+   * A hole is closed once it has a score or a result waiting for its par (or was closed without a score).
+   * Closed holes take only edits the golfer aimed at them by name; unnamed input goes to the open cursor hole.
+   */
+  const isClosed = (h) => !!h && (h.score != null || h.pending != null || h.closed === true);
+
+  /** The next open hole after `from` in playing order, or null when every later hole is closed. */
+  function nextOpen(card, from) {
+    for (let n = from + 1; n <= card.holes; n++) if (!isClosed(card.holeData[n])) return n;
+    return null;
+  }
+
+  /**
+   * Build events from policy changes. Each hole event says how its hole was chosen: 'current' (the open cursor
+   * hole, unnamed) or 'named' (the golfer named it, answered a question about it, or picked it in the form).
+   * Within a change, details come before the result, because recording the result closes the hole and moves on.
+   * Navigation is never an event: the reducer moves the cursor when the cursor hole closes.
+   */
+  function toEvents(changes) {
     const ev = [];
     for (const c of changes) {
-      if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', hole: c.hole, strokes: c.strokes });
-      else if (c.relative != null) ev.push({ type: 'PendingResult', hole: c.hole, relative: c.relative });
+      const t = { hole: c.hole, target: c.current ? 'current' : 'named' };
       const st = {};
       for (const k of ['putts', 'chips', 'penalties']) if (c[k] != null) st[k] = c[k];
-      if (Object.keys(st).length) ev.push({ type: 'SetStats', hole: c.hole, ...st });
-      if (c.removeLast) ev.push({ type: 'RemoveLastShots', hole: c.hole, count: c.removeLast });
-      for (const s of c.shots || []) ev.push({ type: 'RecordShot', hole: c.hole, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) });
+      if (Object.keys(st).length) ev.push({ type: 'SetStats', ...t, ...st });
+      if (c.removeLast) ev.push({ type: 'RemoveLastShots', ...t, count: c.removeLast });
+      for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) });
+      if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
+      else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
     }
-    if (advance) ev.push({ type: 'Navigate', from: advance.from, to: advance.to });
     return ev;
   }
 
@@ -83,11 +100,25 @@
     for (const e of batch.events) if (e.hole != null && !(String(e.hole) in (batch.before || {}))) return reject('missing_before_image');
     const nav = batch.events.find(e => e.type === 'Navigate');
     if (nav && card.cursor !== nav.from) return { status: 'conflict', card, hole: nav.from };
+    // The open hole the golfer was on when they spoke must still be the open hole.
+    if (batch.cursorBefore != null && batch.cursorBefore !== card.cursor) return { status: 'conflict', card, hole: card.cursor };
 
     const next = clone(card);
+    settle(next, now);
     for (const e of batch.events) {
+      // One guard for every writer: unnamed input only reaches the open cursor hole; a closed hole only
+      // changes when the golfer aimed at it. The whole batch is rejected otherwise.
+      if (e.hole != null && e.type !== 'Navigate') {
+        const target = e.target === 'named' ? 'named' : 'current';
+        if (target === 'current') {
+          if (isClosed(next.holeData[e.hole])) return reject('closed_hole');
+          if (next.complete) return reject('round_complete');
+          if (e.hole !== next.cursor) return reject('not_current');
+        }
+      }
       const err = step(next, e, now);
       if (err) return reject(err);
+      settle(next, now);
     }
     const bad = invariant(next);
     if (bad) return reject(bad);
@@ -95,12 +126,24 @@
     next.version = card.version + 1;
     next.applied[batch.batchId] = {
       digest: content, version: next.version,
-      inverse: { holes: clone(batch.before), cursor: card.cursor, lastAdvance: clone(card.lastAdvance) },
-      after: { holes: Object.fromEntries(touched.map(h => [h, clone(next.holeData[h])])), cursor: next.cursor }
+      inverse: { holes: clone(batch.before), cursor: card.cursor, lastAdvance: clone(card.lastAdvance), complete: !!card.complete },
+      after: { holes: Object.fromEntries(touched.map(h => [h, clone(next.holeData[h])])), cursor: next.cursor, complete: !!next.complete }
     };
     next.log.push(batch.batchId);
     next.sync.pending.push(batch.batchId);
     return { status: 'applied', card: next, receipt: { batchId: batch.batchId, version: next.version } };
+  }
+
+  /**
+   * Close-and-advance, inside the same batch: when the cursor hole is closed, move to the next open hole in
+   * playing order; when none is left, the round is complete and takes no more unnamed input.
+   */
+  function settle(c, now) {
+    if (c.complete || !isClosed(c.holeData[c.cursor])) return;
+    const to = nextOpen(c, c.cursor);
+    if (to == null) { c.complete = true; return; }
+    c.lastAdvance = { from: c.cursor, to, at: now };
+    c.cursor = to;
   }
 
   function step(c, e, now) {
@@ -118,6 +161,7 @@
         // Shots that belonged to the next hole ("those last two were on the next hole").
         if (!Number.isInteger(e.count) || e.count < 1 || !h.shots || e.count > h.shots.length) return 'bad_shot_move';
         h.shots.splice(h.shots.length - e.count, e.count); return null;
+      case 'CloseHole': h.closed = true; return null;
       case 'Navigate':
         if (e.to !== e.from + 1 || e.to > c.holes) return 'bad_navigation';
         c.cursor = e.to; c.lastAdvance = { from: e.from, to: e.to, at: now }; return null;
@@ -153,13 +197,17 @@
     if (a.inverse.cursor !== a.after.cursor && card.cursor !== a.after.cursor) return { status: 'conflict', card, hole: card.cursor };
     const next = clone(card);
     for (const [hole, img] of Object.entries(a.inverse.holes)) next.holeData[hole] = clone(img) ?? { par: null, shots: [] };
-    next.cursor = a.inverse.cursor;
-    next.lastAdvance = clone(a.inverse.lastAdvance);
+    // A batch that did not move the cursor (a correction of an earlier hole) must not move it back on Undo.
+    if (a.inverse.cursor !== a.after.cursor || !!a.inverse.complete !== !!a.after.complete) {
+      next.cursor = a.inverse.cursor;
+      next.lastAdvance = clone(a.inverse.lastAdvance);
+      next.complete = !!a.inverse.complete;
+    }
     const bad = invariant(next);
     if (bad) return reject(bad);
     next.version = card.version + 1;
     next.applied[batchId].undone = undoId;
-    next.applied[undoId] = { digest: digest({ undo: batchId }), version: next.version, undoOf: batchId, inverse: { holes: clone(a.after.holes), cursor: card.cursor, lastAdvance: clone(card.lastAdvance) }, after: { holes: clone(a.inverse.holes), cursor: next.cursor } };
+    next.applied[undoId] = { digest: digest({ undo: batchId }), version: next.version, undoOf: batchId, inverse: { holes: clone(a.after.holes), cursor: card.cursor, lastAdvance: clone(card.lastAdvance), complete: !!card.complete }, after: { holes: clone(a.inverse.holes), cursor: next.cursor, complete: !!next.complete } };
     next.log.push(undoId);
     next.sync.pending.push(undoId);
     return { status: 'applied', card: next, receipt: { batchId: undoId, version: next.version } };
@@ -184,5 +232,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen });
 });

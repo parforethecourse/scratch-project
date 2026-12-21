@@ -123,12 +123,12 @@ test('H003-14 stale version: another tab changed hole 3 after capture -> conflic
   assert.equal((await r.card()).holeData[3].score, 6);
 });
 
-test('H003-15 no known par keeps the relative result pending, no score, no advance', async () => {
+test('H003-15 no known par keeps the relative result pending, no score; the hole closes and play moves on (QA-006)', async () => {
   const card = qa003Card(); card.holeData[5].par = null;
   const r = rig({ card }), o = await r.say(caseOf('H003-15').turn);
   assert.equal(o.kind, 'pending_par');
   const c = await r.card();
-  assert.deepEqual(c.holeData[5].pending, { relative: 1 }); assert.equal(c.holeData[5].score, undefined); assert.equal(c.cursor, 5);
+  assert.deepEqual(c.holeData[5].pending, { relative: 1 }); assert.equal(c.holeData[5].score, undefined); assert.equal(c.cursor, 6);
 });
 
 test('H003-17 manual edit while offline: device saved, account pending', async () => {
@@ -158,13 +158,13 @@ test('H003-19 repeated callback: identical batch is a replay with no second effe
   const c = await r.card();
   assert.equal(c.cursor, after.cursor); assert.deepEqual(scores(c), scores(after));
   // An exact replay of the stored batch is a no-op replay.
-  const batch = { batchId: 'b:same', owner: 'synthetic-A', roundId: 'R', events: R.toEvents([{ hole: 5, strokes: 5 }], { from: 5, to: 6 }), before: { 5: { par: 4, shots: [] } } };
+  const batch = { batchId: 'b:same', owner: 'synthetic-A', roundId: 'R', events: R.toEvents([{ hole: 5, strokes: 5, current: true }]), before: { 5: { par: 4, shots: [] } } };
   assert.equal(R.apply(c, batch, { now: T0 }).status, 'replay');
 });
 
 test('H003-20 a reused ID with changed content is rejected', () => {
   let c = qa003Card();
-  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes }], before: { 6: { par: 4, shots: [] } } });
+  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes, target: 'named' }], before: { 6: { par: 4, shots: [] } } });
   c = R.apply(c, b(5), { now: T0 }).card;
   assert.deepEqual(R.apply(c, b(6), { now: T0 }), { status: 'rejected', reason: 'id_reuse' });
 });

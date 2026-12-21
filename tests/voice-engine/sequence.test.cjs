@@ -58,7 +58,9 @@ test('the pick-up check varies its words and understands "keep going" in any wor
     const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, 'Hit lob wedge', keep, 'Hit sand wedge'] });
     const q = turns[EIGHT.length];
     assert.equal(q.reason, 'too_many', keep); lines.add(q.say);
-    assert.equal(turns[EIGHT.length + 1].kind, 'commit', keep);
+    // QA-006: the eighth shot is saved before the question, so "keep counting" only acknowledges.
+    assert.equal(turns[EIGHT.length].kind, 'ask_sequence', keep);
+    assert.equal(turns[EIGHT.length + 1].reason, 'keep_counting', keep);
     assert.equal(turns[EIGHT.length + 2].kind, 'commit', `${keep}: no second pick-up question on the same hole`);
     assert.equal(card.holeData[1].shots.length, 9, keep);
   }
@@ -73,8 +75,9 @@ test('"those were on the next hole" in any wording moves that many shots forward
     const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, 'Hit lob wedge', said, 'Made a 9'] });
     assert.equal(turns[EIGHT.length + 1].kind, 'ask_result', said);
     assert.equal(card.holeData[1].score, 9, said);
-    assert.equal(card.holeData[1].shots.length, 7 - n, said);
-    assert.equal(card.holeData[2].shots.length, n + 1, said);
+    // The eighth shot was saved on 1 before the question; the moved ones leave 1 in the same save as its score.
+    assert.equal(card.holeData[1].shots.length, 8 - n, said);
+    assert.equal(card.holeData[2].shots.length, n, said);
     assert.equal(card.cursor, 2, said);
   }
 });

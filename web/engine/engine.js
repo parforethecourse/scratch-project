@@ -142,21 +142,20 @@
       const hint = context && now() - context.at <= PROMPT_MS && card.version === context.version ? context : null;
       context = null;
       if (hint && ['commit', 'confirm', 'pending_par'].includes(decision.kind) && decision.changes.length && decision.changes.every(ch => ch.current) && frame.results.length) {
-        if (hint.hole != null && hint.hole >= 1 && hint.hole <= card.holes) decision = P.decide(frame, card, { now: now(), forcedHole: hint.hole, answering: "result" });
+        if (hint.hole != null && hint.hole >= 1 && hint.hole <= card.holes) {
+          decision = P.decide(frame, card, { now: now(), forcedHole: hint.hole, answering: 'result' });
+          // A hole mentioned in an earlier breath is a hint, not authority: another hole is read back first.
+          if (hint.hole !== card.cursor && decision.kind === 'commit' && decision.changes.length === 1)
+            decision = { ...decision, kind: 'confirm', reason: 'hinted_hole', say: SP.say.confirm(decision.changes[0], false) };
+        }
         else decision = { kind: 'ask_target', reason: 'earlier_reference', changes: [], say: SP.say.askTarget(null) };
       }
-      // Shot order: a clearly longer club, or a full club after putts, usually means the last hole was finished
-      // without a score. Ask once instead of logging the shot on the wrong hole.
-      if (decision.kind === 'commit' && !frame.results.length && decision.changes.length === 1 && decision.changes[0].current &&
-          decision.changes[0].strokes == null && (decision.changes[0].shots || []).length && card.cursor < card.holes) {
-        const club = decision.changes[0].shots[0].club, hole = card.holeData[card.cursor];
-        const brk = SEQ.breaks(hole, club);
-        const many = !brk && !keepTracking.has(card.cursor) ? SEQ.tooMany(hole, decision.changes[0].shots.length) : null;
-        if (brk) decision = { kind: 'ask_sequence', reason: brk.reason, changes: [], held: decision, hole: card.cursor,
-          say: `${club} on hole ${card.cursor} still?` };
-        else if (many) decision = { kind: 'ask_sequence', reason: 'too_many', changes: [], held: decision, hole: card.cursor,
-          say: SEQ.pickUpLine(many.total, card.cursor, card.version) };
-      }
+      // After the last hole, unnamed input has nowhere to go.
+      if (card.complete && decision.changes.some(ch => ch.current))
+        return out('read', 'round_complete', 'That was the last hole. Name a hole to change a score.');
+      // Shot order (Ben): every shot goes on the open hole unless the order of clubs says a score was skipped.
+      const seq = shotOrder(decision, frame, card);
+      if (seq) return seq(c);
       if (decision.reason === 'ignored' && decision.targetHint) context = { ...decision.targetHint, at: now(), version: card.version };
       // H003-14: "this hole" means the hole that was current when the golfer started speaking.
       if (c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor && (decision.changes.some(ch => ch.current) || (decision.kind === 'ask_result' && decision.hole === card.cursor))) {
@@ -170,6 +169,53 @@
       return act(decision, frame, card, c);
     }
 
+    /**
+     * Shot order for an unnamed report of shots or putts on the open hole. Each shot is checked in the order
+     * spoken. Shots before a break are saved; from the break on they wait for "<club> on hole N still?".
+     * Reaching par + 4 saves first, then asks once, lightly. Returns a turn runner, or null when nothing applies.
+     */
+    function shotOrder(decision, frame, card) {
+      const ch = decision.changes[0];
+      if (decision.kind !== 'commit' || frame.results.length || decision.changes.length !== 1 || !ch.current || ch.strokes != null || ch.hole !== card.cursor) return null;
+      const hole = card.holeData[card.cursor], shots = ch.shots || [];
+      const sim = { shots: [...(hole.shots || [])], putts: hole.putts };
+      let k = -1, brk = null;
+      for (let i = 0; i < shots.length; i++) { brk = SEQ.breaks(sim, shots[i].club); if (brk) { k = i; break; } sim.shots.push(shots[i]); }
+      if (brk) {
+        const held = { kind: 'commit', reason: 'held_shot', changes: [{ hole: card.cursor, par: hole.par ?? null, current: true, shots: shots.slice(k) }] };
+        const ask = { kind: 'ask_sequence', reason: brk.reason, changes: [], held, hole: card.cursor, say: `${shots[k].club} on hole ${card.cursor} still?` };
+        if (k === 0 && !['putts', 'chips', 'penalties'].some(f => ch[f] != null)) return (c) => act(ask, frame, card, c);
+        const first = { ...decision, changes: [{ ...ch, shots: shots.slice(0, k) }] };
+        return (c) => saveThenAsk(first, ask, frame, card, c);
+      }
+      const added = shots.length + Math.max(0, (ch.putts ?? 0) - (hole.putts ?? 0)) + Math.max(0, (ch.penalties ?? 0) - (hole.penalties ?? 0));
+      const many = !keepTracking.has(card.cursor) ? SEQ.tooMany(hole, added) : null;
+      if (many) {
+        const ask = { kind: 'ask_sequence', reason: 'too_many', changes: [], held: null, hole: card.cursor, say: SEQ.pickUpLine(many.total, card.cursor, card.version) };
+        return (c) => saveThenAsk(decision, ask, frame, card, c);
+      }
+      return null;
+    }
+
+    async function saveThenAsk(first, ask, frame, card, c) {
+      const r1 = await commit(first, card, c, null);
+      if (r1.kind !== 'commit' || !r1.card) return r1;
+      const q = await act(ask, frame, r1.card, c);
+      return { ...q, say: `${r1.say} ${q.say}`, receipt: r1.receipt, saved: r1 };
+    }
+
+    /**
+     * One batch closes the open hole and puts the held or moved shots on the next open hole. The reducer moves
+     * the cursor when the result closes the hole, so the shots after it land on the new open hole, and one Undo
+     * reverses all of it.
+     */
+    function closeWithShots(d, card, cur, shots, move) {
+      d.changes = d.changes.map(ch => ch.hole === cur && move ? { ...ch, removeLast: move } : ch);
+      const nxt = R.nextOpen(card, cur);
+      if (shots.length && nxt != null) d.changes = [...d.changes, { hole: nxt, par: card.holeData[nxt]?.par ?? null, current: true, shots }];
+      return d;
+    }
+
     async function withProposal(decision, text, card) {
       const hole = decision.hole;
       const par = card.holeData[hole]?.par ?? null;
@@ -179,7 +225,7 @@
       if (!fresh || fresh.version !== card.version || fresh.status !== 'active' || (fresh.expiresAt != null && now() > fresh.expiresAt)) return decision; // card changed or closed while waiting: drop the reply
       const d = PR.decodeProposal(raw, text, { par });
       if (!d.ok) return { ...decision, proposalRejected: d.reason };
-      const change = { hole, par, ...d.change };
+      const change = { hole, par, ...d.change, current: hole === card.cursor };
       const h = card.holeData[hole];
       if (h && h.score != null && change.strokes != null && h.score !== change.strokes) { change.replace = true; change.before = h.score; }
       const advance = change.strokes != null && hole === card.cursor && !change.replace && hole < card.holes && card.holeData[hole + 1]?.score == null ? { from: hole, to: hole + 1 } : null;
@@ -189,7 +235,7 @@
     async function act(decision, frame, card, c) {
       if (decision.kind === 'commit' || decision.kind === 'pending_par') return commit(decision, card, c, null);
       if (['confirm', 'ask_target', 'ask_result', 'ask_sequence'].includes(decision.kind)) {
-        const events = decision.changes.length ? R.toEvents(decision.changes, decision.advance) : [];
+        const events = decision.changes.length ? R.toEvents(decision.changes) : [];
         pending = { id: newId(), kind: decision.kind, issuedAt: now(), version: card.version, decision, frame, before: R.beforeImage(card, events), cursor: card.cursor, hole: decision.hole };
         return { kind: decision.kind, reason: decision.reason, say: decision.say, promptId: pending.id, decision };
       }
@@ -197,7 +243,7 @@
     }
 
     async function commit(decision, card, c, before) {
-      const events = R.toEvents(decision.changes, decision.advance);
+      const events = R.toEvents(decision.changes);
       const batch = { batchId: c.batchId || `b:${c.id}`, owner: cfg.owner, roundId: cfg.roundId, events, before: before || R.beforeImage(card, events), cursorBefore: card.cursor, source: { captureId: c.id, channel: c.channel } };
       let res;
       if (!current()) return { kind: 'reject', reason: 'session_changed', say: null, decision };
@@ -212,7 +258,10 @@
       if (res.status !== 'applied') return { kind: 'reject', reason: res.reason, say: res.reason === 'session_changed' ? null : SP.say.notSaved('Something did not match.'), decision };
       // A confirmed read-back is announced as saved only now, after the write succeeded.
       const kind = decision.kind === 'pending_par' ? 'pending_par' : 'commit';
-      const said = decision.kind === 'commit' || decision.kind === 'pending_par' ? decision.say : SP.say.saved(decision.changes, decision.advance && decision.advance.to);
+      // What moved is read from the stored card: the reducer closes the hole and advances in the same save.
+      const movedTo = res.card.cursor !== card.cursor ? res.card.cursor : null;
+      let said = decision.kind === 'pending_par' ? decision.say + (movedTo ? ` Now on hole ${movedTo}.` : '') : SP.say.saved(decision.changes, movedTo);
+      if (res.card.complete && !card.complete) said += ' That was the last hole.';
       return { kind, reason: decision.kind === 'confirm' ? 'confirmed' : decision.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision, card: res.card };
     }
 
@@ -262,11 +311,8 @@
         if (!hasFacts(f)) return null;
         pending = null;
         const d = P.decide(f, card, { now: now(), forcedHole: p.hole, answering: 'result' });
-        if (p.decision.held && d.kind === 'commit') {
-          // Shots moved to the next hole leave this one in the same batch as its score.
-          if (p.decision.removeLast) d.changes = d.changes.map(ch => ch.hole === p.hole ? { ...ch, removeLast: p.decision.removeLast } : ch);
-          return commitWithHeld(d, card, c, p.decision.held);
-        }
+        if (p.decision.reason === 'close_previous' && d.kind === 'commit')
+          return commit(closeWithShots(d, card, p.hole, p.decision.carry || [], p.decision.removeLast || 0), card, c, null);
         return act(d, f, card, c);
       }
       return null;
@@ -279,48 +325,40 @@
      * Returns null when the words are not an answer.
      */
     async function sequenceAnswer(p, frame, text, card, c) {
-      const cur = p.hole, held = p.decision.held;
+      const cur = p.hole, heldShots = p.decision.held ? p.decision.held.changes[0].shots : [];
+      const nxt = R.nextOpen(card, cur);
       const named = frame.holes.map(h => h.hole).concat(!hasFacts(frame) && frame.unexplained.length === 1 ? [frame.unexplained[0].value] : []);
       const result = frame.results.some(r => !r.negated);
+      // A score for some other hole ("I made a bogey on hole seven") is not an answer: it is heard fresh, so its
+      // explicit hole is never discarded or replaced.
+      if (result && named.some(h => h !== cur && h !== nxt)) return null;
       const later = named.some(h => h > cur) || SEQ.laterHole(text);
       const same = !later && (!!frame.leadingAffirm || named.includes(cur) || SEQ.staysOnHole(text));
       // "those last couple were on the next hole", in any wording: move that many logged shots forward.
       const move = later ? Math.min(SEQ.movedCount(text), (card.holeData[cur].shots || []).length) : 0;
-      const moved = move ? card.holeData[cur].shots.slice(-move) : [];
-      const heldMoved = moved.length ? { ...held, changes: [{ ...held.changes[0], shots: [...moved, ...held.changes[0].shots] }] } : held;
+      const carry = [...(move ? card.holeData[cur].shots.slice(-move) : []), ...heldShots];
       if (result) {
         pending = null;
         const d = P.decide(stripLead({ ...frame, holes: [] }), card, { now: now(), forcedHole: cur, answering: 'result' });
-        if (d.kind === 'commit') {
-          if (move) d.changes = d.changes.map(ch => ch.hole === cur ? { ...ch, removeLast: move } : ch);
-          // A score alone closes the hole. The held club goes to the next hole when the golfer said so, after putts,
-          // or when it is a tee club; otherwise it was this hole's last shot.
-          const heldClub = held.changes[0].shots[0].club;
-          if (later || frame.leadingDeny || p.decision.reason === 'after_putts' || (SEQ.carry(heldClub) ?? 0) >= 180)
-            return commitWithHeld(d, card, c, heldMoved);
-          d.changes = d.changes.map(ch => ch.hole === cur ? { ...ch, shots: [...(ch.shots || []), ...held.changes[0].shots] } : ch);
-          return commit(d, card, c, null);
-        }
-        return act(d, frame, card, c);
+        if (d.kind !== 'commit') return act(d, frame, card, c);
+        // A score alone closes the hole. Held clubs go to the next hole when the golfer said so, after putts, or
+        // for a tee club; otherwise the held club was this hole's last shot.
+        const teeClub = heldShots.length && (SEQ.carry(heldShots[0].club) ?? 0) >= 180;
+        if (later || frame.leadingDeny || p.decision.reason !== 'longer_club' || teeClub) return commit(closeWithShots(d, card, cur, carry, move), card, c, null);
+        d.changes = d.changes.map(ch => ch.hole === cur ? { ...ch, shots: [...(ch.shots || []), ...heldShots] } : ch);
+        return commit(d, card, c, null);
       }
-      if (same && !frame.leadingDeny) { pending = null; if (p.decision.reason === 'too_many') keepTracking.add(cur); return commit(held, card, c, null); }
+      if (same && !frame.leadingDeny) {
+        pending = null;
+        if (p.decision.reason === 'too_many') { keepTracking.add(cur); return out('read', 'keep_counting', 'Okay, still counting.'); }
+        return commit(p.decision.held, card, c, null);
+      }
       if (frame.leadingDeny || later) {
         pending = null;
-        const ask = { kind: 'ask_result', reason: 'close_previous', changes: [], hole: cur, held: heldMoved, removeLast: move, say: `What did you finish with on hole ${cur}?` };
+        const ask = { kind: 'ask_result', reason: 'close_previous', changes: [], hole: cur, carry, removeLast: move, say: `What did you finish with on hole ${cur}?` };
         return act(ask, frame, card, c);
       }
       return null;
-    }
-
-    /** Save the open hole's score, then the held shot on the hole the cursor moved to. */
-    async function commitWithHeld(d, card, c, held) {
-      const r1 = await commit(d, card, c, null);
-      if (r1.kind !== 'commit' || !r1.card || r1.card.cursor === card.cursor) return r1;
-      const fresh = r1.card, hole = fresh.cursor;
-      const change = { ...held.changes[0], hole, par: fresh.holeData[hole]?.par ?? null, current: true };
-      const r2 = await commit({ kind: 'commit', reason: 'held_shot', changes: [change], advance: null, say: SP.say.saved([change], null) },
-        fresh, { ...c, id: `${c.id}:held`, batchId: undefined }, null);
-      return r2.kind === 'commit' ? { ...r1, say: `${r1.say} ${r2.say}`, card: r2.card } : r1;
     }
 
     async function manual(c, card) {
@@ -331,7 +369,7 @@
       if (f.score != null) { change.strokes = f.score; if (card.holeData[hole]?.score != null) change.replace = true; }
       const decision = { kind: 'commit', reason: 'manual', changes: [change], advance: null, say: SP.say.saved([change], null) };
       // The before-image is what the form showed when the golfer opened it, not what is stored now.
-      const events = R.toEvents(decision.changes, null);
+      const events = R.toEvents(decision.changes);
       const before = c.before !== undefined ? { [hole]: c.before } : R.beforeImage(card, events);
       return commit(decision, card, c, before);
     }
