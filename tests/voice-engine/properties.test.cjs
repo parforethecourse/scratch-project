@@ -168,8 +168,8 @@ test('reducer: random edits, replays and undos keep invariants and undo restores
       if (a.t === 'set') {
         const h = card.holeData[a.hole];
         // Named edits: the golfer chose the hole, so any hole may change (QA-006 guard).
-        const ev = [{ type: h.score != null ? 'CorrectResult' : 'RecordResult', hole: a.hole, strokes: a.strokes, target: 'named' }];
-        if (a.putts != null) ev.push({ type: 'SetStats', hole: a.hole, putts: a.putts, target: 'named' });
+        const ev = [{ type: h.score != null ? 'CorrectResult' : 'RecordResult', hole: a.hole, strokes: a.strokes, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
+        if (a.putts != null) ev.push({ type: 'SetStats', hole: a.hole, putts: a.putts, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } });
         const batch = { batchId: 'b' + i, owner: 'o', roundId: 'R', events: ev, before: R.beforeImage(card, ev) };
         const res = R.apply(card, batch, { now: T0 });
         if ((a.putts ?? h.putts ?? 0) > a.strokes) { assert.equal(res.status, 'rejected'); continue; }
@@ -187,7 +187,7 @@ test('reducer: random edits, replays and undos keep invariants and undo restores
         assert.equal(!!res.card.complete, !!last.before.complete);
         card = res.card;
       } else if (a.t === 'stale') {
-        const ev = [{ type: 'CorrectResult', hole: a.hole, strokes: 7, target: 'named' }];
+        const ev = [{ type: 'CorrectResult', hole: a.hole, strokes: 7, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
         const wrong = { [a.hole]: { ...card.holeData[a.hole], score: 99 } };
         assert.equal(R.apply(card, { batchId: 's' + i, owner: 'o', roundId: 'R', events: ev, before: wrong }, { now: T0 }).status, 'conflict');
       }

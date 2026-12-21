@@ -85,4 +85,4 @@ for (const [name, turns, opts, check] of CASES) {
   });
 }
 // Finding groups that fail today. Remove each as the rebuild fixes it; an unexpected failure elsewhere still fails.
-const KNOWN_FAILING = new Set(['01a', '01b', '02a', '02b', '02c', '03', '04', '05', '06', '07', '08', '09', '10a', '10b', '10c', '10d', '11a', '11b', '11c']);
+const KNOWN_FAILING = new Set(['02a', '02b', '02c', '03', '05', '06', '07', '08', '10a', '10b', '10c', '10d', '11a', '11b', '11c']);

@@ -141,6 +141,18 @@
     if (frame.ambiguousRemark) blockers.push('qualifying_remark');
     if (frame.leadingAffirm && !frame.leadingAffirm.exclaim && !opts.answering) blockers.push('unprompted_yes');
 
+    // Layer 3: each change says why it may touch its hole. A named hole carries the words that named it; a
+    // forced hole carries the engine's answer authority (the golfer answered the app's question). A forced
+    // hole that is the open cursor hole is simply the open hole. Nothing else gets authority.
+    const isClosedHole = (h) => !!h && (h.score != null || h.pending != null || h.closed === true);
+    const openCursor = (hole) => forced != null && hole === card.cursor && !card.complete && !isClosedHole(card.holeData[hole]);
+    const authorityFor = (t) => {
+      if (t.current || openCursor(t.hole)) return {};
+      if (forced != null) return opts.authority ? { auth: opts.authority } : {};
+      const spoken = frame.holes.filter(h => h.hole === t.hole).map(h => h.quote && h.quote.text).filter(Boolean).join(' ');
+      return spoken ? { auth: { kind: 'spoken_hole', quote: spoken } } : {};
+    };
+
     // ---------------------------------------------------------- results per target
     const authority = forced != null || frame.replaceTarget || frame.correction.length > 0;
     const changes = [];
@@ -148,7 +160,7 @@
       const r = resolve(t.hole, t.facts, frame, card, authority);
       if (r.ask) return ask(r.ask, r.reason, r.say, { hole: t.hole, facts: keep(t.facts) });
       if (r.blocker) blockers.push(r.blocker);
-      if (r.change) changes.push({ ...r.change, current: !!t.current });
+      if (r.change) changes.push({ ...r.change, current: !!t.current || openCursor(t.hole), ...authorityFor(t) });
     }
     if (!changes.length) return read('nothing_new', { say: null });
     if (changes.every(c => c.noop)) return read('already_recorded', { say: SP.say.already(changes[0]) });
@@ -348,7 +360,7 @@
    * True when a decision would change scoring data (strokes, stats, shots). A note-only commit (a remark kept on the
    * open hole) is not a scoring write: the "never write" safety rules are about the card, and a note changes no total.
    */
-  const NOTE_ONLY_KEYS = new Set(['hole', 'par', 'note', 'current']);
+  const NOTE_ONLY_KEYS = new Set(['hole', 'par', 'note', 'current', 'auth']);
   function writesScore(d) {
     return !!d && ['commit', 'pending_par'].includes(d.kind) && (d.changes || []).some(c => Object.keys(c).some(k => !NOTE_ONLY_KEYS.has(k)));
   }

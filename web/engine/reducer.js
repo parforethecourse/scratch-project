@@ -55,19 +55,65 @@
     return null;
   }
 
+  /*
+   * Layer 3, write authorization (QA-007). Every hole event carries the authority that lets it touch its hole:
+   *   open_hole    unnamed input; only the open cursor hole, never a closed hole, never after the last hole
+   *   spoken_hole  the golfer named this hole in this capture: the quote must mention the hole
+   *   answer       the golfer answered the app's question about this hole (prompt id); results and counts only
+   *                on a closed hole, never shots or notes
+   *   confirmed    an explicit yes from the closed set below to a read-back (prompt id + the yes word)
+   *   manual       the golfer picked the hole in the form (manual channel only)
+   * No authority, or the wrong one, rejects the whole batch. Nothing is inherited by default.
+   */
+  const EXPLICIT_YES = new Set(['yes', 'yeah', 'yep', 'yup', 'yea', 'ya', 'correct', "that's right", 'thats right', 'confirmed',
+    'confirm', 'affirmative', 'save it', 'log it', 'record it', 'exactly']);
+  const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, first: 1, second: 2, third: 3, fourth: 4,
+    fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14,
+    fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18 };
+  function mentionsHole(quote, hole) {
+    return String(quote || '').toLowerCase().split(/[^a-z0-9]+/).some(w => w === String(hole) || NUM_WORDS[w] === hole || w === `${hole}st` || w === `${hole}nd` || w === `${hole}rd` || w === `${hole}th`);
+  }
+  const STROKE_LIKE = new Set(['RecordShot', 'AddStrokes', 'AddNote', 'RemoveLastShots']);
+  // An event that names no target is unnamed input: the narrowest authority, the open hole only.
+  function authorityOf(e) { return e.auth || (e.target !== 'named' ? { kind: 'open_hole' } : null); }
+  function authorize(c, e, source) {
+    const a = authorityOf(e);
+    if (!a || typeof a !== 'object') return 'no_authority';
+    const closed = isClosed(c.holeData[e.hole]);
+    switch (a.kind) {
+      case 'open_hole':
+        if (closed) return 'closed_hole';
+        if (c.complete) return 'round_complete';
+        return e.hole === c.cursor ? null : 'not_current';
+      case 'spoken_hole': return mentionsHole(a.quote, e.hole) ? null : 'unproven_hole';
+      case 'answer':
+        if (typeof a.promptId !== 'string' || !a.promptId) return 'bad_answer';
+        return STROKE_LIKE.has(e.type) && closed ? 'closed_hole' : null;
+      case 'confirmed':
+        return typeof a.promptId === 'string' && a.promptId && EXPLICIT_YES.has(String(a.yes || '').toLowerCase()) ? null : 'no_explicit_yes';
+      case 'manual': return source && source.channel === 'manual' ? null : 'not_manual';
+      default: return 'no_authority';
+    }
+  }
+
   /**
-   * Build events from policy changes. Each hole event says how its hole was chosen: 'current' (the open cursor
-   * hole, unnamed) or 'named' (the golfer named it, answered a question about it, or picked it in the form).
+   * Build events from engine changes. A change carries its authority (`auth`); an unnamed change (`current`) gets
+   * open_hole. A change with neither gets no authority, and the reducer rejects it: a hole is never assumed.
    * Within a change, details come before the result, because recording the result closes the hole and moves on.
-   * Navigation is never an event: the reducer moves the cursor when the cursor hole closes.
+   * Single strokes ("I chipped", a putter swing) add to the counts; a spoken count ("two putts") sets them.
    */
   function toEvents(changes) {
     const ev = [];
     for (const c of changes) {
-      const t = { hole: c.hole, target: c.current ? 'current' : 'named' };
+      const auth = c.auth || (c.current ? { kind: 'open_hole' } : null);
+      const t = { hole: c.hole, target: c.current ? 'current' : 'named', ...(auth ? { auth } : {}) };
       const st = {};
       for (const k of ['putts', 'chips', 'penalties']) if (c[k] != null) st[k] = c[k];
       if (Object.keys(st).length) ev.push({ type: 'SetStats', ...t, ...st });
+      const add = {};
+      for (const k of ['putts', 'chips', 'penalties']) if (c.add && c.add[k]) add[k] = c.add[k];
+      if (Object.keys(add).length) ev.push({ type: 'AddStrokes', ...t, ...add });
       if (c.removeLast) ev.push({ type: 'RemoveLastShots', ...t, count: c.removeLast });
       for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) });
       if (c.note) ev.push({ type: 'AddNote', ...t, text: c.note });
@@ -107,20 +153,16 @@
     const next = clone(card);
     settle(next, now);
     for (const e of batch.events) {
-      // One guard for every writer: unnamed input only reaches the open cursor hole; a closed hole only
-      // changes when the golfer aimed at it. The whole batch is rejected otherwise.
+      // One guard for every writer (layer 3): each event must carry authority for its hole.
       if (e.hole != null && e.type !== 'Navigate') {
-        const target = e.target === 'named' ? 'named' : 'current';
-        if (target === 'current') {
-          if (isClosed(next.holeData[e.hole])) return reject('closed_hole');
-          if (next.complete) return reject('round_complete');
-          if (e.hole !== next.cursor) return reject('not_current');
-        }
+        const denied = authorize(next, e, batch.source);
+        if (denied) return reject(denied);
       }
       const err = step(next, e, now);
       if (err) return reject(err);
       settle(next, now);
     }
+    reposition(next, now);
     const bad = invariant(next);
     if (bad) return reject(bad);
     const touched = Object.keys(batch.before);
@@ -147,6 +189,19 @@
     c.cursor = to;
   }
 
+  /**
+   * Layer 4: where play is, worked out from the holes themselves after every batch and every Undo. The cursor
+   * stays on an open hole; when it sits on a closed one it moves to the next open hole; the round is complete
+   * only while no hole from the cursor on is open. A targeted Undo that reopens a later hole reopens play there.
+   */
+  function reposition(c, now) {
+    if (!isClosed(c.holeData[c.cursor])) { c.complete = false; return; }
+    const to = nextOpen(c, c.cursor);
+    if (to == null) { c.complete = true; return; }
+    if (to !== c.cursor) c.lastAdvance = { from: c.cursor, to, at: now };
+    c.cursor = to; c.complete = false;
+  }
+
   function step(c, e, now) {
     const h = e.hole != null ? c.holeData[e.hole] : null;
     if (e.hole != null && (!Number.isInteger(e.hole) || e.hole < 1 || e.hole > c.holes || !h)) return 'hole_range';
@@ -157,6 +212,13 @@
         h.score = e.strokes; delete h.pending; return null;
       case 'PendingResult': h.pending = { relative: e.relative }; return null;
       case 'SetStats': for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) h[k] = e[k]; return null;
+      // Each single stroke counts once: two "I chipped" reports are two chips.
+      case 'AddStrokes':
+        for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) {
+          if (!Number.isInteger(e[k]) || e[k] < 1 || e[k] > 10) return 'bad_count';
+          h[k] = (h[k] ?? 0) + e[k];
+        }
+        return null;
       // A mulligan is kept for the golfer's stats but is not a stroke.
       case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club, ...(e.total != null ? { total: e.total, unit: e.unit } : {}), ...(e.mulligan === true ? { mulligan: true } : {}) }); return null;
       case 'RemoveLastShots':
@@ -210,6 +272,7 @@
       next.lastAdvance = clone(a.inverse.lastAdvance);
       next.complete = !!a.inverse.complete;
     }
+    reposition(next, now);
     const bad = invariant(next);
     if (bad) return reject(bad);
     next.version = card.version + 1;
@@ -261,5 +324,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, authorize, mentionsHole, EXPLICIT_YES });
 });

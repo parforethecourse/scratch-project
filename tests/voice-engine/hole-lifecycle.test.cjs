@@ -28,7 +28,7 @@ for (const event of [
 test('an explicit edit of hole 1 with hole 2 open changes only hole 1 and leaves 2 open', () => {
   const card = R.newCard({ owner, roundId, holes: 9, cursor: 2, pars: PARS });
   card.holeData[1].score = 4;
-  const events = R.toEvents([{ hole: 1, strokes: 5, replace: true }]);
+  const events = R.toEvents([{ hole: 1, strokes: 5, replace: true, auth: { kind: 'spoken_hole', quote: 'hole 1' } }]);
   const res = R.apply(card, { owner, roundId, batchId: 'x', cursorBefore: 2, events, before: R.beforeImage(card, events) });
   assert.equal(res.status, 'applied');
   assert.equal(res.card.holeData[1].score, 5); assert.equal(res.card.cursor, 2); assert.equal(R.isClosed(res.card.holeData[2]), false);
@@ -62,7 +62,7 @@ test('property: unnamed input only ever lands on the open cursor hole; play neve
         continue;
       }
       const ch = a.t === 'shot' ? { hole: a.hole, shots: [{ club: '7 Iron' }], current: true }
-        : { hole: a.hole, strokes: a.strokes, current: !a.named, replace: card.holeData[a.hole].score != null };
+        : { hole: a.hole, strokes: a.strokes, current: !a.named, replace: card.holeData[a.hole].score != null, ...(a.named ? { auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } } : {}) };
       const ev = R.toEvents([ch]);
       const res = R.apply(card, { owner, roundId, batchId: 'b' + i, cursorBefore: card.cursor, events: ev, before: R.beforeImage(card, ev) }, { now: 1 });
       const unnamed = ev.every(e => e.target === 'current');

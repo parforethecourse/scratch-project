@@ -275,7 +275,13 @@
 
     /** Handle a capture made while a question was pending. Returns null to treat it as a new statement. */
     async function answer(p, frame, c, card) {
-      const yes = frame.leadingAffirm && !frame.leadingAffirm.exclaim;
+      // Layer 3: only an explicit yes from the closed set confirms. "right", "sure", "ok" are not a yes.
+      const yesWord = frame.leadingAffirm && !frame.leadingAffirm.exclaim ? String(frame.leadingAffirm.quote.text).toLowerCase() : null;
+      const yes = !!yesWord && R.EXPLICIT_YES.has(yesWord);
+      if (p.kind === 'confirm' && yesWord && !yes) {
+        if (!p.reasked) { p.reasked = true; return { kind: 'confirm', reason: 'explicit_yes_needed', say: `Please say yes or no. ${p.decision.say}`, promptId: p.id }; }
+        pending = null; return out('read', 'not_saved', 'Not saved.');
+      }
       const no = !!frame.leadingDeny;
       const numbers = frame.tokens.filter(t => t.num != null).map(t => t.num);
       if (p.kind === 'confirm') {
@@ -285,18 +291,18 @@
             if (p.decision.requireNumber && !numbers.includes(change.strokes)) return { kind: 'confirm', reason: 'number_required', say: `Say yes ${change.strokes} to save ${change.strokes} on hole ${change.hole}.`, promptId: p.id };
             if (numbers.length && !numbers.includes(change.strokes)) { pending = null; return { kind: 'reject', reason: 'number_mismatch', say: SP.say.cancelled(change.hole) }; }
           }
-          return commit(p.decision, card, c, p.before);
+          return commit(confirmed(p, yesWord), card, c, p.before);
         }
         if (no) {
           if (hasFacts(frame)) {
-            const d = P.decide(stripLead(frame), card, { now: now(), forcedHole: change.hole, answering: 'confirm' });
+            const d = P.decide(stripLead(frame), card, { now: now(), forcedHole: change.hole, answering: 'confirm', authority: answerAuth(p, spoken(c)) });
             pending = null;
             return act(d, frame, card, c);
           }
+          // QA-007 01: "no" ends the question and every authority it carried. Nothing is asked again, so the
+          // next words are heard fresh on the open hole.
           pending = null;
-          const hole = change.hole;
-          const d = { kind: 'ask_result', reason: 'denied', changes: [], hole, say: SP.say.cancelled(hole) };
-          return act(d, frame, card, c);
+          return out('read', 'cancelled', 'Okay, not saved.');
         }
         return null;
       }
@@ -305,7 +311,7 @@
         if (hole == null) return no ? (pending = null, { kind: 'read', reason: 'cancelled', say: 'Okay, not saved.' }) : null;
         if (hole < 1 || hole > card.holes) return { kind: 'ask_target', reason: 'out_of_range', say: SP.say.outOfRange(hole, card.holes), promptId: p.id };
         pending = null;
-        const d = P.decide(p.frame, card, { now: now(), forcedHole: hole, answering: 'target' });
+        const d = P.decide(p.frame, card, { now: now(), forcedHole: hole, answering: 'target', authority: answerAuth(p, spoken(c)) });
         return act(d, p.frame, card, c);
       }
       if (p.kind === 'ask_result') {
@@ -318,7 +324,7 @@
         }
         if (!hasFacts(f)) return null;
         pending = null;
-        const d = P.decide(f, card, { now: now(), forcedHole: p.hole, answering: 'result' });
+        const d = P.decide(f, card, { now: now(), forcedHole: p.hole, answering: 'result', authority: answerAuth(p, spoken(c)) });
         if (p.decision.reason === 'close_previous' && d.kind === 'commit')
           return commit(closeWithShots(d, card, p.hole, p.decision.carry || [], p.decision.removeLast || 0), card, c, null);
         return act(d, f, card, c);
@@ -359,7 +365,7 @@
       const carry = [...(move ? card.holeData[cur].shots.slice(-move) : []), ...heldShots];
       if (result) {
         pending = null;
-        const d = P.decide(stripLead({ ...frame, holes: [] }), card, { now: now(), forcedHole: cur, answering: 'result' });
+        const d = P.decide(stripLead({ ...frame, holes: [] }), card, { now: now(), forcedHole: cur, answering: 'result', authority: answerAuth(p, text) });
         if (d.kind !== 'commit') return act(d, frame, card, c);
         // A score alone closes the hole. Held clubs go to the next hole when the golfer said so, after putts, or
         // for a tee club; otherwise the held club was this hole's last shot.
@@ -384,7 +390,7 @@
     async function manual(c, card) {
       const hole = c.hole, f = c.fields || {};
       if (!Number.isInteger(hole) || hole < 1 || hole > card.holes) return out('reject', 'hole_range', null);
-      const change = { hole, par: card.holeData[hole]?.par ?? null };
+      const change = { hole, par: card.holeData[hole]?.par ?? null, auth: { kind: 'manual' } };
       for (const k of ['putts', 'chips', 'penalties']) if (f[k] != null) change[k] = f[k];
       if (f.score != null) { change.strokes = f.score; if (card.holeData[hole]?.score != null) change.replace = true; }
       const decision = { kind: 'commit', reason: 'manual', changes: [change], advance: null, say: SP.say.saved([change], null) };
@@ -415,6 +421,13 @@
   }
 
   const out = (kind, reason, say) => ({ kind, reason, say });
+  const spoken = (c) => String(c && c.text || '').trim();
+  /** Answer authority: the golfer answered this prompt; the reducer allows results and counts with it. */
+  function answerAuth(p, words) { return { kind: 'answer', promptId: p.id, quote: String(words || '').slice(0, 200) }; }
+  /** Stamp an explicit yes on every change of a read-back that has no authority of its own. */
+  function confirmed(p, yesWord) {
+    return { ...p.decision, changes: p.decision.changes.map(ch => ch.current || ch.auth ? ch : { ...ch, auth: { kind: 'confirmed', promptId: p.id, yes: yesWord } }) };
+  }
   function hasFacts(f) { return !!(f.results.length || f.putts.length || f.chips.length || f.penalties.length || f.shots.length || f.chipMentions.length); }
   function isAnswer(f) {
     if (f.leadingAffirm && !f.leadingAffirm.exclaim) return true;

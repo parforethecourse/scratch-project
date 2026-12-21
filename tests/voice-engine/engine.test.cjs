@@ -164,7 +164,7 @@ test('H003-19 repeated callback: identical batch is a replay with no second effe
 
 test('H003-20 a reused ID with changed content is rejected', () => {
   let c = qa003Card();
-  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes, target: 'named' }], before: { 6: { par: 4, shots: [] } } });
+  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes, target: 'named', auth: { kind: 'spoken_hole', quote: 'hole 6' } }], before: { 6: { par: 4, shots: [] } } });
   c = R.apply(c, b(5), { now: T0 }).card;
   assert.deepEqual(R.apply(c, b(6), { now: T0 }), { status: 'rejected', reason: 'id_reuse' });
 });
@@ -246,11 +246,13 @@ test('no, then the real result, saves the real result on the hole that was read 
   assert.equal((await r.card()).holeData[3].score, 6);
 });
 
-test('no on its own cancels and asks for the result', async () => {
+// QA-007 01: "no" ends the read-back and every authority it carried; nothing is asked again.
+test('no on its own cancels without another question', async () => {
   const r = rig(); await r.say('I think I made par');
   r.tick(800); const o = await r.say('No');
-  assert.equal(o.kind, 'ask_result'); assert.equal(o.say, 'Okay, not saved. What did you make on hole 5?');
-  r.tick(800); const a = await r.say('a five');
+  assert.equal(o.kind, 'read'); assert.equal(o.say, 'Okay, not saved.');
+  assert.equal((await r.card()).holeData[5].score, undefined);
+  r.tick(800); const a = await r.say('I made a five');
   assert.equal(a.kind, 'commit'); assert.equal((await r.card()).holeData[5].score, 5);
 });
 
