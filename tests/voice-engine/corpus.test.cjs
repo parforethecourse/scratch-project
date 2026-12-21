@@ -24,9 +24,11 @@ function checkChange(d, card, f, say) {
   assert.ok(c, `${say}: no change for hole ${hole}: ${summary(d)}`);
   const strokes = f.strokes ?? f.score ?? (f.relativeScore != null ? 4 + f.relativeScore : undefined);
   assert.equal(c.strokes, strokes, `${say}: strokes ${summary(d)}`);
-  for (const k of ['putts', 'chips', 'penalties']) if (f[k] !== undefined || c[k] !== undefined) {
+  for (const k of ['putts', 'chips', 'penalties']) if (f[k] !== undefined || c[k] !== undefined || (c.add && c.add[k])) {
     if (k === 'putts' && f.strokes === 1 && f[k] === undefined) continue; // an ace records 0 putts
-    assert.equal(c[k], f[k], `${say}: ${k} ${summary(d)}`);
+    // A single stroke said on its own adds to the hole's count (QA-007 11).
+    const got = c[k] ?? (c.add && c.add[k] ? (card.holeData[hole][k] ?? 0) + c.add[k] : undefined);
+    assert.equal(got, f[k], `${say}: ${k} ${summary(d)}`);
   }
   if (f.shots) assert.deepEqual((c.shots || []).filter(s => s.total != null).map(s => [s.club, s.total]), f.shots, say);
   if (f.club) assert.deepEqual((c.shots || []).map(s => [s.club, s.total]), [[f.club, f.total]], say);

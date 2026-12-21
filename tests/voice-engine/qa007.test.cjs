@@ -1,7 +1,7 @@
 // QA-007 (Codex, qa/007-design-brief @78f6d16): the 24 reproduction sequences as stored-state tests.
 // Each asserts the REQUIRED behaviour from docs/QA-007.md, checked on the stored card after the whole sequence.
-// Rows still failing on the current engine are marked todo: they are the acceptance gate for the four-layer
-// rebuild (docs/Architecture-QA-007.md) and must all pass, without todo, before live scoring.
+// All of them are the acceptance gate for the four-layer rebuild (docs/Architecture-QA-007.md): they all pass,
+// with no todo, and any regression fails the suite.
 const test = require('node:test'), assert = require('node:assert/strict');
 const R = require('../../web/engine/reducer.js'), S = require('../../web/engine/store.js'), E = require('../../web/engine/engine.js');
 
@@ -62,7 +62,8 @@ const CASES = [
   ['10a "not a mulligan" keeps the shot counted', [d, d, 'not a mulligan', b], {}, c => {
     assert.deepEqual(clubs(c, 1), ['Driver', 'Driver']); assert.deepEqual(R.totals(c), { holes: 1, net: 5, gross: 5, mulligans: 0 }); }],
   ['10b "no breakfast ball, it counts"', [d, d, 'no breakfast ball, it counts', b], {}, c => assert.equal(R.totals(c).mulligans, 0)],
-  ['10c "right" does not mark a mulligan', [d, d, 'right', b], {}, c => assert.equal(R.totals(c).mulligans, 0)],
+  ['10c "right" does not mark a mulligan; the question is asked once more and the held shot kept', [d, d, 'right', 'no', b], {}, (c, log) => {
+    assert.equal(log[2].reason, 'explicit_yes_needed'); assert.deepEqual(clubs(c, 1), ['Driver', 'Driver']); assert.equal(R.totals(c).mulligans, 0); }],
   ['10d one mulligan in a sentence with three clubs', ['I hit driver then took a mulligan with driver then hit my seven iron', b], {}, c => {
     assert.deepEqual(clubs(c, 1), ['Driver', 'Driver*', '7 Iron']); assert.deepEqual(R.totals(c), { holes: 1, net: 5, gross: 6, mulligans: 1 }); }],
   // 11 Context rule: each stroke counted once.
@@ -80,9 +81,6 @@ const CASES = [
 for (const [name, turns, opts, check] of CASES) {
   test(name, async (t) => {
     const { card, log } = await run(turns, opts);
-    try { check(card, log); }
-    catch (e) { if (KNOWN_FAILING.has(name.split(' ')[0])) t.todo(`QA-007 open: ${e.message.split('\n')[0]}`); else throw e; }
+    check(card, log);
   });
 }
-// Finding groups that fail today. Remove each as the rebuild fixes it; an unexpected failure elsewhere still fails.
-const KNOWN_FAILING = new Set(['02a', '02b', '02c', '03', '05', '06', '07', '08', '10a', '10b', '10c', '10d', '11a', '11b', '11c']);

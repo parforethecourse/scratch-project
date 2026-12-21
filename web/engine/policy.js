@@ -19,11 +19,13 @@
  *      totals and occupied holes without a replacement verb become a spoken confirmation, not a save.
  */
 (function (root, factory) {
-  const sp = typeof module === 'object' && module.exports ? require('./speech.js') : root.ScratchVoice.speech;
-  const api = factory(sp);
+  const node = typeof module === 'object' && module.exports;
+  const sp = node ? require('./speech.js') : root.ScratchVoice.speech;
+  const v = node ? require('./validate.js') : root.ScratchVoice.validate;
+  const api = factory(sp, v);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.policy = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (SP) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (SP, V) {
   'use strict';
   const RECENT_MS = 120000;
   const NAMES = { '-3': 'albatross', '-2': 'eagle', '-1': 'birdie', 0: 'par', 1: 'bogey', 2: 'double bogey', 3: 'triple bogey', 4: 'quadruple bogey' };
@@ -54,7 +56,7 @@
     const subj = (seg) => frame.subjects[seg] || 'implicit';
     const mine = (f) => ['self', 'implicit'].includes(subj(f.seg));
     const unsure = (f) => ['group', 'unknown'].includes(subj(f.seg));
-    const all = [...frame.results, ...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions];
+    const all = [...frame.results, ...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...(frame.putterSwings || [])];
     const others = all.filter(f => subj(f.seg) === 'other');
     const facts = {
       results: frame.results.filter(r => !r.negated && !others.includes(r)),
@@ -62,10 +64,11 @@
       putts: frame.putts.filter(f => !others.includes(f)),
       chips: frame.chips.filter(f => !others.includes(f)),
       chipMentions: frame.chipMentions.filter(f => !others.includes(f)),
+      putterSwings: (frame.putterSwings || []).filter(f => !others.includes(f)),
       penalties: frame.penalties.filter(f => !others.includes(f)),
       shots: frame.shots.filter(s => !s.retracted && !others.includes(s))
     };
-    const anyFact = facts.results.length || facts.putts.length || facts.chips.length || facts.chipMentions.length || facts.penalties.length || facts.shots.length;
+    const anyFact = facts.results.length || facts.putts.length || facts.chips.length || facts.chipMentions.length || facts.penalties.length || facts.shots.length || facts.putterSwings.length;
     const subjectUnsure = all.some(f => !others.includes(f) && unsure(f));
 
     if (!anyFact) {
@@ -95,7 +98,7 @@
       const kept = facts.results.filter(r => !blocked.has(clauseOf(r.at)));
       if (!kept.length) return read('intent', { say: null });
       facts.results = kept;
-      for (const k of ['putts', 'chips', 'penalties', 'shots', 'chipMentions']) facts[k] = facts[k].filter(f => !blocked.has(f.seg != null ? (frame.tokens.find(t => t.seg === f.seg) || {}).clause : -1));
+      for (const k of ['putts', 'chips', 'penalties', 'shots', 'chipMentions', 'putterSwings']) facts[k] = facts[k].filter(f => !blocked.has(f.seg != null ? (frame.tokens.find(t => t.seg === f.seg) || {}).clause : -1));
     }
 
     // ---------------------------------------------------------- target
@@ -198,7 +201,12 @@
    *  - only a reported score may ask, and the engine asks at most once.
    * A skipped utterance never writes, so data safety is unchanged: silence replaces questions, not saves.
    */
-  function decide(frame, card, opts = {}) {
+  function decide(rawFrame, card, opts = {}) {
+    // Layer 2 first: facts that are not reports of the golfer's shot in this round never reach a decision, and a
+    // capture left with nothing is silent (never a question), answering or not.
+    const frame = V.validate(rawFrame);
+    if (frame.dropped.length && !V.hasFacts(frame) && !frame.question && !frame.readCommand)
+      return { kind: 'read', reason: 'ignored', ignored: 'not_reported', dropped: frame.dropped, changes: [], say: null, hole: card.cursor, aiEligible: false, targetHint: null };
     const d = decideQuiet(frame, card, opts);
     // Shot detail said with golf talk ("driver into the trees on the right"): keep the words as a note on the same
     // change, so one save holds the club and the remark. Only for an unnamed detail save on the open hole.
@@ -237,7 +245,7 @@
       !frame.times.length && !frame.futures.length && !frame.correction.length && !frame.aggregate.length && !frame.question &&
       Object.values(frame.subjects).every(v => v === 'self' || v === 'implicit');
     if (shots.length && clean && card.cursor && card.holeData[card.cursor]) {
-      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club })), current: true };
+      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club, ...(sh.mulligan ? { mulligan: true } : {}) })), current: true };
       return { kind: 'commit', reason: 'clubs_only', changes: [change], advance: null, say: SP.say.saved([change], null) };
     }
     // Design brief: an unnamed remark goes to the open hole silently. Golf talk with no score fact ("into the
@@ -266,7 +274,7 @@
   }
 
   function ask(kind, reason, say, extra) { return { kind, reason, changes: [], say, ...extra }; }
-  function keep(f) { return JSON.parse(JSON.stringify({ results: f.results, putts: f.putts, chips: f.chips, chipMentions: f.chipMentions, penalties: f.penalties, shots: f.shots })); }
+  function keep(f) { return JSON.parse(JSON.stringify({ results: f.results, putts: f.putts, chips: f.chips, chipMentions: f.chipMentions, putterSwings: f.putterSwings || [], penalties: f.penalties, shots: f.shots })); }
   function describeWhat(f) {
     const r = f.results[0];
     if (!r) return f.putts.length ? `${f.putts[0].value} putts` : null;
@@ -280,8 +288,8 @@
     const bySeg = new Map();
     for (const h of frame.holes) { if (!bySeg.has(h.seg)) bySeg.set(h.seg, new Set()); bySeg.get(h.seg).add(h.hole); }
     for (const s of bySeg.values()) if (s.size > 1) return null;
-    const out = new Map(named.map(h => [h, { hole: h, facts: { results: [], negated: [], putts: [], chips: [], chipMentions: [], penalties: [], shots: [] } }]));
-    for (const key of ['results', 'putts', 'chips', 'chipMentions', 'penalties', 'shots']) {
+    const out = new Map(named.map(h => [h, { hole: h, facts: { results: [], negated: [], putts: [], chips: [], chipMentions: [], putterSwings: [], penalties: [], shots: [] } }]));
+    for (const key of ['results', 'putts', 'chips', 'chipMentions', 'putterSwings', 'penalties', 'shots']) {
       for (const f of facts[key]) {
         const hs = bySeg.get(f.seg);
         if (!hs) return null;
@@ -314,7 +322,12 @@
     };
     const P = one(f.putts, 'putts'), C = one(f.chips, 'chips'), N = one(f.penalties, 'penalties');
     if (P.bad || C.bad || N.bad) return { ask: 'ask_result', reason: 'conflicting_' + (P.bad || C.bad || N.bad), say: say.askResult(hole) };
-    let putts = P.v, chips = C.v ?? (f.chipMentions.length ? f.chipMentions.length : null), penalties = N.v;
+    // Layer 4: a single stroke said on its own ("I chipped", "hit my putter") adds to the hole's count; a count
+    // said as a number, or strokes said with the score, describe the hole and set it.
+    const swings = (f.putterSwings || []).length;
+    const single = !f.results.length && C.v == null && !f.shots.length && !f.penalties.length && (f.chipMentions.length || (swings && P.v == null));
+    const add = single ? { ...(f.chipMentions.length ? { chips: f.chipMentions.length } : {}), ...(swings && P.v == null ? { putts: swings } : {}) } : null;
+    let putts = P.v ?? (!single && swings ? swings : null), chips = C.v ?? (!single && f.chipMentions.length ? f.chipMentions.length : null), penalties = N.v;
     if (ace) { if (putts) return { ask: 'ask_result', reason: 'ace_with_putts', say: say.askResult(hole) }; putts = 0; }
     if (strokes != null && (strokes < 1 || strokes > 30)) return { ask: 'ask_result', reason: 'strokes_range', say: say.askResult(hole) };
     if (putts != null && putts > 10) return { ask: 'ask_result', reason: 'putts_range', say: say.askResult(hole) };
@@ -324,7 +337,7 @@
     // A par descriptor must agree with the card, or it may be naming a different hole.
     for (const d of frame.parDescriptors) if (par != null && d.value !== par) return { ask: 'ask_target', reason: 'par_mismatch', say: say.askTarget() };
 
-    const shots = f.shots.map(s => ({ club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) }));
+    const shots = f.shots.map(s => ({ club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) }));
     // A completed score cannot contain fewer strokes than the distinct
     // non-putter shots and reported counts. Never double count a putter.
     const minimum = shots.filter(s=>s.club!=='Putter').length + (putts??0) + (chips??0) + (penalties??0);
@@ -345,6 +358,11 @@
     if (chips != null) change.chips = chips;
     if (penalties != null) change.penalties = penalties;
     if (shots.length) change.shots = shots;
+    if (add && Object.keys(add).length) {
+      const after = { putts: (h.putts ?? 0) + (add.putts ?? 0), chips: (h.chips ?? 0) + (add.chips ?? 0) };
+      if (h.score != null && after.putts + after.chips + (h.penalties ?? 0) > h.score) return { ask: 'ask_result', reason: 'stats_exceed_total', say: say.askResult(hole) };
+      change.add = add;
+    }
 
     if (h.score != null && strokes != null) {
       if (h.score === strokes && putts == null && chips == null && penalties == null && !shots.length) return { change: { ...change, noop: true } };

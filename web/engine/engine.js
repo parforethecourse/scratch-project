@@ -8,10 +8,10 @@
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
   const dep = (n, p) => node ? require(p) : root.ScratchVoice[n];
-  const api = factory(dep('analyze', './analyze.js'), dep('policy', './policy.js'), dep('reducer', './reducer.js'), dep('proposal', './proposal.js'), dep('speech', './speech.js'), dep('sequence', './sequence.js'));
+  const api = factory(dep('analyze', './analyze.js'), dep('policy', './policy.js'), dep('reducer', './reducer.js'), dep('proposal', './proposal.js'), dep('speech', './speech.js'), dep('sequence', './sequence.js'), dep('validate', './validate.js'));
   if (node) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.engine = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (A, P, R, PR, SP, SEQ) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (A, P, R, PR, SP, SEQ, V) {
   'use strict';
   const PROMPT_MS = 90000;
 
@@ -71,7 +71,8 @@
 
       const text = String(c.text || '').trim();
       if (!text) return out('read', 'empty', null);
-      const frame = A.analyze(text);
+      // Layer 1 reads the words; layer 2 keeps only facts that report this golfer's shot in this round.
+      const frame = V.validate(A.analyze(text));
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
       const qualified = pending?.kind === 'confirm' && pending.decision.reason.split(',').includes('qualifying_remark');
@@ -153,6 +154,9 @@
       // After the last hole, unnamed input has nowhere to go.
       if (card.complete && decision.changes.some(ch => ch.current))
         return out('read', 'round_complete', 'That was the last hole. Name a hole to change a score.');
+      // Layer 2 capture check, before any shot-order question (QA-007 03): words captured on a hole that has
+      // closed since carry no unnamed authority. Dropped silently.
+      if (V.staleCapture(c, card, decision)) return out('read', 'captured_on_closed_hole', null);
       // Shot order (Ben): every shot goes on the open hole unless the order of clubs says a score was skipped.
       const seq = shotOrder(decision, frame, card);
       if (seq) return seq(c);
@@ -177,9 +181,14 @@
     function shotOrder(decision, frame, card) {
       const ch = decision.changes[0];
       if (decision.kind !== 'commit' || frame.results.length || decision.changes.length !== 1 || !ch.current || ch.strokes != null || ch.hole !== card.cursor) return null;
+      if (ch.add && !(ch.shots || []).length) { const many = !keepTracking.has(card.cursor) ? SEQ.tooMany(card.holeData[card.cursor], (ch.add.putts || 0) + (ch.add.chips || 0)) : null;
+        if (!many) return null;
+        const ask = { kind: 'ask_sequence', reason: 'too_many', changes: [], held: null, hole: card.cursor, say: SEQ.pickUpLine(many.total, card.cursor, card.version) };
+        return (c) => saveThenAsk(decision, ask, frame, card, c); }
       const hole = card.holeData[card.cursor], shots = ch.shots || [];
-      // Said as a mulligan up front ("took a mulligan with the driver"): recorded as one, no question.
-      if (shots.length && SEQ.saysMulligan(frame.text)) { ch.shots = shots.map(s => ({ ...s, mulligan: true })); return null; }
+      // Said as a mulligan up front ("took a mulligan with the driver"): layer 1 bound the replay to that one
+      // shot, so it is recorded as one and nothing is asked.
+      if (shots.some(s => s.mulligan)) return null;
       const sim = { shots: [...(hole.shots || [])], putts: hole.putts };
       let k = -1, brk = null;
       for (let i = 0; i < shots.length; i++) { brk = SEQ.breaks(sim, shots[i].club); if (brk) { k = i; break; } sim.shots.push(shots[i]); }
@@ -194,7 +203,8 @@
         const first = { ...decision, changes: [{ ...ch, shots: shots.slice(0, k) }] };
         return (c) => saveThenAsk(first, ask, frame, card, c);
       }
-      const added = shots.length + Math.max(0, (ch.putts ?? 0) - (hole.putts ?? 0)) + Math.max(0, (ch.penalties ?? 0) - (hole.penalties ?? 0));
+      const added = shots.length + Math.max(0, (ch.putts ?? 0) - (hole.putts ?? 0)) + Math.max(0, (ch.chips ?? 0) - (hole.chips ?? 0)) +
+        Math.max(0, (ch.penalties ?? 0) - (hole.penalties ?? 0)) + (ch.add ? (ch.add.putts || 0) + (ch.add.chips || 0) + (ch.add.penalties || 0) : 0);
       const many = !keepTracking.has(card.cursor) ? SEQ.tooMany(hole, added) : null;
       if (many) {
         const ask = { kind: 'ask_sequence', reason: 'too_many', changes: [], held: null, hole: card.cursor, say: SEQ.pickUpLine(many.total, card.cursor, card.version) };
@@ -343,16 +353,30 @@
       const nxt = R.nextOpen(card, cur);
       const named = frame.holes.map(h => h.hole).concat(!hasFacts(frame) && frame.unexplained.length === 1 ? [frame.unexplained[0].value] : []);
       const result = frame.results.some(r => !r.negated);
-      // A score for some other hole ("I made a bogey on hole seven") is not an answer: it is heard fresh, so its
-      // explicit hole is never discarded or replaced.
-      if (result && named.some(h => h !== cur && h !== nxt)) return null;
+      // QA-007 02: a score for a named hole ("I made a bogey on hole two") is saved on that hole, never moved to
+      // the open hole and never read as the open hole's score. The open hole keeps no inferred score. The held
+      // shot goes with the golfer: to the named hole when it is a later open hole, otherwise to the open hole.
+      if (result && named.length && !named.includes(cur)) {
+        pending = null;
+        const d = P.decide(stripLead(frame), card, { now: now() });
+        const target = named.length === 1 && named[0] > cur && !R.isClosed(card.holeData[named[0]]) ? named[0] : cur;
+        if (heldShots.length && ['commit', 'confirm'].includes(d.kind)) {
+          const ch = d.changes.find(x => x.hole === target);
+          if (ch) ch.shots = [...(ch.shots || []), ...heldShots];
+          else if (target === cur) d.changes = [{ hole: cur, par: card.holeData[cur]?.par ?? null, current: true, shots: heldShots }, ...d.changes];
+        }
+        return act(d, frame, card, c);
+      }
       // "Are you on hole 2?": yes means a new hole, no means still this one. Other questions ask "still here?".
       const askedNext = ['longer_club', 'after_putts'].includes(p.decision.reason) && nxt != null;
       const later = named.some(h => h > cur) || SEQ.laterHole(text) || (askedNext && !!frame.leadingAffirm && !SEQ.staysOnHole(text));
       // "Was that a mulligan?": mulligan words or yes record it as a mulligan (kept, not a stroke); "it counts",
       // a re-tee, a lost ball or no record a normal stroke on this hole. Explicit words win over yes/no.
       if (p.decision.reason === 'same_club' && !later && !result) {
-        const asMulligan = SEQ.saysMulligan(text) ? true : SEQ.saysCounts(text) ? false : frame.leadingAffirm ? true : frame.leadingDeny || SEQ.staysOnHole(text) ? false : null;
+        // Polarity bound to the mulligan word; only an explicit yes means yes ("right" is not an answer).
+        const asMulligan = V.mulliganAnswer(frame, text, SEQ);
+        // "right" or "sure" sound like a yes but are not one: ask once more instead of dropping the held shot.
+        if (asMulligan == null && frame.leadingAffirm && !p.reasked) { p.reasked = true; return { kind: 'ask_sequence', reason: 'explicit_yes_needed', say: `Please say yes or no. ${p.decision.say}`, promptId: p.id }; }
         if (asMulligan == null) return null;
         pending = null;
         const h = p.decision.held, first = h.changes[0];

@@ -98,8 +98,28 @@
    * Talk about other rounds or habits, not this shot ("yesterday I birdied it", "I always bogey this hole").
    * Never a report for the open hole: dropped silently in quiet mode.
    */
-  const OFF_ROUND = ['yesterday', 'last week', 'last time', 'other day', 'last year', 'last month', 'last round', 'always',
+  const OFF_ROUND = ['that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'yesterday', 'last week', 'last time', 'other day', 'last year', 'last month', 'last round', 'always',
     'usually', 'normally', 'typically', 'generally', 'often', 'every time', 'most times', 'sometimes'];
+  /**
+   * QA-007 evidence classes (layer 1). Each only describes what was said; layer 2 decides what it means.
+   * POSSESSION: owning, buying or losing a club is not a swing ("I bought a new driver").
+   * PERSON_NOUNS: a person or group named by a noun after a determiner ("the group ahead", "my team") is not the golfer.
+   * HYPOTHETICAL: imagined or wished-for play ("imagine I made par").
+   * EVERYDAY_SOUNDS: real words that sound like golf words ("pear", "buggy", "bird"): a sound match on one of these
+   *   is a candidate only, and needs independent golf context.
+   * MULLIGAN_WORDS: a replay of one shot.
+   */
+  const POSSESSION = ['bought', 'buy', 'buying', 'lost', 'lose', 'losing', 'own', 'owns', 'borrow', 'borrowed', 'sold', 'sell',
+    'broke', 'broken', 'ordered', 'order', 'new', 'old', 'spare', 'fitted', 'regripped', 'replaced', 'found', 'forgot', 'left', 'packed',
+    'have', 'has', 'need', 'needs', 'want', 'wants', 'love', 'hate', 'like'];
+  const PERSON_NOUNS = ['man', 'men', 'woman', 'women', 'guy', 'guys', 'lady', 'ladies', 'kid', 'kids', 'boy', 'girl', 'group',
+    'team', 'foursome', 'twosome', 'threesome', 'players', 'player', 'golfer', 'golfers', 'pro', 'caddie', 'caddy', 'marshal',
+    'couple', 'fellow', 'dude', 'gentleman', 'gentlemen', 'opponent', 'opponents', 'teammate', 'teammates', 'everyone', 'somebody', 'someone'];
+  const DETERMINERS = ['the', 'that', 'this', 'a', 'an', 'my', 'our', 'his', 'her', 'their', 'another', 'some', 'one', 'those', 'these', 'other'];
+  const HYPOTHETICAL = ['imagine', 'imagined', 'pretend', 'suppose', 'supposed', 'dream', 'dreamed', 'dreamt', 'dreaming', 'can', 'what if'];
+  const EVERYDAY_SOUNDS = ['pear', 'pears', 'pair', 'pairs', 'peer', 'pour', 'poor', 'pore', 'bar', 'bird', 'birds', 'bert',
+    'buggy', 'buggies', 'baggy', 'boggy', 'boogie', 'bogus', 'buddy', 'beagle', 'eager', 'equal', 'iran', 'aaron', 'diver', 'drover'];
+  const MULLIGAN_WORDS = ['mulligan', 'mulligans', 'mully', 'breakfast ball', 'do over', 'do-over', 'redo', 'freebie', 'free one', 'free shot', 'reload'];
   /** Sides of a target ("on the left", "short side"): a direction, not a place that names another hole. */
   const DIRECTIONS = ['face', 'left', 'right', 'middle', 'center', 'centre', 'side', 'edge', 'lip', 'collar', 'top', 'bottom', 'far side', 'short side', 'long side'];
 
@@ -139,7 +159,7 @@
     'quad bogey', 'quintuple bogey', 'even par',
     'mini driver', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
     'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
-    'just missed', 'barely missed', 'lipped out', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
+    'just missed', 'barely missed', 'lipped out', 'breakfast ball', 'do over', 'free one', 'free shot', 'what if', 'that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
     'correct that', 'i mean', 'scratch that', 'strike that', 'my bad', 'should be', 'make that', 'make it',
     'back there', 'over there', 'came from', 'walked off', 'just finished', 'just played', 'just completed', 'went back',
     'the turn', 'forgot to', 'meant to', 'second to last', 'last week', 'last time', 'other day', 'front nine', 'back nine',
@@ -168,7 +188,7 @@
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
-    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
+    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), POSSESSION: lowerSet(POSSESSION), PERSON_NOUNS: lowerSet(PERSON_NOUNS), DETERMINERS: lowerSet(DETERMINERS), HYPOTHETICAL: lowerSet(HYPOTHETICAL), EVERYDAY_SOUNDS: lowerSet(EVERYDAY_SOUNDS), MULLIGAN_WORDS: lowerSet(MULLIGAN_WORDS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
     INTERJECTIONS: lowerSet(INTERJECTIONS), AFFIRM: lowerSet(AFFIRM), DENY: lowerSet(DENY), QUESTION_OPENERS: lowerSet(QUESTION_OPENERS),
     READ_COMMANDS: lowerSet(READ_COMMANDS), TOTAL_VERBS: lowerSet(TOTAL_VERBS), SHOT_VERBS: lowerSet(SHOT_VERBS),
     CHIP_WORDS: lowerSet(CHIP_WORDS), PUTT_WORDS: lowerSet(PUTT_WORDS), PENALTY_WORDS: lowerSet(PENALTY_WORDS),

@@ -64,7 +64,8 @@
    */
   function tooMany(hole, added) {
     if (!hole || hole.par == null || hole.score != null) return null;
-    const total = (hole.shots || []).filter(s => !s.mulligan).length + (hole.putts || 0) + (hole.penalties || 0) + added;
+    // Every stroke counts once: swings (not mulligans), chips, putts and penalties.
+    const total = (hole.shots || []).filter(s => !s.mulligan).length + (hole.chips || 0) + (hole.putts || 0) + (hole.penalties || 0) + added;
     return total >= hole.par + PICK_UP ? { reason: 'too_many', total } : null;
   }
   const PICK_UP = 4;
