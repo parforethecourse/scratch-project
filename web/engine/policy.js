@@ -187,9 +187,25 @@
    * A skipped utterance never writes, so data safety is unchanged: silence replaces questions, not saves.
    */
   function decide(frame, card, opts = {}) {
+    const d = decideQuiet(frame, card, opts);
+    // Shot detail said with golf talk ("driver into the trees on the right"): keep the words as a note on the same
+    // change, so one save holds the club and the remark. Only for an unnamed detail save on the open hole.
+    const ch = d.changes && d.changes[0];
+    if (d.kind === 'commit' && d.reason !== 'remark' && d.changes.length === 1 && ch.current && ch.strokes == null && ch.relative == null &&
+        (frame.remarkWords || []).some(w => !['drive', 'putt', 'chip', 'yards', 'carry', 'carried'].includes(w)))
+      return { ...d, changes: [{ ...ch, note: frame.text.trim() }] };
+    return d;
+  }
+
+  function decideQuiet(frame, card, opts = {}) {
     const d = decideCore(frame, card, opts);
     if (opts.forcedHole != null || opts.answering) return d;
     const subj = (seg) => frame.subjects[seg] || 'implicit';
+    // Another round or a habit ("yesterday I birdied it", "I always bogey this hole") is not a report: silent.
+    if ((frame.offRound || []).length && !frame.holes.length) return quietIgnore(d, card);
+    // A result owned only by a named person ("Dave got a birdie") is another golfer: never saved, never asked.
+    const named = frame.results.filter(r => !r.negated && subj(r.seg) === 'unknown' && frame.unknownPeople.some(p => p.seg === r.seg));
+    if (named.length && frame.results.every(r => r.negated || named.includes(r) || subj(r.seg) === 'other')) return quietIgnore(d, card);
     const ownResult = frame.results.some(r => !r.negated && subj(r.seg) !== 'other');
     if (ownResult) return d;
     if (d.kind === 'commit' || d.kind === 'pending_par' || d.kind === 'read') return d;
@@ -212,12 +228,29 @@
       const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club })), current: true };
       return { kind: 'commit', reason: 'clubs_only', changes: [change], advance: null, say: SP.say.saved([change], null) };
     }
+    // Design brief: an unnamed remark goes to the open hole silently. Golf talk with no score fact ("into the
+    // bunker on the left", "pured it, bit short") is kept as a note: no question, no receipt, never strokes.
+    // Talk without golf words is chatter and is dropped. The same clean-context test as clubs applies, so a
+    // remark about another golfer, another hole or an earlier time is never filed on the open hole.
+    // A near miss ("lipped out", "just missed") is a remark here, not a plan: only a real future blocks it.
+    const cleanRemark = (!realHedge && !frame.results.length && !frame.holes.length && !history.length && !frame.locations.length &&
+      !frame.times.length && frame.futures.every(f => f.notDone) && !frame.correction.length && !frame.aggregate.length && !frame.question &&
+      Object.values(frame.subjects).every(v => v !== 'other'));
+    if (frame.remarkWords && frame.remarkWords.length && cleanRemark && !frame.putts.length && !frame.chips.length &&
+        !frame.penalties.length && card.cursor && card.holeData[card.cursor] && !card.complete) {
+      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, note: frame.text.trim(), current: true };
+      return { kind: 'commit', reason: 'remark', changes: [change], advance: null, say: null };
+    }
     // A hole reference with no result ("Hole seven", "the par 4 we just played") is remembered quietly, so a
     // bare result that follows goes to that hole, or asks which hole, instead of landing on the current one.
     const hint = !frame.results.length && (frame.holes.length || frame.history.length || frame.requiresTarget)
       ? { hole: frame.holes.length === 1 && !frame.history.length && !frame.requiresTarget ? frame.holes[0].hole : null } : null;
     return { kind: 'read', reason: 'ignored', ignored: d.reason, changes: [], say: null, hole: d.hole ?? card.cursor,
       aiEligible: d.kind === 'ask_result' && !!d.aiEligible, targetHint: hint };
+  }
+
+  function quietIgnore(d, card) {
+    return { kind: 'read', reason: 'ignored', ignored: d.reason, changes: [], say: null, hole: d.hole ?? card.cursor, aiEligible: false, targetHint: null };
   }
 
   function ask(kind, reason, say, extra) { return { kind, reason, changes: [], say, ...extra }; }
@@ -311,5 +344,14 @@
     return { change, blocker };
   }
 
-  return Object.freeze({ decide, RECENT_MS });
+  /**
+   * True when a decision would change scoring data (strokes, stats, shots). A note-only commit (a remark kept on the
+   * open hole) is not a scoring write: the "never write" safety rules are about the card, and a note changes no total.
+   */
+  const NOTE_ONLY_KEYS = new Set(['hole', 'par', 'note', 'current']);
+  function writesScore(d) {
+    return !!d && ['commit', 'pending_par'].includes(d.kind) && (d.changes || []).some(c => Object.keys(c).some(k => !NOTE_ONLY_KEYS.has(k)));
+  }
+
+  return Object.freeze({ decide, writesScore, RECENT_MS });
 });

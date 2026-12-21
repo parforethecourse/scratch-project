@@ -1,0 +1,411 @@
+{
+ "source": "Offline paraphrase set (design brief: AI paraphrases are test data only, never rules). Written by Claude on 2026-12-21 across speaking styles. Card: hole 1 open, par 4, one Driver shot logged. save = score on hole 1 with these strokes; detail = shot/putt detail, no score; note = remark kept silently; ignore = nothing written; no_score = may note or ignore, never a scoring write.",
+ "rows": [
+  {
+   "say": "Made par",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "par",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Got my par",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Easy par there",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Parred it",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Tapped in for par",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Bogey",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Bogeyed it",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Ugh, bogey",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Took a bogey",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Made birdie",
+   "expect": "save",
+   "strokes": 3
+  },
+  {
+   "say": "Birdied it",
+   "expect": "save",
+   "strokes": 3
+  },
+  {
+   "say": "Rolled in the birdie",
+   "expect": "save",
+   "strokes": 3
+  },
+  {
+   "say": "Double",
+   "expect": "save",
+   "strokes": 6
+  },
+  {
+   "say": "Made a double bogey",
+   "expect": "save",
+   "strokes": 6
+  },
+  {
+   "say": "Doubled it",
+   "expect": "save",
+   "strokes": 6
+  },
+  {
+   "say": "I got a 5",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Made a 5",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Five",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Put me down for a 6",
+   "expect": "save",
+   "strokes": 6
+  },
+  {
+   "say": "Write down 4",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Carded a four",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Finished with a six",
+   "expect": "save",
+   "strokes": 6
+  },
+  {
+   "say": "That's a 7 for me",
+   "expect": "save",
+   "strokes": 7
+  },
+  {
+   "say": "Triple",
+   "expect": "save",
+   "strokes": 7
+  },
+  {
+   "say": "Eagle!",
+   "expect": "save",
+   "strokes": 2
+  },
+  {
+   "say": "Made a birdy",
+   "expect": "save",
+   "strokes": 3
+  },
+  {
+   "say": "Boogie",
+   "expect": "save",
+   "strokes": 5
+  },
+  {
+   "say": "Got a pare",
+   "expect": "save",
+   "strokes": 4
+  },
+  {
+   "say": "Hit my 7 iron",
+   "expect": "detail"
+  },
+  {
+   "say": "7 iron to about 20 feet",
+   "expect": "detail"
+  },
+  {
+   "say": "Pitching wedge onto the green",
+   "expect": "detail"
+  },
+  {
+   "say": "Hit a hybrid",
+   "expect": "detail"
+  },
+  {
+   "say": "Smoked a 3 wood",
+   "expect": "detail"
+  },
+  {
+   "say": "Two putts",
+   "expect": "detail"
+  },
+  {
+   "say": "Chipped on",
+   "expect": "detail"
+  },
+  {
+   "say": "Hit my 6 iran",
+   "expect": "detail"
+  },
+  {
+   "say": "Right in the bunker",
+   "expect": "note"
+  },
+  {
+   "say": "Pulled it left",
+   "expect": "note"
+  },
+  {
+   "say": "Little thin but it'll play",
+   "expect": "note"
+  },
+  {
+   "say": "Into the wind here",
+   "expect": "note"
+  },
+  {
+   "say": "Plugged in the face of the bunker",
+   "expect": "note"
+  },
+  {
+   "say": "Just off the green",
+   "expect": "note"
+  },
+  {
+   "say": "Sliced it into the trees",
+   "expect": "note"
+  },
+  {
+   "say": "Lipped out",
+   "expect": "note"
+  },
+  {
+   "say": "Long and right",
+   "expect": "note"
+  },
+  {
+   "say": "Grab me a water",
+   "expect": "ignore"
+  },
+  {
+   "say": "Did you see the game last night",
+   "expect": "ignore"
+  },
+  {
+   "say": "What time is it",
+   "expect": "ignore"
+  },
+  {
+   "say": "Hold on",
+   "expect": "ignore"
+  },
+  {
+   "say": "Beautiful day for it",
+   "expect": "ignore"
+  },
+  {
+   "say": "Turn left at the cart path",
+   "expect": "no_score"
+  },
+  {
+   "say": "I need to call my wife after this",
+   "expect": "ignore"
+  },
+  {
+   "say": "The beer cart is coming",
+   "expect": "ignore"
+  },
+  {
+   "say": "My partner made par",
+   "expect": "no_score"
+  },
+  {
+   "say": "Dave got a birdie",
+   "expect": "no_score"
+  },
+  {
+   "say": "He's in the bunker",
+   "expect": "no_score"
+  },
+  {
+   "say": "If I make this it's a birdie",
+   "expect": "no_score"
+  },
+  {
+   "say": "Putting for par",
+   "expect": "no_score"
+  },
+  {
+   "say": "I need a par here",
+   "expect": "no_score"
+  },
+  {
+   "say": "Going for the green",
+   "expect": "no_score"
+  },
+  {
+   "say": "Yesterday I made a birdie here",
+   "expect": "no_score"
+  },
+  {
+   "say": "I always bogey this hole",
+   "expect": "no_score"
+  },
+  {
+   "say": "Par would be nice",
+   "expect": "no_score"
+  },
+  {
+   "say": "Hope I make par",
+   "expect": "no_score"
+  },
+  {
+   "say": "Almost made birdie",
+   "expect": "no_score"
+  },
+  {
+   "say": "Lipped out for birdie",
+   "expect": "no_score"
+  },
+  {
+   "say": "We all made par",
+   "expect": "no_score"
+  },
+  {
+   "say": "Hit my rescue club",
+   "expect": "detail",
+   "batch": 2
+  },
+  {
+   "say": "Utility off the deck",
+   "expect": "detail",
+   "batch": 2
+  },
+  {
+   "say": "Sam made bogey",
+   "expect": "no_score",
+   "batch": 2
+  },
+  {
+   "say": "Mike just birdied it",
+   "expect": "no_score",
+   "batch": 2
+  },
+  {
+   "say": "Last week I parred this one",
+   "expect": "no_score",
+   "batch": 2
+  },
+  {
+   "say": "I usually double this hole",
+   "expect": "no_score",
+   "batch": 2
+  },
+  {
+   "say": "Normally I make par here",
+   "expect": "no_score",
+   "batch": 2
+  },
+  {
+   "say": "Ball is buried in the lip of the trap",
+   "expect": "note",
+   "batch": 2
+  },
+  {
+   "say": "Short side of the green",
+   "expect": "note",
+   "batch": 2
+  },
+  {
+   "say": "Hooked it way left into the hazard",
+   "expect": "note",
+   "batch": 2
+  },
+  {
+   "say": "Flushed that one",
+   "expect": "note",
+   "batch": 2
+  },
+  {
+   "say": "Skulled it over the green",
+   "expect": "note",
+   "batch": 2
+  },
+  {
+   "say": "Need to pee",
+   "expect": "ignore",
+   "batch": 2
+  },
+  {
+   "say": "Where are the keys",
+   "expect": "ignore",
+   "batch": 2
+  },
+  {
+   "say": "Got a bogie",
+   "expect": "save",
+   "strokes": 5,
+   "batch": 2
+  },
+  {
+   "say": "Signed for a five",
+   "expect": "save",
+   "strokes": 5,
+   "batch": 2
+  },
+  {
+   "say": "Par for me",
+   "expect": "save",
+   "strokes": 4,
+   "batch": 2
+  },
+  {
+   "say": "Ended up with double",
+   "expect": "save",
+   "strokes": 6,
+   "batch": 2
+  },
+  {
+   "say": "Two putt bogey",
+   "expect": "save",
+   "strokes": 5,
+   "batch": 2
+  },
+  {
+   "say": "Hit my lob wedge close",
+   "expect": "detail",
+   "batch": 2
+  }
+ ]
+}

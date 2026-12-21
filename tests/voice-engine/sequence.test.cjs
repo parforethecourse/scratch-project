@@ -38,8 +38,18 @@ test('a non-answer to the shot-order question saves nothing on either hole and t
   assert.deepEqual(card.holeData[2].shots, []);
 });
 
-test('"no" then no score leaves the open hole open and the held shot unsaved', async () => {
-  const { card } = await replay({ pars: PARS, turns: ['Hit 6 iron', 'Driver 280', 'No', 'whatever'] });
+// Brief: the question is "Are you on hole 2? What did you finish with on hole 1?", so "no" means same hole.
+test('"no" to "are you on the next hole" keeps the shot on the open hole', async () => {
+  const { turns, card } = await replay({ pars: PARS, turns: ['Hit 6 iron', 'Driver 280', 'No', 'whatever'] });
+  assert.match(turns[1].say, /Are you on hole 2\?.*hole 1\?/);
+  assert.deepEqual(scores(card), {});
+  assert.equal(card.cursor, 1);
+  assert.deepEqual(card.holeData[1].shots.map(s => s.club), ['6 Iron', 'Driver']);
+  assert.deepEqual(card.holeData[2].shots, []);
+});
+
+test('"yes" then no score leaves the open hole open and the held shot unsaved', async () => {
+  const { card } = await replay({ pars: PARS, turns: ['Hit 6 iron', 'Driver 280', 'Yes', 'whatever'] });
   assert.deepEqual(scores(card), {});
   assert.equal(card.cursor, 1);
   assert.deepEqual(card.holeData[1].shots.map(s => s.club), ['6 Iron']);
@@ -98,4 +108,8 @@ test('mulligan answers work in the golfer\'s own words; gross counts mulligans, 
   assert.equal(putter.turns.filter(t => t.kind === 'ask_sequence').length, 0);
   const { card } = await replay({ pars: PARS, turns: ['Hit my driver', 'Driver again', 'mulligan', 'Made a 4', 'Took a mulligan with the driver', 'Made a 5'] });
   assert.deepEqual(R.totals(card), { holes: 2, net: 9, gross: 11, mulligans: 2 });
+  // Brief: gross and net per hole as well as for the round.
+  assert.deepEqual(R.holeTotals(card.holeData[1]), { net: 4, gross: 5, mulligans: 1 });
+  assert.deepEqual(R.holeTotals(card.holeData[2]), { net: 5, gross: 6, mulligans: 1 });
+  assert.equal(R.holeTotals(card.holeData[3]), null);
 });

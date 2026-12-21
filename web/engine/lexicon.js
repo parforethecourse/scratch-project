@@ -38,7 +38,7 @@
     'driver': 'Driver', 'mini driver': 'Mini Driver', 'putter': 'Putter',
     'pitching wedge': 'Pitching Wedge', 'gap wedge': 'Gap Wedge', 'approach wedge': 'Approach Wedge',
     'sand wedge': 'Sand Wedge', 'lob wedge': 'Lob Wedge', 'wedge': 'Wedge', 'pw': 'Pitching Wedge', 'sw': 'Sand Wedge',
-    'lw': 'Lob Wedge', 'gw': 'Gap Wedge'
+    'lw': 'Lob Wedge', 'gw': 'Gap Wedge', 'hybrid': 'Hybrid', 'rescue': 'Hybrid', 'utility': 'Hybrid'
   };
   const DISTANCE_UNITS = { yard: 'yd', yards: 'yd', yd: 'yd', yds: 'yd', feet: 'ft', foot: 'ft', ft: 'ft', meters: 'm', metres: 'm', meter: 'm', m: 'm', inches: 'in', inch: 'in' };
   const TIME_UNITS = ['pm', 'am', "o'clock", 'oclock', 'minutes', 'minute', 'mins', 'hours', 'hour', 'seconds'];
@@ -80,6 +80,29 @@
     'trees', 'woods', 'cart path', 'flag', 'pin', 'cup', 'hole', 'card', 'scorecard', 'try', 'attempt', 'drive', 'putt',
     'chip', 'shot', 'swing', 'ball', 'number', 'way', 'day', 'round', 'front', 'back'];
 
+  /**
+   * Golf talk that is worth keeping as a note on the open hole (design brief: unnamed remarks go to the open hole
+   * silently). Where the ball went, how it was struck, conditions a caddy would note. Any one of these words makes
+   * a remark with no score fact a note; talk without one is chatter and is dropped. Notes never change strokes.
+   * Place nouns (REMARK_PLACES) count only after "the" or a preposition ("in the water", not "grab me a water").
+   */
+  const REMARK_WORDS = ['green', 'fairway', 'fringe', 'apron', 'rough', 'bunker', 'sand', 'trap', 'water', 'hazard', 'trees',
+    'woods', 'cart path', 'flag', 'pin', 'cup', 'ob', 'bounds', 'lost', 'drop', 'lie', 'slice', 'sliced', 'hook', 'hooked',
+    'shank', 'shanked', 'pured', 'flushed', 'striped', 'chunked', 'fat', 'thin', 'thinned', 'topped', 'skulled', 'duffed',
+    'chili', 'lipped', 'lipped out', 'lip', 'horseshoed', 'short', 'long', 'pulled', 'pushed', 'fade', 'faded', 'draw', 'drew', 'wind',
+    'windy', 'downwind', 'into the wind', 'uphill', 'downhill', 'sidehill', 'divot', 'plugged', 'buried', 'fried egg',
+    'putt', 'chip', 'drive', 'approach', 'layup', 'laid up', 'dogleg', 'carry', 'carried', 'yardage', 'yards'];
+  const REMARK_PLACES = ['green', 'fairway', 'fringe', 'apron', 'rough', 'bunker', 'sand', 'trap', 'water', 'hazard', 'trees',
+    'woods', 'cart path', 'flag', 'pin', 'cup', 'lie', 'drop', 'carry', 'drive', 'approach', 'putt', 'chip'];
+  /**
+   * Talk about other rounds or habits, not this shot ("yesterday I birdied it", "I always bogey this hole").
+   * Never a report for the open hole: dropped silently in quiet mode.
+   */
+  const OFF_ROUND = ['yesterday', 'last week', 'last time', 'other day', 'last year', 'last month', 'last round', 'always',
+    'usually', 'normally', 'typically', 'generally', 'often', 'every time', 'most times', 'sometimes'];
+  /** Sides of a target ("on the left", "short side"): a direction, not a place that names another hole. */
+  const DIRECTIONS = ['face', 'left', 'right', 'middle', 'center', 'centre', 'side', 'edge', 'lip', 'collar', 'top', 'bottom', 'far side', 'short side', 'long side'];
+
   /** Clause boundaries. */
   const SOFT_BREAK = ['and', 'then', 'but', 'so', 'plus', 'after that', 'and then', 'which', 'though', 'although', 'while'];
   const INTERJECTIONS = ['hey', 'hey claude', 'claude', 'ok', 'okay', 'so', 'oh', 'well', 'alright', 'all right', 'um', 'uh',
@@ -116,7 +139,7 @@
     'quad bogey', 'quintuple bogey', 'even par',
     'mini driver', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
     'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
-    'just missed', 'barely missed', 'lipped out', 'did not', 'was not',
+    'just missed', 'barely missed', 'lipped out', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
     'correct that', 'i mean', 'scratch that', 'strike that', 'my bad', 'should be', 'make that', 'make it',
     'back there', 'over there', 'came from', 'walked off', 'just finished', 'just played', 'just completed', 'went back',
     'the turn', 'forgot to', 'meant to', 'second to last', 'last week', 'last time', 'other day', 'front nine', 'back nine',
@@ -145,7 +168,7 @@
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
-    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), SOFT_BREAK: lowerSet(SOFT_BREAK),
+    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
     INTERJECTIONS: lowerSet(INTERJECTIONS), AFFIRM: lowerSet(AFFIRM), DENY: lowerSet(DENY), QUESTION_OPENERS: lowerSet(QUESTION_OPENERS),
     READ_COMMANDS: lowerSet(READ_COMMANDS), TOTAL_VERBS: lowerSet(TOTAL_VERBS), SHOT_VERBS: lowerSet(SHOT_VERBS),
     CHIP_WORDS: lowerSet(CHIP_WORDS), PUTT_WORDS: lowerSet(PUTT_WORDS), PENALTY_WORDS: lowerSet(PENALTY_WORDS),

@@ -81,7 +81,7 @@
         // Speech captured before the question was asked cannot answer it.
         if (answerShaped) return out('reject', 'early_answer', null);
         pending = null;
-      } else if (!pending && answerShaped && frame.leadingAffirm && !hasFacts(frame)) {
+      } else if (!pending && answerShaped && frame.leadingAffirm && !hasFacts(frame) && !(frame.remarkWords || []).length) {
         return out('reject', 'nothing_to_confirm', null);
       }
       if (pending) {
@@ -185,7 +185,10 @@
       for (let i = 0; i < shots.length; i++) { brk = SEQ.breaks(sim, shots[i].club); if (brk) { k = i; break; } sim.shots.push(shots[i]); }
       if (brk) {
         const held = { kind: 'commit', reason: 'held_shot', changes: [{ hole: card.cursor, par: hole.par ?? null, current: true, shots: shots.slice(k) }] };
-        const say = brk.reason === 'same_club' ? SEQ.mulliganLine(shots[k].club, card.cursor, card.version) : `${shots[k].club} on hole ${card.cursor} still?`;
+        const nxt = R.nextOpen(card, card.cursor);
+        // Brief wording: "Are you on the next hole? What did you finish with on this one?"
+        const say = brk.reason === 'same_club' ? SEQ.mulliganLine(shots[k].club, card.cursor, card.version)
+          : nxt != null ? `Are you on hole ${nxt}? What did you finish with on hole ${card.cursor}?` : `${shots[k].club} on hole ${card.cursor} still?`;
         const ask = { kind: 'ask_sequence', reason: brk.reason, changes: [], held, hole: card.cursor, say };
         if (k === 0 && !['putts', 'chips', 'penalties'].some(f => ch[f] != null)) return (c) => act(ask, frame, card, c);
         const first = { ...decision, changes: [{ ...ch, shots: shots.slice(0, k) }] };
@@ -265,6 +268,8 @@
       const movedTo = res.card.cursor !== card.cursor ? res.card.cursor : null;
       let said = decision.kind === 'pending_par' ? decision.say + (movedTo ? ` Now on hole ${movedTo}.` : '') : SP.say.saved(decision.changes, movedTo);
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
+      // A remark filed on the open hole is silent (design brief): no receipt.
+      if (decision.reason === 'remark') said = null;
       return { kind, reason: decision.kind === 'confirm' ? 'confirmed' : decision.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision, card: res.card };
     }
 
@@ -335,7 +340,9 @@
       // A score for some other hole ("I made a bogey on hole seven") is not an answer: it is heard fresh, so its
       // explicit hole is never discarded or replaced.
       if (result && named.some(h => h !== cur && h !== nxt)) return null;
-      const later = named.some(h => h > cur) || SEQ.laterHole(text);
+      // "Are you on hole 2?": yes means a new hole, no means still this one. Other questions ask "still here?".
+      const askedNext = ['longer_club', 'after_putts'].includes(p.decision.reason) && nxt != null;
+      const later = named.some(h => h > cur) || SEQ.laterHole(text) || (askedNext && !!frame.leadingAffirm && !SEQ.staysOnHole(text));
       // "Was that a mulligan?": mulligan words or yes record it as a mulligan (kept, not a stroke); "it counts",
       // a re-tee, a lost ball or no record a normal stroke on this hole. Explicit words win over yes/no.
       if (p.decision.reason === 'same_club' && !later && !result) {
@@ -346,7 +353,7 @@
         const shots = first.shots.map((s, i) => i === 0 && asMulligan ? { ...s, mulligan: true } : s);
         return commit({ ...h, changes: [{ ...first, shots }] }, card, c, null);
       }
-      const same = !later && (!!frame.leadingAffirm || named.includes(cur) || SEQ.staysOnHole(text));
+      const same = !later && ((askedNext ? !!frame.leadingDeny : !!frame.leadingAffirm) || named.includes(cur) || SEQ.staysOnHole(text));
       // "those last couple were on the next hole", in any wording: move that many logged shots forward.
       const move = later ? Math.min(SEQ.movedCount(text), (card.holeData[cur].shots || []).length) : 0;
       const carry = [...(move ? card.holeData[cur].shots.slice(-move) : []), ...heldShots];
@@ -356,17 +363,17 @@
         if (d.kind !== 'commit') return act(d, frame, card, c);
         // A score alone closes the hole. Held clubs go to the next hole when the golfer said so, after putts, or
         // for a tee club; otherwise the held club was this hole's last shot.
-        const teeClub = heldShots.length && (SEQ.carry(heldShots[0].club) ?? 0) >= 180;
-        if (later || frame.leadingDeny || p.decision.reason !== 'longer_club' || teeClub) return commit(closeWithShots(d, card, cur, carry, move), card, c, null);
+        // The question asked what the golfer finished with, so a score closes this hole and the held shot moves on.
+        if (later || askedNext || frame.leadingDeny || p.decision.reason !== 'longer_club') return commit(closeWithShots(d, card, cur, carry, move), card, c, null);
         d.changes = d.changes.map(ch => ch.hole === cur ? { ...ch, shots: [...(ch.shots || []), ...heldShots] } : ch);
         return commit(d, card, c, null);
       }
-      if (same && !frame.leadingDeny) {
+      if (same && (askedNext || !frame.leadingDeny)) {
         pending = null;
         if (p.decision.reason === 'too_many') { keepTracking.add(cur); return out('read', 'keep_counting', 'Okay, still counting.'); }
         return commit(p.decision.held, card, c, null);
       }
-      if (frame.leadingDeny || later) {
+      if (later || (!askedNext && frame.leadingDeny)) {
         pending = null;
         const ask = { kind: 'ask_result', reason: 'close_previous', changes: [], hole: cur, carry, removeLast: move, say: `What did you finish with on hole ${cur}?` };
         return act(ask, frame, card, c);

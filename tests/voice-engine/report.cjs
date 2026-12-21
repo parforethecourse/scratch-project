@@ -19,20 +19,20 @@ for (const [name, rows] of Object.entries(sets)) {
     const d = P.decide(A.analyze(r.say), r.card, { now: T0 });
     if (r.holes) {
       const got = Object.fromEntries(d.changes.map(x => [String(x.hole), x.strokes]));
-      if (WRITE.has(d.kind) && JSON.stringify(got) === JSON.stringify(r.holes)) t.saved++; else if (WRITE.has(d.kind)) { t.wrongSave++; notes.push(`WRONG SAVE  ${r.say}`); } else t.asked++;
+      if (P.writesScore(d) && JSON.stringify(got) === JSON.stringify(r.holes)) t.saved++; else if (P.writesScore(d)) { t.wrongSave++; notes.push(`WRONG SAVE  ${r.say}`); } else t.asked++;
       continue;
     }
     const hole = r.hole ?? r.card.cursor, c = d.changes.find(x => x.hole === hole);
     const strokes = r.strokes ?? r.score ?? (r.relativeScore != null ? r.card.holeData[hole].par + r.relativeScore : undefined);
     const right = c && c.strokes === strokes && (r.putts === undefined || c.putts === r.putts) && d.changes.every(x => x.hole === hole);
-    if (WRITE.has(d.kind)) { if (right) t.saved++; else { t.wrongSave++; notes.push(`WRONG SAVE  ${r.say} -> ${JSON.stringify(d.changes.map(x => [x.hole, x.strokes, x.putts]))}`); } }
+    if (P.writesScore(d)) { if (right) t.saved++; else { t.wrongSave++; notes.push(`WRONG SAVE  ${r.say} -> ${JSON.stringify(d.changes.map(x => [x.hole, x.strokes, x.putts]))}`); } }
     else if (d.kind === 'confirm') { t.confirm++; notes.push(`read back   ${r.say} -> ${d.say}`); }
     else if (d.kind === 'read') { t.silent++; notes.push(`no action   ${r.say} (${d.reason})`); }
     else { t.asked++; notes.push(`asked       ${r.say} -> ${d.say}`); }
   }
   for (const r of neg) {
     const d = P.decide(A.analyze(r.say), r.card, { now: T0 });
-    if (WRITE.has(d.kind)) { t.wrongWrite++; notes.push(`WRONG WRITE ${r.say} -> ${JSON.stringify(d.changes.map(x => [x.hole, x.strokes]))}`); }
+    if (P.writesScore(d)) { t.wrongWrite++; notes.push(`WRONG WRITE ${r.say} -> ${JSON.stringify(d.changes.map(x => [x.hole, x.strokes]))}`); }
   }
   const pct = n => pos.length ? `${(100 * n / pos.length).toFixed(1)}%` : '-';
   console.log(`\n${name}: ${pos.length} reports that should save, ${neg.length} that must not`);

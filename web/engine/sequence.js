@@ -17,6 +17,8 @@
   const ONE_CLUB = 10;
   /** Carry at or above which a club is a full swing club (about a 9 iron and longer). */
   const FULL_CLUB = 115;
+  /** Carry at or above which a club is a tee club (long irons, hybrids, woods, driver). */
+  const TEE_CLUB = 170;
   const NAMED = { 'driver': 230, 'mini driver': 220, 'pitching wedge': 105, 'gap wedge': 95, 'approach wedge': 95, 'wedge': 95,
     'sand wedge': 80, 'lob wedge': 65, 'putter': 0 };
 
@@ -41,7 +43,8 @@
   function breaks(hole, club) {
     const next = carry(club);
     if (next == null || !hole) return null;
-    if (hole.putts != null && hole.putts > 0 && next > 0) return { reason: 'after_putts', last: 'Putter' };
+    // Brief: a tee club after putts means a new hole. A shorter club after putts stays quiet on the open hole.
+    if (hole.putts != null && hole.putts > 0 && next >= TEE_CLUB) return { reason: 'after_putts', last: 'Putter' };
     const all = hole.shots || [];
     // Ben: the same club twice in a row (not putter) asks whether the second was a mulligan.
     const prevShot = all[all.length - 1];
@@ -109,5 +112,5 @@
     return /\b(next|new|different|moved\s+on|teed\s+off|already\s+on|on\s+to)\b/i.test(String(text || ''));
   }
 
-  return Object.freeze({ carry, breaks, tooMany, pickUpLine, mulliganLine, saysMulligan, saysCounts, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, PICK_UP });
+  return Object.freeze({ carry, breaks, tooMany, pickUpLine, mulliganLine, saysMulligan, saysCounts, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, TEE_CLUB, PICK_UP });
 });

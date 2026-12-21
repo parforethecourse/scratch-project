@@ -22,14 +22,14 @@ const FUSED = ['take back the putt with my 7 iron', 'take one back with 2 putts'
 test('remarks built from "harmless" words never save silently (QA-005 allow-list bypasses)', () => {
   for (const r of LIST_BYPASSES) {
     const d = decide(`I made a bogey. ${r}`);
-    assert.ok(!WRITE.has(d.kind), `I made a bogey. ${r} -> ${d.kind}/${d.reason}`);
+    assert.ok(!P.writesScore(d), `I made a bogey. ${r} -> ${d.kind}/${d.reason}`);
   }
 });
 
 test('a revision fused beside a detail (putts, club) never saves silently', () => {
   for (const r of FUSED) {
     const d = decide(`I made a bogey, ${r}`);
-    assert.ok(!WRITE.has(d.kind), `I made a bogey, ${r} -> ${d.kind}/${d.reason}`);
+    assert.ok(!P.writesScore(d), `I made a bogey, ${r} -> ${d.kind}/${d.reason}`);
   }
 });
 
@@ -53,7 +53,7 @@ test('property: any non-detail words after the result are read back with the sam
       const base = decide(report), text = `${report}${sep}${words}`, d = decide(text);
       // Pure detail grammar ("one putt water", "off the green") may save; everything else must not.
       if (words.split(' ').every(w => ['the', 'my', 'a', 'off', 'green', 'putt', 'drive', 'water', 'shot', 'one'].includes(w))) return;
-      assert.ok(!WRITE.has(d.kind), `${text} -> ${d.kind}/${d.reason}`);
+      assert.ok(!P.writesScore(d), `${text} -> ${d.kind}/${d.reason}`);
       if (d.kind === 'confirm') assert.deepEqual(d.changes.map(c => [c.hole, c.strokes]), base.changes.map(c => [c.hole, c.strokes]), text);
     }), { seed: Number(process.env.FC_SEED || 20261220), numRuns: Number(process.env.FC_RUNS || 3000) });
 });

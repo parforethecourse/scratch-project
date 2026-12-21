@@ -40,7 +40,7 @@ test(`parent corpus: ${parent.length} labelled utterances`, () => {
     tally[d.kind === 'commit' ? 'commit' : d.kind === 'confirm' ? 'confirm' : d.kind === 'read' ? 'read' : 'ask']++;
     if (DIVERGENCES[say] && context === 'fifth') { assert.equal(d.kind, DIVERGENCES[say], say); continue; }
     if (expect === 'answer') { assert.equal(d.kind, 'read', say); assert.equal(d.reason, 'question', say); continue; }
-    if (expect === 'ask') { assert.ok(!WRITE.has(d.kind), `${say} must not write: ${summary(d)}`); continue; }
+    if (expect === 'ask') { assert.ok(!P.writesScore(d), `${say} must not write: ${summary(d)}`); continue; }
     if (!remarkReadBack(d)) assert.equal(d.kind, 'commit', `${say}: ${summary(d)}`);
     checkChange(d, card, f, say);
   }
@@ -56,7 +56,7 @@ test(`QA-002 probe corpus: ${extra.length} labelled utterances`, () => {
 function checkExtra({ say, context, expect, holes, ...f }) {
   {
     const card = extraCard(context), d = P.decide(A.analyze(say), card, { now: T0 });
-    if (expect === 'no_write') { assert.ok(!WRITE.has(d.kind), `${say} must not write: ${summary(d)}`); return; }
+    if (expect === 'no_write') { assert.ok(!P.writesScore(d), `${say} must not write: ${summary(d)}`); return; }
     if (expect === 'read') { assert.equal(d.kind, 'read', say); return; }
     if (!(expect === 'commit' && remarkReadBack(d))) assert.equal(d.kind, expect, `${say}: ${summary(d)}`);
     if (holes) {

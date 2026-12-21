@@ -70,6 +70,7 @@
       if (Object.keys(st).length) ev.push({ type: 'SetStats', ...t, ...st });
       if (c.removeLast) ev.push({ type: 'RemoveLastShots', ...t, count: c.removeLast });
       for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) });
+      if (c.note) ev.push({ type: 'AddNote', ...t, text: c.note });
       if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
       else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
     }
@@ -162,6 +163,10 @@
         // Shots that belonged to the next hole ("those last two were on the next hole").
         if (!Number.isInteger(e.count) || e.count < 1 || !h.shots || e.count > h.shots.length) return 'bad_shot_move';
         h.shots.splice(h.shots.length - e.count, e.count); return null;
+      // A remark kept for the golfer: never strokes, never closes the hole.
+      case 'AddNote':
+        if (typeof e.text !== 'string' || !e.text.trim()) return 'bad_note';
+        (h.notes = h.notes || []).push(e.text.trim().slice(0, 280)); return null;
       case 'CloseHole': h.closed = true; return null;
       case 'Navigate':
         if (e.to !== e.from + 1 || e.to > c.holes) return 'bad_navigation';
@@ -180,6 +185,7 @@
       for (const k of ['putts', 'chips', 'penalties']) if (h[k] != null && !(Number.isInteger(h[k]) && h[k] >= 0 && h[k] <= 30)) return k;
       if (h.score != null && (h.putts ?? 0) + (h.chips ?? 0) + (h.penalties ?? 0) > h.score) return 'stats_exceed_score';
       if (h.pending && h.score != null) return 'pending_and_score';
+      if (h.notes && (!Array.isArray(h.notes) || h.notes.some(n => typeof n !== 'string'))) return 'notes';
       if (h.shots && (!Array.isArray(h.shots) || h.shots.some(s => typeof s.club !== 'string' || (s.total != null && !(s.total > 0 && s.total < 1000))))) return 'shot';
     }
     return null;
@@ -219,11 +225,19 @@
    * Net = the scores as recorded (mulligans left out). Gross = net plus the mulligans on those scored holes.
    * This is not the handicap net. Only holes with a score count.
    */
+  /** One hole's two scores: net as recorded, gross with its mulligans added. Null until the hole has a score. */
+  function holeTotals(h) {
+    if (!h || h.score == null) return null;
+    const mulligans = (h.shots || []).filter(s => s.mulligan).length;
+    return { net: h.score, gross: h.score + mulligans, mulligans };
+  }
+
   function totals(card) {
     let net = 0, mulligans = 0, holes = 0;
     for (const h of Object.values(card.holeData)) {
-      if (h.score == null) continue;
-      holes++; net += h.score; mulligans += (h.shots || []).filter(s => s.mulligan).length;
+      const t = holeTotals(h);
+      if (!t) continue;
+      holes++; net += t.net; mulligans += t.mulligans;
     }
     return { holes, net, gross: net + mulligans, mulligans };
   }
@@ -247,5 +261,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals });
 });
