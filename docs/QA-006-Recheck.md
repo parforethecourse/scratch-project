@@ -70,3 +70,14 @@ back (Undo of an unrelated correction), the next shot appended to a finished hol
 | Wrong saves / forbidden writes, all corpora | 0 / 0 |
 | Conversation replays | Ben's log 0 questions; narrated holes 0; shot-order and pick-up scripts exactly their planned questions |
 | App `npm test` | 204 pass |
+
+## Mulligans (Ben, 2026-12-21, branch `claude/mulligan`)
+
+- The same club twice in a row asks whether the second was a mulligan (worded differently each time). Putter is
+  left out. This also answers the driver-twice question.
+- Answers in the golfer's words: "yes", "mulligan", "breakfast ball", "that one doesn't count" record a mulligan;
+  "no", "it counts", "re-tee", "out of bounds", "lost ball" record a normal stroke. Explicit words win over yes/no.
+- Said up front ("took a mulligan with the driver") it is recorded as a mulligan with no question.
+- A mulligan is stored on the shot and is never a stroke. `totals(card)`: **net** = recorded scores, **gross** =
+  net plus mulligans on scored holes (not the handicap net). The sandbox shows a Mulligans row and both totals.
+- Tests: `sequence.test.cjs` (10 wordings, putter exclusion, totals) and `conversations/mulligans.json`.

@@ -31,7 +31,7 @@
     if (change.putts != null) stats.push(`${change.putts} putt${change.putts === 1 ? '' : 's'}`);
     if (change.chips != null) stats.push(`${change.chips} chip${change.chips === 1 ? '' : 's'}`);
     if (change.penalties != null) stats.push(`${change.penalties} penalt${change.penalties === 1 ? 'y' : 'ies'}`);
-    if (change.shots && change.shots.length) stats.push(change.shots.map(s => s.total != null ? `${s.club} ${s.total}` : s.club).join(', '));
+    if (change.shots && change.shots.length) stats.push(change.shots.map(s => (s.total != null ? `${s.club} ${s.total}` : s.club) + (s.mulligan ? ' mulligan' : '')).join(', '));
     if (!bits.length && stats.length) return `${cap(stats.join(', '))} on hole ${change.hole}`;
     return bits.concat(stats).join(', ');
   }

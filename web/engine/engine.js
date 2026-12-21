@@ -178,12 +178,15 @@
       const ch = decision.changes[0];
       if (decision.kind !== 'commit' || frame.results.length || decision.changes.length !== 1 || !ch.current || ch.strokes != null || ch.hole !== card.cursor) return null;
       const hole = card.holeData[card.cursor], shots = ch.shots || [];
+      // Said as a mulligan up front ("took a mulligan with the driver"): recorded as one, no question.
+      if (shots.length && SEQ.saysMulligan(frame.text)) { ch.shots = shots.map(s => ({ ...s, mulligan: true })); return null; }
       const sim = { shots: [...(hole.shots || [])], putts: hole.putts };
       let k = -1, brk = null;
       for (let i = 0; i < shots.length; i++) { brk = SEQ.breaks(sim, shots[i].club); if (brk) { k = i; break; } sim.shots.push(shots[i]); }
       if (brk) {
         const held = { kind: 'commit', reason: 'held_shot', changes: [{ hole: card.cursor, par: hole.par ?? null, current: true, shots: shots.slice(k) }] };
-        const ask = { kind: 'ask_sequence', reason: brk.reason, changes: [], held, hole: card.cursor, say: `${shots[k].club} on hole ${card.cursor} still?` };
+        const say = brk.reason === 'same_club' ? SEQ.mulliganLine(shots[k].club, card.cursor, card.version) : `${shots[k].club} on hole ${card.cursor} still?`;
+        const ask = { kind: 'ask_sequence', reason: brk.reason, changes: [], held, hole: card.cursor, say };
         if (k === 0 && !['putts', 'chips', 'penalties'].some(f => ch[f] != null)) return (c) => act(ask, frame, card, c);
         const first = { ...decision, changes: [{ ...ch, shots: shots.slice(0, k) }] };
         return (c) => saveThenAsk(first, ask, frame, card, c);
@@ -333,6 +336,16 @@
       // explicit hole is never discarded or replaced.
       if (result && named.some(h => h !== cur && h !== nxt)) return null;
       const later = named.some(h => h > cur) || SEQ.laterHole(text);
+      // "Was that a mulligan?": mulligan words or yes record it as a mulligan (kept, not a stroke); "it counts",
+      // a re-tee, a lost ball or no record a normal stroke on this hole. Explicit words win over yes/no.
+      if (p.decision.reason === 'same_club' && !later && !result) {
+        const asMulligan = SEQ.saysMulligan(text) ? true : SEQ.saysCounts(text) ? false : frame.leadingAffirm ? true : frame.leadingDeny || SEQ.staysOnHole(text) ? false : null;
+        if (asMulligan == null) return null;
+        pending = null;
+        const h = p.decision.held, first = h.changes[0];
+        const shots = first.shots.map((s, i) => i === 0 && asMulligan ? { ...s, mulligan: true } : s);
+        return commit({ ...h, changes: [{ ...first, shots }] }, card, c, null);
+      }
       const same = !later && (!!frame.leadingAffirm || named.includes(cur) || SEQ.staysOnHole(text));
       // "those last couple were on the next hole", in any wording: move that many logged shots forward.
       const move = later ? Math.min(SEQ.movedCount(text), (card.holeData[cur].shots || []).length) : 0;

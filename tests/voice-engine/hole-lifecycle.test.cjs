@@ -137,10 +137,11 @@ test('QA-006: a hole mentioned earlier is only a hint: a score for another hole 
 });
 
 test('QA-006: the par + 4 shot is saved before the check, and putts count toward it', async () => {
-  const shots = c => { c.holeData[1].shots = Array(7).fill({ club: '9 Iron' }); };
-  const a = await run([I], { init: shots });
+  const ALT = n => Array.from({ length: n }, (_, i) => ({ club: i % 2 ? 'Wedge' : '9 Iron' }));
+  const shots = c => { c.holeData[1].shots = ALT(7); };
+  const a = await run(['I hit my sand wedge'], { init: shots });
   assert.equal(a.log[0].reason, 'too_many'); assert.equal(a.card.holeData[1].shots.length, 8);
-  const p = await run(['I two putted'], { init: c => { c.holeData[1].shots = Array(6).fill({ club: '9 Iron' }); } });
+  const p = await run(['I two putted'], { init: c => { c.holeData[1].shots = ALT(6); } });
   assert.equal(p.log[0].reason, 'too_many'); assert.equal(p.card.holeData[1].putts, 2);
 });
 

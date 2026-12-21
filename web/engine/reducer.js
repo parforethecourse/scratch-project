@@ -69,7 +69,7 @@
       for (const k of ['putts', 'chips', 'penalties']) if (c[k] != null) st[k] = c[k];
       if (Object.keys(st).length) ev.push({ type: 'SetStats', ...t, ...st });
       if (c.removeLast) ev.push({ type: 'RemoveLastShots', ...t, count: c.removeLast });
-      for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}) });
+      for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) });
       if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
       else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
     }
@@ -156,7 +156,8 @@
         h.score = e.strokes; delete h.pending; return null;
       case 'PendingResult': h.pending = { relative: e.relative }; return null;
       case 'SetStats': for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) h[k] = e[k]; return null;
-      case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club, ...(e.total != null ? { total: e.total, unit: e.unit } : {}) }); return null;
+      // A mulligan is kept for the golfer's stats but is not a stroke.
+      case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club, ...(e.total != null ? { total: e.total, unit: e.unit } : {}), ...(e.mulligan === true ? { mulligan: true } : {}) }); return null;
       case 'RemoveLastShots':
         // Shots that belonged to the next hole ("those last two were on the next hole").
         if (!Number.isInteger(e.count) || e.count < 1 || !h.shots || e.count > h.shots.length) return 'bad_shot_move';
@@ -213,6 +214,20 @@
     return { status: 'applied', card: next, receipt: { batchId: undoId, version: next.version } };
   }
 
+  /**
+   * Round totals (Ben, 2026-12-21). Mulligans are stored per shot and are never strokes in a hole's score.
+   * Net = the scores as recorded (mulligans left out). Gross = net plus the mulligans on those scored holes.
+   * This is not the handicap net. Only holes with a score count.
+   */
+  function totals(card) {
+    let net = 0, mulligans = 0, holes = 0;
+    for (const h of Object.values(card.holeData)) {
+      if (h.score == null) continue;
+      holes++; net += h.score; mulligans += (h.shots || []).filter(s => s.mulligan).length;
+    }
+    return { holes, net, gross: net + mulligans, mulligans };
+  }
+
   /** Content digest of what the account copy must match. */
   function cardDigest(card) { return digest({ owner: card.owner, roundId: card.roundId, holeData: card.holeData, cursor: card.cursor }); }
 
@@ -232,5 +247,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals });
 });

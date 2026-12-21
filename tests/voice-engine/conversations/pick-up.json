@@ -1,15 +1,25 @@
 {
  "source": "Ben's pick-up check (2026-12-20): at par + 4 strokes on a hole, one light question. 'Keep tracking' (any wording) stays on the hole and never asks again there; 'those last couple were on the next hole' (any wording) moves them forward.",
- "pars": {"1":4,"2":4,"3":3,"4":5,"5":4,"6":4,"7":3,"8":4,"9":5},
+ "pars": {
+  "1": 4,
+  "2": 4,
+  "3": 3,
+  "4": 5,
+  "5": 4,
+  "6": 4,
+  "7": 3,
+  "8": 4,
+  "9": 5
+ },
  "questions": 2,
  "turns": [
   "Driver into the trees",
   "Punched out with a 9 iron",
-  "Hit 9 iron again",
+  "Hit 8 iron",
   "Hit wedge into the bunker",
   "Sand wedge out",
   "Hit lob wedge",
-  "Hit lob wedge again",
+  "Hit gap wedge",
   "Hit lob wedge onto the green",
   "Yeah just keep counting",
   "Sand wedge",
@@ -19,14 +29,42 @@
   "Wedge on",
   "Chipped with sand wedge",
   "Hit lob wedge",
-  "Hit lob wedge again",
+  "Hit gap wedge",
   "Sand wedge",
   "Hit my 9 iron",
   "No sorry, those last couple were on the next hole",
   "Made a 7"
  ],
- "expect": {"scores": {"1":10,"2":7}, "cursor": 3,
-  "clubs": {"1":["Driver","9 Iron","9 Iron","Wedge","Sand Wedge","Lob Wedge","Lob Wedge","Lob Wedge","Sand Wedge"],
-            "2":["Driver","7 Iron","Wedge","Sand Wedge","Lob Wedge"],
-            "3":["Lob Wedge","Sand Wedge","9 Iron"]}}
+ "expect": {
+  "scores": {
+   "1": 10,
+   "2": 7
+  },
+  "cursor": 3,
+  "clubs": {
+   "1": [
+    "Driver",
+    "9 Iron",
+    "8 Iron",
+    "Wedge",
+    "Sand Wedge",
+    "Lob Wedge",
+    "Gap Wedge",
+    "Lob Wedge",
+    "Sand Wedge"
+   ],
+   "2": [
+    "Driver",
+    "7 Iron",
+    "Wedge",
+    "Sand Wedge",
+    "Lob Wedge"
+   ],
+   "3": [
+    "Gap Wedge",
+    "Sand Wedge",
+    "9 Iron"
+   ]
+  }
+ }
 }

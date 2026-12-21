@@ -42,7 +42,11 @@
     const next = carry(club);
     if (next == null || !hole) return null;
     if (hole.putts != null && hole.putts > 0 && next > 0) return { reason: 'after_putts', last: 'Putter' };
-    const shots = (hole.shots || []).filter(s => carry(s.club) != null);
+    const all = hole.shots || [];
+    // Ben: the same club twice in a row (not putter) asks whether the second was a mulligan.
+    const prevShot = all[all.length - 1];
+    if (prevShot && prevShot.club === club && next > 0) return { reason: 'same_club', last: prevShot.club };
+    const shots = all.filter(s => carry(s.club) != null && !s.mulligan);
     if (!shots.length) return null;
     const last = shots[shots.length - 1];
     const prev = /** @type {number} */ (carry(last.club));
@@ -57,7 +61,7 @@
    */
   function tooMany(hole, added) {
     if (!hole || hole.par == null || hole.score != null) return null;
-    const total = (hole.shots || []).length + (hole.putts || 0) + (hole.penalties || 0) + added;
+    const total = (hole.shots || []).filter(s => !s.mulligan).length + (hole.putts || 0) + (hole.penalties || 0) + added;
     return total >= hole.par + PICK_UP ? { reason: 'too_many', total } : null;
   }
   const PICK_UP = 4;
@@ -69,6 +73,17 @@
     (n, h) => `Hole ${h} is putting up a fight, that's ${n}. Still on it, or were some of those on the next hole?`,
     (n, h) => `I've got ${n} on hole ${h}. Want me to keep counting, or should we call it?`
   ];
+  const MULLIGAN_LINES = [
+    (club, h) => `${club} again on hole ${h}. Was that a mulligan?`,
+    (club, h) => `Another ${club} on hole ${h}. Was that one a mulligan?`,
+    (club, h) => `Back-to-back ${club} on hole ${h}. Mulligan?`
+  ];
+  function mulliganLine(club, h, turn) { return MULLIGAN_LINES[Math.abs(turn) % MULLIGAN_LINES.length](club, h); }
+  /** "mulligan", "breakfast ball", "do-over", "freebie", "didn't count": the shot does not count. */
+  function saysMulligan(text) { return /\b(mulligan|mully|breakfast\s+ball|do[\s-]?over|freebie|redo|re-?do|(?:does|did)\s*n[o']?t\s+count|not\s+counting)\b/i.test(String(text || '')); }
+  /** "it counts", "count it", "re-tee", "out of bounds", "lost ball", "penalty", "provisional": a real stroke. */
+  function saysCounts(text) { return /\b(counts?|counted|counting\s+it|re-?tee|reteed|out\s+of\s+bounds|o\.?b\.?|lost|penalty|provisional|water|real\s+one|for\s+real)\b/i.test(String(text || '')) && !/\b(?:does|did)\s*n[o']?t\s+count\b/i.test(String(text || '')); }
+
   function pickUpLine(n, h, turn) { return PICK_UP_LINES[Math.abs(turn) % PICK_UP_LINES.length](n, h); }
 
   const NUM = { one: 1, single: 1, two: 2, couple: 2, pair: 2, three: 3, few: 3, four: 4, five: 5, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5 };
@@ -94,5 +109,5 @@
     return /\b(next|new|different|moved\s+on|teed\s+off|already\s+on|on\s+to)\b/i.test(String(text || ''));
   }
 
-  return Object.freeze({ carry, breaks, tooMany, pickUpLine, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, PICK_UP });
+  return Object.freeze({ carry, breaks, tooMany, pickUpLine, mulliganLine, saysMulligan, saysCounts, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, PICK_UP });
 });

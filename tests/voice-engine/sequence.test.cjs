@@ -13,9 +13,12 @@ test('clubs order from long to short, putter last; unknown clubs have no carry',
 test('only a clearly longer club, or a full club after putts, breaks the order', () => {
   const hole = (clubs, putts = null) => ({ shots: clubs.map(club => ({ club })), putts });
   assert.equal(SEQ.breaks(hole([]), 'Driver'), null, 'first shot');
-  assert.equal(SEQ.breaks(hole(['Driver']), 'Driver'), null, 're-tee after a lost ball');
+  assert.equal(SEQ.breaks(hole(['Driver']), 'Driver').reason, 'same_club', 'Ben: same club twice asks about a mulligan');
+  assert.equal(SEQ.breaks(hole(['Putter']), 'Putter'), null, 'putter twice is normal');
+  assert.equal(SEQ.breaks({ shots: [{ club: 'Driver', mulligan: true }] }, '9 Iron'), null, 'after a mulligan the order goes on');
   assert.equal(SEQ.breaks(hole(['Driver', '6 Iron']), 'Wedge'), null, 'normal order');
   assert.equal(SEQ.breaks(hole(['8 Iron']), '7 Iron'), null, 'one club longer still fits a hole');
+  assert.equal(SEQ.breaks(hole(['Lob Wedge']), 'Gap Wedge'), null, 'wedges swap freely');
   assert.equal(SEQ.breaks(hole(['Driver', '6 Iron']), 'Driver').reason, 'longer_club');
   assert.equal(SEQ.breaks(hole(['5 Iron']), '2 Iron').reason, 'longer_club');
   assert.equal(SEQ.breaks(hole(['Driver'], 2), 'Driver').reason, 'after_putts');
@@ -51,11 +54,12 @@ test('a score in the report itself never asks about shot order', async () => {
 
 // Ben: the examples are illustrations, not fixed phrases. Each wording below must work.
 const EIGHT = ['Driver', 'Hit 9 iron', 'Hit wedge', 'Hit sand wedge', 'Hit lob wedge', 'Hit sand wedge', 'Hit lob wedge'];
+const EIGHTH = 'Hit gap wedge';
 
 test('the pick-up check varies its words and understands "keep going" in any wording', async () => {
   const lines = new Set();
   for (const keep of ['Yes keep tracking', 'keep counting', 'still on it', 'yeah, carry on', "I'm still on this hole", 'yep, not done yet', 'continue']) {
-    const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, 'Hit lob wedge', keep, 'Hit sand wedge'] });
+    const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, EIGHTH, keep, 'Hit sand wedge'] });
     const q = turns[EIGHT.length];
     assert.equal(q.reason, 'too_many', keep); lines.add(q.say);
     // QA-006: the eighth shot is saved before the question, so "keep counting" only acknowledges.
@@ -72,7 +76,7 @@ test('"those were on the next hole" in any wording moves that many shots forward
   for (const [said, n] of [['No sorry, the last two were on the next hole', 2], ['those last couple were on the next hole', 2],
     ['the last shot was on the next one', 1], ['two of those were on the next hole', 2], ['nope, last 3 were the next hole', 3],
     ['the previous one was on the next tee', 1], ['no, I already moved on', 0]]) {
-    const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, 'Hit lob wedge', said, 'Made a 9'] });
+    const { turns, card } = await replay({ pars: PARS, turns: [...EIGHT, EIGHTH, said, 'Made a 9'] });
     assert.equal(turns[EIGHT.length + 1].kind, 'ask_result', said);
     assert.equal(card.holeData[1].score, 9, said);
     // The eighth shot was saved on 1 before the question; the moved ones leave 1 in the same save as its score.
@@ -80,4 +84,18 @@ test('"those were on the next hole" in any wording moves that many shots forward
     assert.equal(card.holeData[2].shots.length, n, said);
     assert.equal(card.cursor, 2, said);
   }
+});
+
+test('mulligan answers work in the golfer\'s own words; gross counts mulligans, net leaves them out', async () => {
+  const R = require('../../web/engine/reducer.js');
+  for (const [said, mull] of [['yes', true], ['yeah that was a mulligan', true], ['breakfast ball', true], ["that one doesn't count", true],
+    ['mully', true], ['no', false], ['no it counts', false], ['that was a re-tee, out of bounds', false], ['lost ball', false], ['yes it counts', false]]) {
+    const { card, turns } = await replay({ pars: PARS, turns: ['Hit my driver', 'Driver again', said] });
+    assert.equal(turns[1].reason, 'same_club', said);
+    assert.deepEqual(card.holeData[1].shots.map(s => !!s.mulligan), [false, mull], said);
+  }
+  const putter = await replay({ pars: PARS, turns: ['Hit 9 iron', 'Two putts', 'Made a 4'] });
+  assert.equal(putter.turns.filter(t => t.kind === 'ask_sequence').length, 0);
+  const { card } = await replay({ pars: PARS, turns: ['Hit my driver', 'Driver again', 'mulligan', 'Made a 4', 'Took a mulligan with the driver', 'Made a 5'] });
+  assert.deepEqual(R.totals(card), { holes: 2, net: 9, gross: 11, mulligans: 2 });
 });

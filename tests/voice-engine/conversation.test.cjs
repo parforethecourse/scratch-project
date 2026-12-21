@@ -19,6 +19,7 @@ for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
     const scores = Object.fromEntries(Object.entries(card.holeData).filter(([, h]) => h.score != null).map(([h, d]) => [h, d.score]));
     assert.deepEqual(scores, conv.expect.scores, trace);
     assert.equal(card.cursor, conv.expect.cursor, trace);
+    for (const [h, flags] of Object.entries(conv.expect.mulligans || {})) assert.deepEqual(card.holeData[h].shots.map(s => !!s.mulligan), flags, `mulligans on ${h}\n${trace}`);
     for (const [h, clubs] of Object.entries(conv.expect.clubs || {})) assert.deepEqual(card.holeData[h].shots.map(s => s.club), clubs, `hole ${h}\n${trace}`);
   });
 }

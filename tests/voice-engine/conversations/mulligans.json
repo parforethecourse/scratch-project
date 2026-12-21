@@ -1,0 +1,17 @@
+{
+ "source": "Ben's mulligan rule (2026-12-21): the same club twice in a row (not putter) asks whether it was a mulligan; a mulligan is kept but never a stroke. Two planned questions.",
+ "pars": {"1":4,"2":4,"3":3,"4":5,"5":4,"6":4,"7":3,"8":4,"9":5},
+ "questions": 2,
+ "turns": [
+  "Hit my driver",
+  "Hit driver again",
+  "yeah that was a mulligan",
+  "Hit 7 iron",
+  "7 iron again",
+  "no that one counts",
+  "Took a breakfast ball with the 7 iron",
+  "Two putts",
+  "Made a 5"
+ ],
+ "expect": {"scores": {"1":5}, "cursor": 2, "clubs": {"1":["Driver","Driver","7 Iron","7 Iron","7 Iron"]}, "mulligans": {"1":[false,true,false,false,true]}}
+}
