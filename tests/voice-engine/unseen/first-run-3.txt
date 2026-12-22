@@ -1,0 +1,158 @@
+
+x06
+  > driver 252 hybrid 188 wedge 60 two putts on the par five for a par
+    Par, 5 on hole 1, Driver, 252 Hybrid 188, Wedge 60, 2 putts. Saved. Now on hole 2.
+  WRONG: 1 shots Driver|||||, 252 Hybrid|188||||, Wedge|60||||, said Driver|252||||, Hybrid|188||||, Wedge|60||||
+
+x08
+  > snowman driver in the water penalty 5 iron in the bunker sand wedge out two chips and two putts
+    Quadruple bogey, 8 on hole 1, Driver water, 5 Iron bunker, 2 chips, 2 putts. Saved. Now on hole 2.
+  LOST: 1 penalties none, said 1
+  LOST: 1 shots Driver|||water||, 5 Iron|||bunker||, said Driver|||water||, 5 Iron|||bunker||, Sand Wedge|||||
+
+x12
+  > so I hit driver and then 5 iron and it rolled off the back then I chipped it on and two putted that's a five
+    Bogey, 5 on hole 1, 1 chip, 2 putts?
+  LOST: 1 score none, said 5
+  LOST: 1 putts none, said 2
+  LOST: 1 chips none, said 1
+  LOST: 1 shots none, said Driver|||||, 5 Iron||||long|
+  ASKS: 1 asked, 0 fair
+
+x14
+  > teed off with a 4 iron
+    4 Iron on hole 1. Saved.
+  > 4 iron went 190
+    Another 4 Iron on hole 1. Was that one a mulligan?
+  > gap wedge 95 to the green
+    Gap Wedge 95 on the green on hole 1. Saved.
+  > three putts
+    3 putts on hole 1. Saved.
+  > bogey
+    I count 6 strokes on hole 1, but heard 5. What did you make?
+  WRONG: 1 shots 4 Iron|||||, 4 Iron|190||||, Gap Wedge|95||green||, said 4 Iron|190||||, Gap Wedge|95||green||
+  LOST: 1 score none, said 5
+  ASKS: 2 asked, 0 fair
+
+x15
+  > driver
+    Driver on hole 1. Saved.
+  > I'm in the right rough
+    Driver: rough on hole 1. Saved.
+  > 6 iron 155
+    6 Iron 155 on hole 1. Saved.
+  > that one's in the front bunker
+    
+  > sand wedge to 10 feet
+    Sand Wedge 10 feet on hole 1. Saved.
+  > two putts
+    2 putts on hole 1. Saved.
+  DETAIL: 1 6 Iron|155||||, said 6 Iron|155||bunker||
+
+x17
+  > driver 230
+    Driver 230 on hole 1. Saved.
+  > lost ball
+    
+  > so that's a penalty
+    Penalty on hole 1. Saved.
+  > driver again 240
+    Driver again on hole 1. Was that a mulligan?
+  > 8 iron on
+    8 Iron on the green on hole 1. Saved.
+  > two putts
+    2 putts on hole 1. Saved.
+  > six
+    Double bogey, 6 on hole 1. Saved. Now on hole 2.
+  DETAIL: 1 Driver|||||, said Driver|240||||
+
+x18
+  > hybrid
+    Hybrid on hole 1. Saved.
+  > wedge
+    Wedge on hole 1. Saved.
+  > chip
+    Chip on hole 1. Saved.
+  > chip
+    Chip on hole 1. Saved.
+  > putt
+    
+  > putt
+    
+  > that's a six
+    Double bogey, 6 on hole 1. Saved. Now on hole 2.
+  LOST: 1 putts none, said 2
+
+x26
+  > driver into the lake
+    Driver water on hole 1. Saved.
+  > I'm gonna hit another one
+    
+  > driver 235
+    Another Driver on hole 1. Was that one a mulligan?
+  > that first one was a mulligan
+    Please say yes or no. Another Driver on hole 1. Was that one a mulligan?
+  > wedge on
+    Wedge on the green on hole 1. Saved.
+  > two putts
+    2 putts on hole 1. Saved.
+  > par
+    I count 5 strokes on hole 1, but heard 4. What did you make?
+  WRONG: 1 shots Driver|||water||, Driver|235||||, Wedge|||green||, said Driver|||water||*, Driver|235||||, Wedge|||green||
+  LOST: 1 score none, said 4
+  ASKS: 3 asked, 1 fair
+
+x29
+  > 7 iron
+    7 Iron on hole 1. Saved.
+  > my mistake it was an 8 iron
+    
+  > two putts
+    2 putts on hole 1. Saved.
+  > par
+    Par, 3 on hole 1. Saved. Now on hole 2.
+  WRONG: 1 shots 7 Iron|||||, said 8 Iron|||||
+
+x30
+  > par
+    Par, 4 on hole 1. Saved. Now on hole 2.
+  > hang on that should be a bogey
+    Which hole was the bogey on? Hole 1 or hole 2?
+  WRONG: 1 score 4, said 5
+
+x31
+  > driver 240
+    Driver 240 on hole 1. Saved.
+  > make it 250
+    
+  > wedge on
+    Wedge on the green on hole 1. Saved.
+  DETAIL: 1 Driver|240||||, said Driver|250||||
+
+x40
+  > got a par on that one driver wedge two putts
+    Par, 4 on hole 1, 2 putts. Saved. Now on hole 2.
+  > this one's a par five
+    
+  > driver 260
+    Driver 260 on hole 2. Saved.
+  > 3 wood 220
+    3 Wood 220 on hole 2. Saved.
+  > wedge on
+    Wedge on the green on hole 2. Saved.
+  > two putts
+    2 putts on hole 2. Saved.
+  > par
+    Par, 5 on hole 2. Saved. Now on hole 3.
+  LOST: 1 shots none, said Driver|||||, Wedge|||||
+
+x43
+  > 6
+    
+  > driver
+    Driver on hole 1. Saved.
+  WRONG: 1 shots Driver|||||, said none
+  LOST: 1 score none, said 6
+  LOST: 2 shots none, said Driver|||||
+
+31 of 44 holes fully right. Holes with a wrong save 6, something lost 7, a detail error 3, too many questions 3. 13 questions in 145 turns.
