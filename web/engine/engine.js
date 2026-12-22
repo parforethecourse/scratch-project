@@ -32,6 +32,10 @@
     const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     /** @type {null|{id:string, kind:string, issuedAt:number, version:number, decision:any, frame:any, before:any, cursor:number, hole?:number}} */
     let pending = null, context = null;
+    // Layer 3 grants (QA-008): issued with each question that can lead to a write, for its holes (and, for a
+    // read-back, its exact events); usable only while this turn answers that question; used once; revoked on "no".
+    const grants = new Map();
+    let answering = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -56,6 +60,8 @@
     }
 
     async function turn(c) {
+      answering = null;
+      for (const [id, g] of grants) if (!(now() <= g.expiresAt) || g.used) grants.delete(id);
       if (!c || c.owner !== cfg.owner || c.roundId !== cfg.roundId) return out('reject', 'stale_owner_or_round', null);
       const card = await cfg.store.load(cfg.owner, cfg.roundId);
       if (!card) return out('reject', 'no_round', null);
@@ -72,9 +78,12 @@
       const text = String(c.text || '').trim();
       if (!text) return out('read', 'empty', null);
       // Layer 1 reads the words; layer 2 keeps only facts that report this golfer's shot in this round.
-      const frame = V.validate(A.analyze(text));
+      let frame = V.validate(A.analyze(text));
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
+      // QA-008 B4/B5: capture metadata is checked before any question handler sees the words. Speech captured on
+      // another hole than the open one cannot answer the open question: dropped, question kept.
+      if (pending && c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return out('read', 'capture_mismatch', null);
       const qualified = pending?.kind === 'confirm' && pending.decision.reason.split(',').includes('qualifying_remark');
       // Only words that could answer the question are held to its timing rules; anything else is heard fresh.
       const answerShaped = isAnswer(frame) || (qualified && (!!frame.leadingAffirm || !!frame.leadingDeny || (frame.results.length > 0 && !frame.holes.length)));
@@ -134,8 +143,11 @@
           pending = null; return out('read', 'not_saved', 'Not saved.');
         }
         if (role === 'ambiguous' || role === 'new') pending = null;
+        if (pending) answering = p.id;
         const r = pending ? await answer(p, frame, c, card) : null;
-        if (r) return r;
+        answering = null;
+        if (r && !r.fresh) return r;
+        if (r && r.fresh) frame = r.fresh;
         pending = null;
       }
       let decision = P.decide(frame, card, { now: now() });
@@ -253,6 +265,9 @@
       if (['confirm', 'ask_target', 'ask_result', 'ask_sequence'].includes(decision.kind)) {
         const events = decision.changes.length ? R.toEvents(decision.changes) : [];
         pending = { id: newId(), kind: decision.kind, issuedAt: now(), version: card.version, decision, frame, before: R.beforeImage(card, events), cursor: card.cursor, hole: decision.hole };
+        grants.clear();
+        const holes = decision.kind === 'confirm' ? [...new Set(decision.changes.map(ch => ch.hole))] : decision.kind === 'ask_target' ? [] : [decision.hole].filter(h => h != null);
+        if (holes.length) grants.set(pending.id, { holes, expiresAt: now() + PROMPT_MS, events: decision.kind === 'confirm' ? events.map(e => R.digest(bareEvent(e))) : null });
         return { kind: decision.kind, reason: decision.reason, say: decision.say, promptId: pending.id, decision };
       }
       return { kind: decision.kind, reason: decision.reason, say: decision.say ?? null, decision };
@@ -264,11 +279,13 @@
       let res;
       if (!current()) return { kind: 'reject', reason: 'session_changed', say: null, decision };
       try {
-        res = await transact(cur => R.apply(cur, batch, { now: now() }));
+        const live = answering && grants.has(answering) ? { [answering]: grants.get(answering) } : {};
+        res = await transact(cur => R.apply(cur, batch, { now: now(), grants: live }));
       } catch (e) {
         return { kind: 'local_failed', reason: e && e.name || 'write_failed', say: SP.say.localFailed(), decision };
       }
       pending = null;
+      for (const id of res.usedGrants || []) grants.delete(id);
       if (res.status === 'replay') return { kind: 'replay', reason: 'duplicate', say: null, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision };
       if (res.status === 'conflict') return { kind: 'conflict', reason: 'changed_since_capture', say: SP.say.conflict(res.hole), decision };
       if (res.status !== 'applied') return { kind: 'reject', reason: res.reason, say: res.reason === 'session_changed' ? null : SP.say.notSaved('Something did not match.'), decision };
@@ -304,10 +321,18 @@
           return commit(confirmed(p, yesWord), card, c, p.before);
         }
         if (no) {
-          if (hasFacts(frame)) {
-            const d = P.decide(stripLead(frame), card, { now: now(), forcedHole: change.hole, answering: 'confirm', authority: answerAuth(p, spoken(c)) });
-            pending = null;
-            return act(d, frame, card, c);
+          // QA-008 A4/B8: "no" revokes the read-back and its grant before the rest of the words are read. A new
+          // value for the same hole ("no, I made a six") is read back once more; anything else is heard fresh.
+          grants.delete(p.id); answering = null; pending = null;
+          const rest = stripLead(frame);
+          if (hasFacts(rest)) {
+            const valueOnly = !rest.holes.length && !rest.shots.length && (rest.results.length || rest.putts.length || rest.chips.length || rest.penalties.length);
+            if (!valueOnly) return { fresh: rest };
+            const d = P.decide(rest, card, { now: now(), forcedHole: change.hole, answering: 'confirm' });
+            if (!['commit', 'confirm', 'pending_par'].includes(d.kind) || !d.changes.length) return act(d, frame, card, c);
+            const again = { ...d, kind: 'confirm', reason: 'denied_new_value', changes: d.changes.map(ch => { const { auth, ...x } = ch; return { ...x, current: false }; }) };
+            again.say = again.changes.length === 1 ? SP.say.confirm(again.changes[0], false) : SP.say.confirmMany(again.changes);
+            return act(again, frame, card, c);
           }
           // QA-007 01: "no" ends the question and every authority it carried. Nothing is asked again, so the
           // next words are heard fresh on the open hole.
@@ -321,7 +346,9 @@
         if (hole == null) return no ? (pending = null, { kind: 'read', reason: 'cancelled', say: 'Okay, not saved.' }) : null;
         if (hole < 1 || hole > card.holes) return { kind: 'ask_target', reason: 'out_of_range', say: SP.say.outOfRange(hole, card.holes), promptId: p.id };
         pending = null;
-        const d = P.decide(p.frame, card, { now: now(), forcedHole: hole, answering: 'target', authority: answerAuth(p, spoken(c)) });
+        // The golfer named the hole in this answer: that is spoken evidence for it.
+        const said = frame.holes.length === 1 ? frame.holes[0].quote.text : spoken(c);
+        const d = P.decide(p.frame, card, { now: now(), forcedHole: hole, answering: 'target', authority: { kind: 'spoken_hole', quote: said } });
         return act(d, p.frame, card, c);
       }
       if (p.kind === 'ask_result') {
@@ -447,6 +474,7 @@
   const out = (kind, reason, say) => ({ kind, reason, say });
   const spoken = (c) => String(c && c.text || '').trim();
   /** Answer authority: the golfer answered this prompt; the reducer allows results and counts with it. */
+  function bareEvent(e) { const { auth, target, ...rest } = e; return rest; }
   function answerAuth(p, words) { return { kind: 'answer', promptId: p.id, quote: String(words || '').slice(0, 200) }; }
   /** Stamp an explicit yes on every change of a read-back that has no authority of its own. */
   function confirmed(p, yesWord) {

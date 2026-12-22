@@ -40,7 +40,7 @@
   function newCard({ owner, roundId, holes, pars = {}, cursor = 1, expiresAt = null }) {
     const holeData = {};
     for (let n = 1; n <= holes; n++) holeData[n] = { par: pars[n] ?? null, shots: [] };
-    return { schema: 1, owner, roundId, holes, cursor, status: 'active', expiresAt, version: 0, holeData, lastAdvance: null, applied: {}, log: [], sync: { pending: [], confirmed: null } };
+    return { schema: 1, owner, roundId, holes, cursor, start: cursor, status: 'active', expiresAt, version: 0, holeData, lastAdvance: null, applied: {}, log: [], sync: { pending: [], confirmed: null } };
   }
 
   /**
@@ -59,10 +59,15 @@
    * Layer 3, write authorization (QA-007). Every hole event carries the authority that lets it touch its hole:
    *   open_hole    unnamed input; only the open cursor hole, never a closed hole, never after the last hole
    *   spoken_hole  the golfer named this hole in this capture: the quote must mention the hole
-   *   answer       the golfer answered the app's question about this hole (prompt id); results and counts only
-   *                on a closed hole, never shots or notes
-   *   confirmed    an explicit yes from the closed set below to a read-back (prompt id + the yes word)
+   *   answer       the golfer answered the app's question about this hole: results and counts only
+   *   confirmed    an explicit yes from the closed set below to a read-back of exactly these events
    *   manual       the golfer picked the hole in the form (manual channel only)
+   *   just_finished  a count said right after a score, before any full shot on the new hole (Ben, 2026-12-22):
+   *                putts, chips or penalties only, only for the hole the last advance left
+   * answer and confirmed need a live grant the engine issued with the question (QA-008): issued for these holes
+   * and, for a read-back, for exactly these events; not expired; used once. The engine passes its grants with
+   * apply(); an id it never issued, or one revoked by a "no", has none. spoken_hole needs hole grammar ("hole 3",
+   * "the third", "number 3", "on 3" or the bare number), so "one putt" names no hole.
    * No authority, or the wrong one, rejects the whole batch. Nothing is inherited by default.
    */
   const EXPLICIT_YES = new Set(['yes', 'yeah', 'yep', 'yup', 'yea', 'ya', 'correct', "that's right", 'thats right', 'confirmed',
@@ -71,13 +76,30 @@
     thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, first: 1, second: 2, third: 3, fourth: 4,
     fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14,
     fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18 };
+  const ORDINAL = (w) => /^(\d+)(st|nd|rd|th)$/.test(w) ? Number(w.replace(/\D/g, '')) : (/(st|nd|rd|th)$/.test(w) && NUM_WORDS[w] != null && !/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)$/.test(w) ? NUM_WORDS[w] : null);
+  const NUMBER = (w) => /^\d+$/.test(w) ? Number(w) : (NUM_WORDS[w] != null && ORDINAL(w) == null ? NUM_WORDS[w] : null);
+  /** Hole grammar only: "hole 3", "number three", "#3", "the 3rd", "third", "on 3", "change 3 (to)", or the bare number alone. */
   function mentionsHole(quote, hole) {
-    return String(quote || '').toLowerCase().split(/[^a-z0-9]+/).some(w => w === String(hole) || NUM_WORDS[w] === hole || w === `${hole}st` || w === `${hole}nd` || w === `${hole}rd` || w === `${hole}th`);
+    const w = String(quote || '').toLowerCase().split(/[^a-z0-9#]+/).filter(Boolean);
+    for (let i = 0; i < w.length; i++) {
+      if (ORDINAL(w[i]) === hole) return true;
+      if (NUMBER(w[i]) === hole && i > 0 && ['hole', 'number', 'no', '#', 'on', 'change', 'changed', 'make', 'mark', 'set', 'put', 'fix', 'update', 'edit', 'correct', 'switch', 'adjust'].includes(w[i - 1])) return true;
+      if (w[i].startsWith('#') && NUMBER(w[i].slice(1)) === hole) return true;
+    }
+    return w.length === 1 && NUMBER(w[0]) === hole;
   }
+  const RESULT_LIKE = new Set(['RecordResult', 'CorrectResult', 'PendingResult', 'SetStats', 'AddStrokes', 'CloseHole']);
+  const COUNT_LIKE = new Set(['SetStats', 'AddStrokes']);
+  const bare = (e) => { const { auth, target, ...rest } = e; return rest; };
   const STROKE_LIKE = new Set(['RecordShot', 'AddStrokes', 'AddNote', 'RemoveLastShots']);
   // An event that names no target is unnamed input: the narrowest authority, the open hole only.
   function authorityOf(e) { return e.auth || (e.target !== 'named' ? { kind: 'open_hole' } : null); }
-  function authorize(c, e, source) {
+  function liveGrant(o, a, e) {
+    const g = o.grants && o.grants[a.promptId];
+    if (!g || g.used || !(o.now <= g.expiresAt) || !Array.isArray(g.holes) || !g.holes.includes(e.hole)) return null;
+    return g;
+  }
+  function authorize(c, e, source, o = {}) {
     const a = authorityOf(e);
     if (!a || typeof a !== 'object') return 'no_authority';
     const closed = isClosed(c.holeData[e.hole]);
@@ -88,11 +110,21 @@
         return e.hole === c.cursor ? null : 'not_current';
       case 'spoken_hole': return mentionsHole(a.quote, e.hole) ? null : 'unproven_hole';
       case 'answer':
-        if (typeof a.promptId !== 'string' || !a.promptId) return 'bad_answer';
-        return STROKE_LIKE.has(e.type) && closed ? 'closed_hole' : null;
-      case 'confirmed':
-        return typeof a.promptId === 'string' && a.promptId && EXPLICIT_YES.has(String(a.yes || '').toLowerCase()) ? null : 'no_explicit_yes';
+        if (!liveGrant(o, a, e)) return 'no_grant';
+        return RESULT_LIKE.has(e.type) ? null : 'answer_not_a_result';
+      case 'confirmed': {
+        if (!EXPLICIT_YES.has(String(a.yes || '').toLowerCase())) return 'no_explicit_yes';
+        const g = liveGrant(o, a, e);
+        if (!g || !g.events) return 'no_grant';
+        return g.events.includes(digest(bare(e))) ? null : 'not_what_was_read_back';
+      }
       case 'manual': return source && source.channel === 'manual' ? null : 'not_manual';
+      case 'just_finished': {
+        if (!COUNT_LIKE.has(e.type) || !c.lastAdvance || c.lastAdvance.from !== e.hole || c.lastAdvance.to !== c.cursor) return 'not_just_finished';
+        const open = c.holeData[c.cursor];
+        if (c.holeData[e.hole].score == null || (open.shots || []).length || open.putts || open.chips || open.penalties || (open.held || []).length) return 'not_just_finished';
+        return null;
+      }
       default: return 'no_authority';
     }
   }
@@ -154,8 +186,9 @@
     settle(next, now);
     for (const e of batch.events) {
       // One guard for every writer (layer 3): each event must carry authority for its hole.
-      if (e.hole != null && e.type !== 'Navigate') {
-        const denied = authorize(next, e, batch.source);
+      if (e.type === 'Navigate') return reject('no_authority'); // the cursor only moves when holes close
+      if (e.hole != null) {
+        const denied = authorize(next, e, batch.source, { now, grants: o.grants });
         if (denied) return reject(denied);
       }
       const err = step(next, e, now);
@@ -174,7 +207,8 @@
     };
     next.log.push(batch.batchId);
     next.sync.pending.push(batch.batchId);
-    return { status: 'applied', card: next, receipt: { batchId: batch.batchId, version: next.version } };
+    const usedGrants = [...new Set(batch.events.map(e => e.auth).filter(a => a && (a.kind === 'answer' || a.kind === 'confirmed')).map(a => a.promptId))];
+    return { status: 'applied', card: next, receipt: { batchId: batch.batchId, version: next.version }, usedGrants };
   }
 
   /**
@@ -183,10 +217,7 @@
    */
   function settle(c, now) {
     if (c.complete || !isClosed(c.holeData[c.cursor])) return;
-    const to = nextOpen(c, c.cursor);
-    if (to == null) { c.complete = true; return; }
-    c.lastAdvance = { from: c.cursor, to, at: now };
-    c.cursor = to;
+    reposition(c, now);
   }
 
   /**
@@ -195,8 +226,11 @@
    * only while no hole from the cursor on is open. A targeted Undo that reopens a later hole reopens play there.
    */
   function reposition(c, now) {
-    if (!isClosed(c.holeData[c.cursor])) { c.complete = false; return; }
-    const to = nextOpen(c, c.cursor);
+    // QA-008 B23: play is at the first open hole in playing order (from the starting hole, round the card), so
+    // an Undo that reopens a hole behind the cursor puts play back there. Holes skipped on purpose are closed.
+    const start = Number.isInteger(c.start) && c.start >= 1 && c.start <= c.holes ? c.start : 1;
+    let to = null;
+    for (let k = 0; k < c.holes; k++) { const n = ((start - 1 + k) % c.holes) + 1; if (!isClosed(c.holeData[n])) { to = n; break; } }
     if (to == null) { c.complete = true; return; }
     if (to !== c.cursor) c.lastAdvance = { from: c.cursor, to, at: now };
     c.cursor = to; c.complete = false;
@@ -230,9 +264,6 @@
         if (typeof e.text !== 'string' || !e.text.trim()) return 'bad_note';
         (h.notes = h.notes || []).push(e.text.trim().slice(0, 280)); return null;
       case 'CloseHole': h.closed = true; return null;
-      case 'Navigate':
-        if (e.to !== e.from + 1 || e.to > c.holes) return 'bad_navigation';
-        c.cursor = e.to; c.lastAdvance = { from: e.from, to: e.to, at: now }; return null;
       default: return 'unknown_event';
     }
   }

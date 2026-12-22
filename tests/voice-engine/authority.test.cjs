@@ -1,61 +1,83 @@
-// Layer 3 (QA-007): every event needs authority for its hole. Table-driven: each event kind against each kind of
-// authority, on the open hole, a closed hole, a later open hole and after the round is complete.
+// Layer 3 (QA-007, QA-008): every event needs authority for its hole. Table-driven: each event kind against each
+// kind of authority, on the open hole, a closed hole, a later open hole and after the round is complete.
 const test = require('node:test'), assert = require('node:assert/strict');
 const R = require('../../web/engine/reducer.js');
 const owner = 'o', roundId = 'R', PARS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(h => [h, 4]));
 
 function card({ complete = false } = {}) {
   const c = R.newCard({ owner, roundId, holes: 9, cursor: 2, pars: PARS });
-  c.holeData[1].score = 4; c.holeData[1].shots = [{ club: 'Driver' }];
+  c.start = 1; c.holeData[1].score = 4; c.holeData[1].shots = [{ club: 'Driver' }];
   if (complete) { for (let h = 2; h <= 9; h++) c.holeData[h].score = 4; c.cursor = 9; c.complete = true; }
   return c;
 }
 const EVENTS = {
   RecordResult: h => ({ type: 'RecordResult', hole: h, strokes: 5 }),
-  CorrectResult: h => ({ type: 'CorrectResult', hole: h, strokes: 6 }),
   SetStats: h => ({ type: 'SetStats', hole: h, putts: 2 }),
   AddStrokes: h => ({ type: 'AddStrokes', hole: h, chips: 1 }),
   RecordShot: h => ({ type: 'RecordShot', hole: h, club: '7 Iron' }),
   AddNote: h => ({ type: 'AddNote', hole: h, text: 'in the bunker' })
 };
+const bare = e => { const { auth, target, ...r } = e; return r; };
+// grant(h, ev): what the engine issues with a question about hole h (and, for a read-back, exactly ev).
 const AUTH = {
-  none: null,
-  open_hole: { kind: 'open_hole' },
-  spoken_right: h => ({ kind: 'spoken_hole', quote: `hole ${h}` }),
-  spoken_wrong: () => ({ kind: 'spoken_hole', quote: 'hole seven' }),
-  answer: { kind: 'answer', promptId: 'p1', quote: 'a bogey' },
-  confirmed_yes: { kind: 'confirmed', promptId: 'p1', yes: 'yes' },
-  confirmed_right: { kind: 'confirmed', promptId: 'p1', yes: 'right' },
-  manual_form: { kind: 'manual' },
-  manual_speech: { kind: 'manual' }
+  none: () => [null],
+  open_hole: () => [{ kind: 'open_hole' }],
+  spoken_right: h => [{ kind: 'spoken_hole', quote: `hole ${h}` }],
+  spoken_numeral_only: h => [{ kind: 'spoken_hole', quote: `${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][h]} putt` }],
+  answer_granted: h => [{ kind: 'answer', promptId: 'p1' }, { p1: { holes: [h], expiresAt: 10 } }],
+  answer_never_issued: () => [{ kind: 'answer', promptId: 'never' }, {}],
+  answer_expired: h => [{ kind: 'answer', promptId: 'p1' }, { p1: { holes: [h], expiresAt: 0 } }],
+  answer_other_hole: h => [{ kind: 'answer', promptId: 'p1' }, { p1: { holes: [h === 3 ? 4 : 3], expiresAt: 10 } }],
+  confirmed_yes: (h, ev) => [{ kind: 'confirmed', promptId: 'p1', yes: 'yes' }, { p1: { holes: [h], expiresAt: 10, events: [R.digest(bare(ev))] } }],
+  confirmed_other_events: h => [{ kind: 'confirmed', promptId: 'p1', yes: 'yes' }, { p1: { holes: [h], expiresAt: 10, events: ['00000000'] } }],
+  confirmed_right: (h, ev) => [{ kind: 'confirmed', promptId: 'p1', yes: 'right' }, { p1: { holes: [h], expiresAt: 10, events: [R.digest(bare(ev))] } }],
+  manual_form: () => [{ kind: 'manual' }],
+  manual_speech: () => [{ kind: 'manual' }]
 };
 function attempt(c, ev, authKey, h) {
-  const a = typeof AUTH[authKey] === 'function' ? AUTH[authKey](h) : AUTH[authKey];
+  if (ev.type === 'RecordResult' && c.holeData[h].score != null) ev = { ...ev, type: 'CorrectResult' };
+  const [a, grants] = AUTH[authKey](h, ev);
   const e = { ...ev, target: 'named', ...(a ? { auth: a } : {}) };
-  if (ev.type === 'CorrectResult' && c.holeData[h].score == null) e.type = 'RecordResult';
-  if (ev.type === 'RecordResult' && c.holeData[h].score != null) e.type = 'CorrectResult';
   const source = { channel: authKey === 'manual_form' ? 'manual' : 'speech' };
-  return R.apply(c, { batchId: `b-${authKey}-${ev.type}-${h}`, owner, roundId, events: [e], before: R.beforeImage(c, [e]), cursorBefore: c.cursor, source }, { now: 1 });
+  return R.apply(c, { batchId: `b-${authKey}-${ev.type}-${h}`, owner, roundId, events: [e], before: R.beforeImage(c, [e]), cursorBefore: c.cursor, source }, { now: 1, grants });
 }
 
 test('authority table: open hole, closed hole, later open hole, completed round', () => {
-  const rows = [];
   for (const [where, mk, h] of [['open', card, 2], ['closed', card, 1], ['later', card, 5], ['complete', () => card({ complete: true }), 9]]) {
     for (const [name, ev] of Object.entries(EVENTS)) for (const authKey of Object.keys(AUTH)) {
       const res = attempt(mk(), ev(h), authKey, h);
-      const stroke = ['RecordShot', 'AddStrokes', 'AddNote'].includes(name);
-      const closedNow = where === 'closed' || where === 'complete';
+      const resultLike = ['RecordResult', 'SetStats', 'AddStrokes'].includes(name);
       let allowed;
       switch (authKey) {
-        case 'none': case 'spoken_wrong': case 'confirmed_right': case 'manual_speech': allowed = false; break;
         case 'open_hole': allowed = where === 'open'; break;
-        case 'answer': allowed = !(stroke && closedNow); break;
-        default: allowed = true;
+        case 'spoken_right': case 'confirmed_yes': case 'manual_form': allowed = true; break;
+        case 'answer_granted': allowed = resultLike; break;
+        default: allowed = false;
       }
-      rows.push(`${where} ${name} ${authKey}: ${res.status}${res.reason ? '/' + res.reason : ''}`);
-      assert.equal(res.status === 'applied', allowed, rows[rows.length - 1]);
+      assert.equal(res.status === 'applied', allowed, `${where} ${name} ${authKey}: ${res.status}${res.reason ? '/' + res.reason : ''}`);
     }
   }
+});
+
+test('reducer-only boundary checks from QA-008: invented prompts, "one putt" and navigation are refused', () => {
+  const c = card();
+  const go = (events, grants) => R.apply(c, { batchId: 'x' + Math.random(), owner, roundId, events, before: R.beforeImage(c, events), cursorBefore: 2, source: { channel: 'speech' } }, { now: 1, grants });
+  assert.equal(go([{ type: 'CorrectResult', hole: 1, strokes: 6, target: 'named', auth: { kind: 'answer', promptId: 'never-issued' } }]).status, 'rejected');
+  assert.equal(go([{ type: 'RecordShot', hole: 1, club: 'Driver', target: 'named', auth: { kind: 'confirmed', promptId: 'never-issued', yes: 'yes' } }]).status, 'rejected');
+  assert.equal(go([{ type: 'CorrectResult', hole: 1, strokes: 6, target: 'named', auth: { kind: 'spoken_hole', quote: 'one putt' } }]).status, 'rejected');
+  assert.equal(R.apply(c, { batchId: 'n', owner, roundId, events: [{ type: 'Navigate', from: 2, to: 3 }], before: {}, cursorBefore: 2 }, { now: 1 }).status, 'rejected');
+});
+
+test('just_finished: counts only, only for the hole just left, only before any stroke on the new hole', () => {
+  const c = card(); c.lastAdvance = { from: 1, to: 2, at: 0 };
+  const ev = (type, hole, extra) => ({ type, hole, target: 'named', auth: { kind: 'just_finished' }, ...extra });
+  const go = (cc, e) => R.apply(cc, { batchId: 'j' + Math.random(), owner, roundId, events: [e], before: R.beforeImage(cc, [e]), cursorBefore: cc.cursor }, { now: 1 });
+  assert.equal(go(c, ev('SetStats', 1, { putts: 2 })).status, 'applied');
+  assert.equal(go(c, ev('RecordShot', 1, { club: 'Driver' })).status, 'rejected');
+  assert.equal(go(c, ev('CorrectResult', 1, { strokes: 6 })).status, 'rejected');
+  const later = structuredClone(c); later.holeData[2].shots = [{ club: 'Driver' }];
+  assert.equal(go(later, ev('SetStats', 1, { putts: 2 })).status, 'rejected');
+  assert.equal(go(c, ev('SetStats', 1, { putts: 5 })).status, 'rejected', 'more putts than the score');
 });
 
 test('an event that names no target gets only the open hole', () => {

@@ -241,9 +241,11 @@ test('hedged report: read back, bare yes saves after the prompt', async () => {
 test('no, then the real result, saves the real result on the hole that was read back', async () => {
   const r = rig(); await r.say('I made birdie on three');
   r.tick(800); const o = await r.say('No, it was a six');
-  // The golfer corrected a read-back that named the hole, so the stated total saves and is read back.
-  assert.equal(o.kind, 'commit'); assert.equal(o.say, 'Double bogey, 6 on hole 3. Saved.');
-  assert.equal((await r.card()).holeData[3].score, 6);
+  // QA-008 A4/B8: "no" revoked the first read-back, so the new value is read back once more; a yes saves it.
+  assert.equal(o.kind, 'confirm'); assert.equal(o.say, 'Double bogey, 6 on hole 3?');
+  assert.equal((await r.card()).holeData[3].score, 4, 'unchanged until the yes');
+  r.tick(800); const y = await r.say('Yes');
+  assert.equal(y.kind, 'commit'); assert.equal((await r.card()).holeData[3].score, 6);
 });
 
 // QA-007 01: "no" ends the read-back and every authority it carried; nothing is asked again.

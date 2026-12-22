@@ -92,7 +92,8 @@ async function run(turns, { cursor = 1, init = () => {} } = {}) {
 const D = 'I hit my driver', B = 'I made a bogey', I = 'I hit my nine iron';
 
 test('QA-006: after the last hole, unnamed input is not written and the round is complete', async () => {
-  const { card, log } = await run([B, D], { cursor: 9 });
+  // Holes 1-8 played: play order starts at the starting hole and wraps (shotgun starts), so they must be scored.
+  const { card, log } = await run([B, D], { cursor: 9, init: c => { for (let h = 1; h <= 8; h++) c.holeData[h].score = 4; } });
   assert.equal(card.complete, true); assert.deepEqual(card.holeData[9].shots, []);
   assert.equal(log[1].reason, 'round_complete');
 });

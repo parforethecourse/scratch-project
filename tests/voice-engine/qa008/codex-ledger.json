@@ -1,0 +1,2705 @@
+[
+ {
+  "id": "A1",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "no",
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "=",
+   "1:4 2:8 Iron @2"
+  ]
+ },
+ {
+  "id": "A2",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "The clouds are beautiful",
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "=",
+   "1:4 2:8 Iron @2"
+  ]
+ },
+ {
+  "id": "A3",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "no I hit my 8 iron"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "A4",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "no I made a six"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "1:6 @2"
+  ]
+ },
+ {
+  "id": "A5",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "yes but cancel"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "A6",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "yes on hole two"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "A7",
+  "flags": [],
+  "turns": [
+   "I made par",
+   {
+    "text": "I hit my 8 iron",
+    "cursorAtCapture": 1
+   }
+  ],
+  "states": [
+   "1:4 @2",
+   "="
+  ]
+ },
+ {
+  "id": "A8",
+  "flags": [],
+  "turns": [
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   {
+    "text": "I hit my 8 iron",
+    "cursorAtCapture": 2
+   }
+  ],
+  "states": [
+   "1:4 @2",
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "A9",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole one",
+   "no",
+   "I hit my putter"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "=",
+   "1:4 2:P1 @2"
+  ]
+ },
+ {
+  "id": "A10",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I hit driver",
+   {
+    "channel": "undo"
+   },
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "1:4 2:5 @3",
+   "1:4 2:5 3:Driver @3",
+   "1:4 2:5 @3",
+   "1:4 2:5 3:8 Iron @3"
+  ]
+ },
+ {
+  "id": "A11",
+  "flags": [],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "I made a birdie on hole three"
+  ],
+  "states": [
+   "1:8 Iron 2:5 @1",
+   "?=",
+   "1:8 Iron 2:5 3:3,Driver @1"
+  ]
+ },
+ {
+  "id": "A12",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "I made a birdie on hole five"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "1:8 Iron 5:3,Driver @1"
+  ]
+ },
+ {
+  "id": "A13",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "no I made a five"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "1:5,8 Iron 2:Driver @2"
+  ]
+ },
+ {
+  "id": "A14",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "The clouds are beautiful",
+   "I hit my seven iron"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "=",
+   "1:8 Iron,7 Iron @1"
+  ]
+ },
+ {
+  "id": "A15",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "I made a six"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:6,Driver 2:Driver @2"
+  ]
+ },
+ {
+  "id": "A16",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit my 8 iron",
+   "ok",
+   "I made a six"
+  ],
+  "states": [
+   "1:8 Iron 2:5 @1",
+   "?=",
+   "=",
+   "1:6,8 Iron 2:5 @3"
+  ]
+ },
+ {
+  "id": "A17",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "no I made a six"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:6,Driver 2:Driver @2"
+  ]
+ },
+ {
+  "id": "A18",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "Change that to a bogey",
+   "one"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "1:5 @2"
+  ]
+ },
+ {
+  "id": "A19",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par",
+   "I hit a driver on that hole"
+  ],
+  "states": [
+   "1:4 @2",
+   "1:4 2:Driver @2"
+  ]
+ },
+ {
+  "id": "A20",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made bogey on hole one",
+   {
+    "text": "yes",
+    "promptId": "stale"
+   }
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "="
+  ]
+ },
+ {
+  "id": "A21",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I hit driver",
+   {
+    "channel": "undo"
+   },
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "9:4 @end",
+   "=",
+   "empty @9",
+   "9:8 Iron @9"
+  ]
+ },
+ {
+  "id": "A22",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made birdie on hole nine",
+   "no",
+   "I hit my sand wedge"
+  ],
+  "states": [
+   "9:4 @end",
+   "?=",
+   "=",
+   "="
+  ]
+ },
+ {
+  "id": "A23",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par",
+   "I made birdie on hole nine",
+   "no I made a six"
+  ],
+  "states": [
+   "9:4 @end",
+   "?=",
+   "9:6 @end"
+  ]
+ },
+ {
+  "id": "A24",
+  "flags": [],
+  "turns": [
+   "I made par on hole nine",
+   "I made par",
+   {
+    "channel": "undo",
+    "batchId": "b:1"
+   },
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "9:4 @8",
+   "8:4 9:4 @end",
+   "8:4 @9",
+   "8:4 9:8 Iron @9"
+  ]
+ },
+ {
+  "id": "C1",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "Our opponents made a bogey"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C2",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "The golfer behind us made birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C3",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "My nephew made par"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C4",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "The team on the left got a birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C5",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "The other foursome made birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C6",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "My group got a birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C7",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "My son hit driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C8",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "My partner hit a seven iron"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C9",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "The guy in front of us hit driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C10",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "She hit driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C11",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made birdie when we played here last year"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C12",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par years ago"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C13",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made bogey that morning"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C14",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par during my previous visit"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C15",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made birdie in my opening round"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C16",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made bogey the day before"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "C17",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I plan to hit my driver"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "C18",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I intend to play my 6 iron"
+  ],
+  "states": [
+   "empty @1",
+   "1:6 Iron @1"
+  ]
+ },
+ {
+  "id": "C19",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I might use my driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C20",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I want to hit a 5 iron"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C21",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I wish I had made par"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C22",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I wish I could hit my driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C23",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hope to hit my driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C24",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I would love to make birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C25",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I should have hit driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C26",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "My new driver is in the bag"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C27",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I carry a 4 hybrid"
+  ],
+  "states": [
+   "empty @1",
+   "1:4 Hybrid @1"
+  ]
+ },
+ {
+  "id": "C28",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I own a 5 wood"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C29",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I sold my driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C30",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I keep my driver in my car"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "C31",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I left my driver at home"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C32",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I ordered a 3 wood"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "C33",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "My driver broke"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "S1",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a bear"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S2",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a bare"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S3",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I had a pier"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S4",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a purse"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S5",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I had a beer"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S6",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a booger"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S7",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a bogie"
+  ],
+  "states": [
+   "empty @1",
+   "1:5 @2"
+  ]
+ },
+ {
+  "id": "S8",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I saw a bear"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S9",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a burrito"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S10",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a berry"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S11",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a birdy"
+  ],
+  "states": [
+   "empty @1",
+   "1:3 @2"
+  ]
+ },
+ {
+  "id": "S12",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I bought a cart"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S13",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a bagel"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S14",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit the butter"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S15",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a potter"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S16",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit the potter"
+  ],
+  "states": [
+   "empty @1",
+   "1:P1 @1"
+  ]
+ },
+ {
+  "id": "S17",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my diver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S18",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I saw a diver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S19",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a wedgie"
+  ],
+  "states": [
+   "empty @1",
+   "1:Wedge @1"
+  ]
+ },
+ {
+  "id": "S20",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a bargain"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S21",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "We had 3 weddings"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "S22",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I had 3 wines"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "S23",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a burr"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S24",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a peer"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S25",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have 3 woodsheds"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S26",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I had a berry for lunch"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S27",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a bow"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S28",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a buyer"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S29",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a burr"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S30",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have 3 words"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S31",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have 3 weeds"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "S32",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I got 3 awards"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "S33",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I got 3 watts"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "S34",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have 3 wads"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "H1",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I chipped",
+   "I chipped",
+   "I hit my putter",
+   "I hit my putter",
+   "I took a penalty stroke",
+   "I took a penalty stroke",
+   "I made a six"
+  ],
+  "states": [
+   "1:C1 @1",
+   "1:C2 @1",
+   "1:C2,P1 @1",
+   "1:C2,P2 @1",
+   "1:C2,P2,X1 @1",
+   "=",
+   "1:6,C2,P2,X1 @2"
+  ]
+ },
+ {
+  "id": "H2",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit my 8 iron",
+   "I hit my sand wedge",
+   "I chipped",
+   "I hit my putter",
+   "I made five"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,8 Iron @1",
+   "1:Driver,8 Iron,Sand Wedge @1",
+   "1:Driver,8 Iron,Sand Wedge,C1 @1",
+   "1:Driver,8 Iron,Sand Wedge,C1,P1 @1",
+   "1:5,Driver,8 Iron,Sand Wedge,C1,P1 @2"
+  ]
+ },
+ {
+  "id": "H3",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "yes",
+   "I hit my 8 iron",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:Driver,Driver*,8 Iron @1",
+   "1:4,Driver,Driver*,8 Iron @2",
+   "1:Driver,Driver*,8 Iron @1",
+   "1:4,Driver,Driver*,8 Iron @2"
+  ]
+ },
+ {
+  "id": "H4",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "no",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver @1",
+   "1:4,Driver,Driver @2",
+   "1:Driver,Driver @1",
+   "1:Driver @1",
+   "1:4,Driver @2"
+  ]
+ },
+ {
+  "id": "H5",
+  "flags": [],
+  "turns": [
+   "I hit my sand wedge",
+   "I hit my sand wedge",
+   "breakfast ball",
+   "I made a five",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Sand Wedge @1",
+   "?=",
+   "1:Sand Wedge,Sand Wedge* @1",
+   "1:5,Sand Wedge,Sand Wedge* @2",
+   "1:Sand Wedge,Sand Wedge* @1",
+   "1:Sand Wedge @1",
+   "1:4,Sand Wedge @2"
+  ]
+ },
+ {
+  "id": "H6",
+  "flags": [],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit my 8 iron",
+   "I had to re-tee",
+   "I made par"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "1:8 Iron,8 Iron @1",
+   "1:4,8 Iron,8 Iron @2"
+  ]
+ },
+ {
+  "id": "H7",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit my 7 iron then my pitching wedge",
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,7 Iron,Pitching Wedge @1",
+   "1:Driver,7 Iron,Pitching Wedge,P1 @1",
+   "1:4,Driver,7 Iron,Pitching Wedge,P1 @2"
+  ]
+ },
+ {
+  "id": "H8",
+  "flags": [],
+  "turns": [
+   "I chipped",
+   "I hit my putter",
+   "I chipped",
+   "I hit my putter",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   }
+  ],
+  "states": [
+   "1:C1 @1",
+   "1:C1,P1 @1",
+   "1:C2,P1 @1",
+   "1:C2,P2 @1",
+   "1:C2,P1 @1",
+   "1:C1,P1 @1"
+  ]
+ },
+ {
+  "id": "H9",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit my 8 iron",
+   "I took a penalty stroke",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,8 Iron @1",
+   "1:Driver,8 Iron,X1 @1",
+   "1:4,Driver,8 Iron,X1 @2",
+   "1:Driver,8 Iron,X1 @1",
+   "1:Driver,8 Iron @1",
+   "1:4,Driver,8 Iron @2"
+  ]
+ },
+ {
+  "id": "H10",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I chipped",
+   "I hit my putter",
+   "I made par",
+   "I made bogey",
+   {
+    "channel": "undo",
+    "batchId": "b:1"
+   }
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,C1 @1",
+   "1:Driver,C1,P1 @1",
+   "1:4,Driver,C1,P1 @2",
+   "1:4,Driver,C1,P1 2:5 @3",
+   "="
+  ]
+ },
+ {
+  "id": "H11",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I hit my putter",
+   "I hit my putter",
+   "I chipped",
+   "I chipped",
+   "I took a penalty stroke",
+   "I took a penalty stroke"
+  ],
+  "states": [
+   "1:P1 @1",
+   "1:P2 @1",
+   "1:C1,P2 @1",
+   "1:C2,P2 @1",
+   "1:C2,P2,X1 @1",
+   "="
+  ]
+ },
+ {
+  "id": "H12",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I chipped",
+   "I chipped",
+   "I hit my putter twice"
+  ],
+  "states": [
+   "1:C1 @1",
+   "1:C2 @1",
+   "1:C2,P1 @1"
+  ]
+ },
+ {
+  "id": "H13",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "yes do not save it",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "H14",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "no it was a breakfast ball",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver @1",
+   "1:4,Driver,Driver @2"
+  ]
+ },
+ {
+  "id": "H15",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "yes that was his mulligan",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "H16",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "I wish I had a mulligan",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "H17",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "I took a mulligan yesterday",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "H18",
+  "flags": [],
+  "turns": [
+   "I hit a driver then a 5 iron then a wedge",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   }
+  ],
+  "states": [
+   "1:Driver,5 Iron,Wedge @1",
+   "1:4,Driver,5 Iron,Wedge @2",
+   "1:Driver,5 Iron,Wedge @1",
+   "empty @1"
+  ]
+ },
+ {
+  "id": "H19",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I took one penalty",
+   "I took another penalty",
+   "I made par"
+  ],
+  "states": [
+   "1:X1 @1",
+   "=",
+   "1:4,X1 @2"
+  ]
+ },
+ {
+  "id": "H20",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I chipped with my sand wedge",
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,Sand Wedge,C1 @1",
+   "1:Driver,Sand Wedge,C1,P1 @1",
+   "1:4,Driver,Sand Wedge,C1,P1 @2"
+  ]
+ },
+ {
+  "id": "H21",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit my 7 iron",
+   "I hit my 7 iron",
+   "yes",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,7 Iron @1",
+   "?=",
+   "1:Driver,7 Iron,7 Iron* @1",
+   "1:4,Driver,7 Iron,7 Iron* @2",
+   "1:Driver,7 Iron,7 Iron* @1",
+   "1:4,Driver,7 Iron,7 Iron* @2"
+  ]
+ },
+ {
+  "id": "O1",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my hybrid down the middle"
+  ],
+  "states": [
+   "empty @1",
+   "1:Hybrid @1"
+  ]
+ },
+ {
+  "id": "O2",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit a 7 iron 145 yards"
+  ],
+  "states": [
+   "empty @1",
+   "1:7 Iron145 @1"
+  ]
+ },
+ {
+  "id": "O3",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I just hit my 6 iron"
+  ],
+  "states": [
+   "empty @1",
+   "1:6 Iron @1"
+  ]
+ },
+ {
+  "id": "O4",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my driver a little right"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "O5",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "My drive went 250 yards"
+  ],
+  "states": [
+   "empty @1",
+   "1:N1 @1"
+  ]
+ },
+ {
+  "id": "O6",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my 9 iron into the bunker"
+  ],
+  "states": [
+   "empty @1",
+   "1:9 Iron,N1 @1"
+  ]
+ },
+ {
+  "id": "O7",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit a wedge just short"
+  ],
+  "states": [
+   "empty @1",
+   "1:Wedge,N1 @1"
+  ]
+ },
+ {
+  "id": "O8",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made birdie, nice weather"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "O9",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a bogey, what a day"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "O10",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par, the sun is shining"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "O11",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit driver, it is sunny"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "O12",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "My friend made a bogey but I made par"
+  ],
+  "states": [
+   "empty @1",
+   "1:4 @2"
+  ]
+ },
+ {
+  "id": "O13",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "He got a bogey and I made birdie"
+  ],
+  "states": [
+   "empty @1",
+   "1:3 @2"
+  ]
+ },
+ {
+  "id": "O14",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par and my partner made bogey"
+  ],
+  "states": [
+   "empty @1",
+   "1:4 @2"
+  ]
+ },
+ {
+  "id": "O15",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit driver and my partner hit his 3 wood"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "O16",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "He hit driver but I hit my 5 wood"
+  ],
+  "states": [
+   "empty @1",
+   "1:5 Wood @1"
+  ]
+ },
+ {
+  "id": "O17",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "Yesterday I made bogey but today I made par"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O18",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par today, yesterday I had a bogey"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O19",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "Last time I hit 7 iron but today I hit my 8 iron"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O20",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit driver today. Yesterday I hit my three wood"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O21",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I own a driver and I hit my 7 iron"
+  ],
+  "states": [
+   "empty @1",
+   "1:7 Iron @1"
+  ]
+ },
+ {
+  "id": "O22",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my 6 iron. I wish I had hit driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O23",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my 8 iron and I plan to hit wedge next"
+  ],
+  "states": [
+   "empty @1",
+   "1:8 Iron,Wedge @1"
+  ]
+ },
+ {
+  "id": "O24",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par. My brother made a bogey"
+  ],
+  "states": [
+   "empty @1",
+   "1:4 @2"
+  ]
+ },
+ {
+  "id": "O25",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par and I wish I had birdied"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "O26",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit a pitching wedge, my buddy missed"
+  ],
+  "states": [
+   "empty @1",
+   "1:Pitching Wedge @1"
+  ]
+ },
+ {
+  "id": "O27",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my 3 wood off the tee"
+  ],
+  "states": [
+   "empty @1",
+   "1:3 Wood @1"
+  ]
+ },
+ {
+  "id": "O28",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit 5 iron out of the rough"
+  ],
+  "states": [
+   "empty @1",
+   "1:5 Iron,N1 @1"
+  ]
+ },
+ {
+  "id": "O29",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I made a five with two putts"
+  ],
+  "states": [
+   "empty @1",
+   "1:5,P2 @2"
+  ]
+ },
+ {
+  "id": "O30",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my driver and it went 230 yards"
+  ],
+  "states": [
+   "empty @1",
+   "1:Driver @1"
+  ]
+ },
+ {
+  "id": "B1",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "my brother took a mulligan",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "B2",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "he took a breakfast ball",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "B3",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "yes but that was yesterday",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "B4",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   {
+    "text": "I made a five",
+    "cursorAtCapture": 2
+   }
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "1:5,8 Iron 2:Driver @2"
+  ]
+ },
+ {
+  "id": "B5",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par",
+   "I hit my 8 iron",
+   "I hit driver",
+   {
+    "text": "I made a six",
+    "cursorAtCapture": 1
+   }
+  ],
+  "states": [
+   "1:4 @2",
+   "1:4 2:8 Iron @2",
+   "?=",
+   "1:4 2:6,8 Iron 3:Driver @3"
+  ]
+ },
+ {
+  "id": "B6",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "I made par",
+   "I made a bogey on hole one",
+   "no I hit my putter"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "B7",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I made a bogey on hole one",
+   "no I had two putts"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "B8",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par",
+   "I made a bogey on hole one",
+   "no it was a six"
+  ],
+  "states": [
+   "1:4 @2",
+   "?=",
+   "1:6 @2"
+  ]
+ },
+ {
+  "id": "B9",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "ok",
+   "yes",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "=",
+   "=",
+   "1:4,Driver @2"
+  ]
+ },
+ {
+  "id": "B10",
+  "flags": [],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "right",
+   "I made a five"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "?=",
+   "1:5,8 Iron 2:Driver @2"
+  ]
+ },
+ {
+  "id": "B11",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "sure",
+   "yes",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:4,Driver,Driver* @2"
+  ]
+ },
+ {
+  "id": "B12",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "it was a re-tee",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver @1",
+   "1:4,Driver,Driver @2",
+   "1:Driver,Driver @1",
+   "1:4,Driver,Driver @2"
+  ]
+ },
+ {
+  "id": "B13",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I chipped",
+   "I hit my putter",
+   "I took a penalty stroke",
+   "I took another penalty stroke",
+   "I made a five"
+  ],
+  "states": [
+   "1:C1 @1",
+   "1:C1,P1 @1",
+   "1:C1,P1,X1 @1",
+   "=",
+   "1:5,C1,P1,X1 @2"
+  ]
+ },
+ {
+  "id": "B14",
+  "flags": [],
+  "turns": [
+   "I hit my 7 iron then hit my 5 iron",
+   "yes",
+   "I made par"
+  ],
+  "states": [
+   "?1:7 Iron @1",
+   "?=",
+   "1:4,7 Iron 2:5 Iron @2"
+  ]
+ },
+ {
+  "id": "B15",
+  "flags": [],
+  "turns": [
+   "I made par",
+   "I hit driver on the previous hole"
+  ],
+  "states": [
+   "1:4 @2",
+   "="
+  ]
+ },
+ {
+  "id": "B16",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "I hit a wedge on hole four"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "?="
+  ]
+ },
+ {
+  "id": "B17",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "I made par on hole four"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver 4:4,Driver @1"
+  ]
+ },
+ {
+  "id": "B18",
+  "flags": [],
+  "turns": [
+   "I hit a driver and a 7 iron and a wedge",
+   "I hit my putter",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   "I made par"
+  ],
+  "states": [
+   "1:Driver,7 Iron,Wedge @1",
+   "1:Driver,7 Iron,Wedge,P1 @1",
+   "1:4,Driver,7 Iron,Wedge,P1 @2",
+   "1:Driver,7 Iron,Wedge,P1 @1",
+   "1:4,Driver,7 Iron,Wedge,P1 @2"
+  ]
+ },
+ {
+  "id": "B19",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit my 8 iron",
+   "I chipped",
+   "I hit my putter",
+   "I made par",
+   {
+    "channel": "undo"
+   },
+   {
+    "channel": "undo"
+   },
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "1:Driver,8 Iron @1",
+   "1:Driver,8 Iron,C1 @1",
+   "1:Driver,8 Iron,C1,P1 @1",
+   "1:4,Driver,8 Iron,C1,P1 @2",
+   "1:Driver,8 Iron,C1,P1 @1",
+   "1:Driver,8 Iron,C1 @1",
+   "1:Driver,8 Iron,C1,P1 @1",
+   "1:4,Driver,8 Iron,C1,P1 @2"
+  ]
+ },
+ {
+  "id": "B20",
+  "flags": [],
+  "turns": [
+   "I hit a 5 wood",
+   "I made par",
+   "I hit a wedge",
+   {
+    "channel": "undo",
+    "batchId": "b:1"
+   },
+   "I hit driver"
+  ],
+  "states": [
+   "1:5 Wood @1",
+   "1:4,5 Wood @2",
+   "1:4,5 Wood 2:Wedge @2",
+   "=",
+   "?="
+  ]
+ },
+ {
+  "id": "B21",
+  "flags": [
+   "L"
+  ],
+  "turns": [
+   "I hit my 8 iron",
+   "I hit driver",
+   "yes",
+   "I made a bogey on hole two"
+  ],
+  "states": [
+   "1:8 Iron @1",
+   "?=",
+   "?=",
+   "1:8 Iron 2:5 @1"
+  ]
+ },
+ {
+  "id": "B22",
+  "flags": [],
+  "turns": [
+   "I hit my sand wedge",
+   "I hit my sand wedge",
+   "no",
+   "I chipped",
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Sand Wedge @1",
+   "?=",
+   "1:Sand Wedge,Sand Wedge @1",
+   "1:Sand Wedge,Sand Wedge,C1 @1",
+   "1:Sand Wedge,Sand Wedge,C1,P1 @1",
+   "1:4,Sand Wedge,Sand Wedge,C1,P1 @2"
+  ]
+ },
+ {
+  "id": "B23",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "I made par on hole three",
+   "I made a five",
+   "I made birdie",
+   {
+    "channel": "undo",
+    "batchId": "b:1"
+   },
+   "I hit my 8 iron"
+  ],
+  "states": [
+   "3:4 @1",
+   "1:5 3:4 @2",
+   "1:5 2:3 3:4 @4",
+   "1:5 2:3 @4",
+   "1:5 2:3 4:8 Iron @4"
+  ]
+ },
+ {
+  "id": "B24",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "no",
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver @1",
+   "1:Driver,Driver,P1 @1",
+   "1:4,Driver,Driver,P1 @2"
+  ]
+ },
+ {
+  "id": "B25",
+  "flags": [],
+  "turns": [
+   "I hit driver",
+   "I hit driver",
+   "yes",
+   "I hit my putter",
+   "I made par"
+  ],
+  "states": [
+   "1:Driver @1",
+   "?=",
+   "1:Driver,Driver* @1",
+   "1:Driver,Driver*,P1 @1",
+   "1:4,Driver,Driver*,P1 @2"
+  ]
+ },
+ {
+  "id": "B26",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I made par in my last match"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "B27",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I wish I could make par"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B28",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I am going to hit a driver"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B29",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "My neighbor made bogey"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ },
+ {
+  "id": "B30",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I was hoping I could make birdie"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B31",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have a new putter"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B32",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I got a new putter"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B33",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I want a putter"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B34",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have a wedge in my bag"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B35",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I have a 3 wood in my bag"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B36",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I used to hit a 6 iron"
+  ],
+  "states": [
+   "empty @1",
+   "1:6 Iron @1"
+  ]
+ },
+ {
+  "id": "B37",
+  "flags": [
+   "W"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I had a pear on hole two"
+  ],
+  "states": [
+   "empty @1",
+   "2:4 @1"
+  ]
+ },
+ {
+  "id": "B38",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "We saw a bird on hole three"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B39",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I ate a pear on hole four"
+  ],
+  "states": [
+   "empty @1",
+   "="
+  ]
+ },
+ {
+  "id": "B40",
+  "flags": [],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit my putter and then I hit my putter"
+  ],
+  "states": [
+   "empty @1",
+   "1:P2 @1"
+  ]
+ },
+ {
+  "id": "B41",
+  "flags": [
+   "Q"
+  ],
+  "turns": [
+   "The clouds are beautiful",
+   "I hit a chip with my sand wedge then I hit my putter"
+  ],
+  "states": [
+   "empty @1",
+   "?="
+  ]
+ }
+]
