@@ -64,7 +64,7 @@ Unseen set: `tests/voice-engine/unseen/holes.json`, sha256 `a7ac14d0…ffa47`. I
 
 | # | Target | Result |
 |---|---|---|
-| 1 | QA-009 cases | **Met.** 117 ledger and listed cases checked against the stored card after every turn, D1–D3 rejected |
+| 1 | QA-009 cases | **Met.** 119 ledger and listed cases checked against the stored card after every turn, D1–D3 rejected |
 | 2 | Four ways of telling a hole | **Met.** 7 of 7 families end on the same card |
 | 3 | QA-008 | **Met with listed leftovers.** All 183 Codex rows pinned and read through. My 369 sequences: every remaining "wrong" is an old expectation from before the late-putts rule or before strokes were saved ahead of the count |
 | 4 | Score, count, read-back, Undo | **Met.** Random sessions, plus every QA-009 case undone back to an empty card |
