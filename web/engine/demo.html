@@ -210,6 +210,7 @@
     const over = () => { memo = null; $('mic').textContent = '🎤 Speak'; };
     if (tapToEnd) $('mic').textContent = '⏹ Done';
     status(tapToEnd ? 'Listening… take your time, tap Done when finished.' : 'Listening…', 'listening');
+    let first = null;
     memo = V.listen.capture({
       create: () => { const r = new SR(); r.lang = 'en-US'; return r; },
       silenceMs: tapToEnd ? null : promptAtStart ? 1200 : 2500, maxMs: 120000,
@@ -217,6 +218,13 @@
       onText: (text) => {
         over(); log('you', text);
         lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
+        first = engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur });
+        first.then(reply);
+      },
+      // The phone finished the sentence after we had stopped waiting. If the first part saved nothing, hear the whole.
+      onLate: async (text) => {
+        const r = await first; log('you', text + ' (finished late)');
+        if (!r || r.kind !== 'read') return status('The end of that came in late. Nothing more was saved: "' + text + '"', 'error');
         engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
       },
       onEnd: () => { over(); if (handsFree) setTimeout(listen, 250); else status('Idle.'); },

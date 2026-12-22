@@ -18,7 +18,7 @@
   'use strict';
   const set = (s) => new Set(s.split(',').map(x => x.trim()));
   const HARD = new Set(['.', ';', '!', '?', '—', '–']);
-  const PAST = set('made, got, had, scored, shot, carded, took, finished, ended, holed, sank, was, went, did, said, told, left, put, kept, lost, won, played, started, walked, needed, came, saw, ran, gave, beat, set, fell, found, putted, chipped, pitched, has, is, gets, makes, hits, birdies, bogeys, pars');
+  const PAST = set('made, got, had, scored, shot, carded, took, finished, ended, holed, sank, was, went, did, said, told, left, put, kept, lost, won, played, started, walked, needed, forgot, came, saw, ran, gave, beat, set, fell, found, putted, chipped, pitched, has, is, gets, makes, hits, birdies, bogeys, pars');
   const BASE = set('make, hit, get, take, birdie, bogey, par, eagle, chip, putt, pitch, sink, hole, miss, drive, shank, score, card, two putt, three putt, knock, splash');
   const ADVERB = set('just, also, then, even, still, finally, actually, somehow, only, never, almost, nearly, really, all, both, already, probably, always, usually, once, now');
   const I_WORDS = set("i, i've, ive, i'd, i'm, im");
@@ -28,7 +28,7 @@
   const WE = set("we, we've, we're, everybody");
   const PEOPLE = new Set([...L.OTHER, ...L.PERSON_NOUNS].filter(w => !THEY.has(w) && !THEM.has(w) && !['his', 'her', 'hers', 'their'].includes(w)));
   const POSS = set('his, her, hers, their');
-  const DET = set('my, our, the, his, her, their, a, an, that, this, some, one, another, your');
+  const DET = set('my, our, the, his, her, their, a, an, that, this, some, one, another, your, those, these');
   const NOW = set('today, now, this time, this round, tonight, currently');
   const JOIN = set('and, then, but, so, plus, while, and then, though, although');
   const NOT_SUBJECT = set('with, against, beat, past, behind, near, by, like, unlike, than, and, watching, thanks, passed, over, at, from, of');
@@ -37,21 +37,26 @@
   function cut(T, known) {
     const at = (i) => (i >= 0 && i < T.length && !T[i].p ? T[i] : null), w = (i) => (at(i) ? T[i].t : '');
     const verb = (t) => PAST.has(t) || L.RESULT_VERBS[t] != null || L.ACE.has(t) && t !== 'ace' || S.SWING.has(t) || S.HOLED.has(t) && t !== 'tap' && t !== 'gimme' || S.MISSED.has(t) || (/ed$/.test(t) && t.length > 4 && !['need'].includes(t));
-    const next = (i) => { let j = i + 1; while (at(j) && (ADVERB.has(w(j)) || /^[a-z]{3,}ly$/.test(w(j)))) j++; return j; };
-    const isFact = (i) => { const k = T[i]; return !k.p && (k.role != null && k.role !== 'streak' || L.RESULT_NOUNS[k.t] != null || L.RESULT_VERBS[k.t] != null || L.NAMED_CLUBS[k.t] != null || L.PUTT_WORDS.has(k.t) || L.CHIP_WORDS.has(k.t) || L.PENALTY_WORDS.has(k.t) || L.ACE.has(k.t)); };
+    const WHERE = set('over there, over here, back there, there, here, in front, ahead, behind us, next to us');
+    const next = (i) => { let j = i + 1; if (PEOPLE.has(w(i))) while (WHERE.has(w(j))) j++; while (at(j) && (ADVERB.has(w(j)) || /^[a-z]{3,}ly$/.test(w(j)))) j++; return j; };
+    const isFact = (i) => { const k = T[i]; return !k.p && (k.role != null && !['streak', 'unexplained', 'time', 'history', 'quantity', 'modifier', 'idiom'].includes(k.role) || L.RESULT_NOUNS[k.t] != null || L.RESULT_VERBS[k.t] != null || L.NAMED_CLUBS[k.t] != null || L.PUTT_WORDS.has(k.t) || L.CHIP_WORDS.has(k.t) || L.PENALTY_WORDS.has(k.t) || L.ACE.has(k.t)); };
     const unknown = (i) => { const k = at(i); return !!k && /^[a-z]+$/.test(k.t) && k.t.length > 1 && !k.role && !known(k.t); };
 
     /** The subject whose verb phrase starts here: { actor, from } or null. */
     function subject(i) {
       const t = w(i); if (!t) return null;
-      const v = next(i), does = !!at(v) && (verb(w(v)) || ['will', 'would', 'could', 'can', 'may', 'might', 'should', "didn't", 'who'].includes(w(v)));
+      const v = next(i), does = !!at(v) && (verb(w(v)) || at(v).num != null && verb(w(v + 1)) || ['will', 'would', 'could', 'can', 'may', 'might', 'should', "didn't", 'who'].includes(w(v)));
       const pair = () => w(i - 1) === 'and' && (PEOPLE.has(w(i - 2)) || THEY.has(w(i - 2)) || unknown(i - 2));
       if (I_WORDS.has(t)) return { actor: pair() ? 'group' : 'self', from: i };
       if (THEY.has(t)) return { actor: 'other', from: i };
       if (THEM.has(t) && at(i + 1) && (BASE.has(w(i + 1)) || (PAST.has(w(i + 1)) && w(i + 1) !== 'putted'))) return { actor: 'other', from: i };
-      if (YOU.has(t) && (does && !['can', 'could', 'would', 'will', 'should', 'may', 'might'].includes(w(v)) || t !== 'you' && t !== 'u')) return { actor: 'other', from: i };
+      if (YOU.has(t) && !['can', 'could', 'would', 'will', 'did', 'do', 'let', 'told', 'tell'].includes(w(i - 1)) && (does && !['can', 'could', 'would', 'will', 'should', 'may', 'might'].includes(w(v)) || t !== 'you' && t !== 'u')) return { actor: 'other', from: i };
       if (WE.has(t)) return { actor: 'group', from: i };
-      if (PEOPLE.has(t) && t !== 'guys' && !(t === 'dude' && !DET.has(w(i - 1))) && !(t === 'man' && !DET.has(w(i - 1))) && (does || BASE.has(w(v)) && L.RESULT_NOUNS[w(v)] == null)) return { actor: w(i + 1) === 'and' ? 'group' : 'other', from: DET.has(w(i - 1)) ? i - 1 : i };
+      // "put Dave down for a five"
+      if ((PEOPLE.has(t) || THEM.has(t) || unknown(i)) && ['put', 'mark', 'give', 'gave', 'have', 'had'].includes(w(DET.has(w(i - 1)) ? i - 2 : i - 1)) && ['down', 'down for', 'for', 'a', 'an'].includes(w(i + 1))) return { actor: 'other', from: i };
+      // "Mike with a birdie", "nice par Mike", "good birdie buddy"
+      if (unknown(i) && (!at(i - 1) || JOIN.has(w(i - 1))) && ['with', 'for'].includes(w(i + 1)) && at(i + 2) && (T.slice(i + 2, i + 5).some(x => L.RESULT_NOUNS[x.t] != null))) return { actor: 'other', from: i };
+      if (PEOPLE.has(t) && !(t === 'guys' && !DET.has(w(i - 1))) && !(t === 'dude' && !DET.has(w(i - 1))) && !(t === 'man' && !DET.has(w(i - 1)) && !DET.has(w(i - 2))) && (does || BASE.has(w(v)) && L.RESULT_NOUNS[w(v)] == null)) return { actor: w(i + 1) === 'and' ? 'group' : 'other', from: DET.has(w(i - 1)) ? i - 1 : DET.has(w(i - 2)) ? i - 2 : i };
       if (unknown(i) && does && !['will', 'would', 'could', 'can', 'may', 'might', 'should', 'who'].includes(w(v))) {
         // "Wind is howling", "the cart went": a thing can be or go. Only a person makes, hits or scores.
         const thing = /^(is|was|went|has|came|ran|fell|left|landed|rolled|started|set|kept|needed)$/.test(w(v)) || /ed$/.test(w(v)) && L.RESULT_VERBS[w(v)] == null && !S.SWING.has(w(v)) && !L.PUTT_WORDS.has(w(v)) && !L.CHIP_WORDS.has(w(v)) && !PAST.has(w(v));
@@ -63,13 +68,17 @@
     }
 
     // ---- cut
-    let id = 0, seen = false, start = 0; const from = [0];
+    let id = 0, seen = false, start = 0, supposed = false; const from = [0], owner = (i) => w(i) === 'me' || THEM.has(w(i)) || PEOPLE.has(w(i)) || unknown(i) || DET.has(w(i)) && (PEOPLE.has(w(i + 1)));
     const begin = (i) => { if (i > start) { start = i; from.push(i); id++; } seen = false; };
     for (let i = 0; i < T.length; i++) {
-      if (T[i].p) { if (HARD.has(T[i].t) && at(i + 1)) begin(i + 1); continue; }
+      if (T[i].p) { if (HARD.has(T[i].t)) { supposed = false; if (at(i + 1)) begin(i + 1); } continue; }
       const t = w(i);
-      if (t === 'but' && seen) { begin(i); continue; }
-      const s = subject(i);
+      if (t === 'but' && i > start) { begin(i); continue; }
+      if (['if', 'unless', 'whenever', 'wish'].includes(t)) supposed = true;
+      if (JOIN.has(t) && !['then', 'and then'].includes(t)) supposed = false;
+      // "bogey for me, par for Dave": each result has its own owner.
+      if (seen && L.RESULT_NOUNS[t] != null && w(i + 1) === 'for' && owner(i + 2) && T.slice(start, i).some(x => L.RESULT_NOUNS[x.t] != null)) { let b = i; while (b > start && ['a', 'an'].includes(w(b - 1))) b--; begin(b); seen = true; continue; }
+      const s = supposed ? null : subject(i);
       if (s && seen) {
         let b = s.from; const before = w(b - 1), deep = L.EMBED.has(before) || (ADVERB.has(before) && L.EMBED.has(w(b - 2))) || before === 'and' && s.actor === 'group';
         if (!deep || JOIN.has(before)) {
@@ -91,6 +100,8 @@
     function isPeriod(i) {
       const t = w(i); if (!t) return false;
       if (L.OFF_ROUND.has(t)) return true;
+      if (t === 'once' && verb(w(i + 1)) || t === 'remember' && ['when', 'that', 'the'].includes(w(i + 1))) return true;
+      if (t === 'time' && w(i - 1) === 'one' && w(i - 2) !== 'this') return true;
       if (t === 'ago' && !['shot', 'shots', 'hole', 'holes', 'minute', 'minutes', 'second', 'seconds', 'moment'].includes(w(i - 1))) return true;
       if (!L.PERIOD.has(t)) return false;
       const p = w(i - 1), pp = w(i - 2), last = ['last', 'previous', 'other', 'every', 'most', 'past'].includes(p);
@@ -121,6 +132,8 @@
         else if (['me', 'my', 'mine', 'myself'].includes(t) && !PEOPLE.has(w(i + 1))) own = 'self';
       }
       if (!own && first < b) for (let i = a; i < first; i++) if (unknown(i) && at(i - 1) == null && i + 1 < T.length && T[i + 1].p && T[i + 1].t === ':') own = 'other';
+      // "Nice par Mike": a name straight after the result, with nobody said to have made it.
+      if (first < b && own !== 'self') { const last = b - 1 - (at(b - 1) ? 0 : 1), r = w(last - 1); if (last > first && (L.RESULT_NOUNS[r] != null || L.RESULT_VERBS[r] != null) && (unknown(last) || PEOPLE.has(w(last)) && /^(nice|good|great|sweet|awesome)$/.test(w(a)))) own = 'other'; }
       // "a par for Dave", "birdie by my wife": whoever the result is given to owns it.
       if (first < b) for (let i = first; i < b; i++) {
         const t = w(i), p = w(i - 1), pp = w(i - 2);
@@ -134,7 +147,7 @@
       let m = null;
       for (let i = a; i < b && !m; i++) {
         const t = w(i); if (!t) continue; const q = { stmt: k, at: i };
-        if (isPeriod(i)) { let j = i; while (j > a && at(j - 1) && !L.COMPARE.has(w(j - 1)) && i - j < 4) j--; if (!(j > a && L.COMPARE.has(w(j - 1)) && !(w(j - 1) === 'as'))) m = { ...q, kind: 'other_round' }; }
+        if (isPeriod(i)) { let j = i; while (j > a && at(j - 1) && !L.COMPARE.has(w(j - 1)) && i - j < 4) j--; if (!(j > a && L.COMPARE.has(w(j - 1)) && !(w(j - 1) === 'as' && ['kid', 'teenager'].includes(t)))) m = { ...q, kind: 'other_round' }; }
         else if (t === 'can' ? BASE.has(w(next(i))) : L.HYPOTHETICAL.has(t)) m = { ...q, kind: 'hypothetical' };
         else if (['time', 'when', 'day', 'year'].includes(t) && ['i', 'we'].includes(w(i + 1)) && /^(played|was|were|came|last)$/.test(w(i + 2)) && w(i - 1) !== 'this') m = { ...q, kind: 'other_round' };
         else if (L.PRACTICE.has(t) || ['range', 'sim'].includes(t) && ['on', 'at', 'in'].includes(w(i - 2))) m = { ...q, kind: 'practice' };

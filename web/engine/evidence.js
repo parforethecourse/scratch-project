@@ -47,6 +47,12 @@
     return f;
   }
 
+  /** Only the "yes" or "no" at the front of an answer. Who and when still come from the whole sentence. */
+  function leadOnly(f) {
+    const lead = (f.leadingAffirm || f.leadingDeny), end = lead ? lead.quote.e : 0;
+    const none = Object.fromEntries(FACTS.map(k => [k, []]));
+    return { ...f, ...none, mulligans: [], correction: [], tokens: f.tokens.filter(t => t.p || t.s < end), text: lead ? lead.quote.text : '' };
+  }
   function withoutLead(f) { return { ...f, leadingDeny: null, leadingAffirm: null, correction: f.correction.filter(x => !x.leading) }; }
 
   const GLUE = new Set(['it', "it's", 'its', 'that', "that's", 'thats', 'this', 'was', 'is', 'a', 'an', 'the', 'i', "i'm", 'did', 'please', 'just', 'one', 'that one', 'on', 'to', 'so', 'and', 'well', 'made', 'got', 'had', 'took', 'taking', 'take', 'call', 'calling', 'count', 'as', 'my', 'me', 'for', 'again', 'hit', 'of', 'strokes', 'stroke', 'save']);
@@ -83,5 +89,5 @@
     return SEQ.staysOnHole(text) ? false : null;
   }
 
-  return Object.freeze({ check, who, statementOf, hasFacts, withoutLead, plainYes, mulligan });
+  return Object.freeze({ check, who, statementOf, hasFacts, withoutLead, leadOnly, plainYes, mulligan });
 });

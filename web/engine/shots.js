@@ -53,7 +53,7 @@
   const MISS = classes({ short: 'short', long: 'long, over, past, beyond, through, behind', left: 'left', right: 'right' });
   const FROM = set('from, out of, off, outta');
   const PLACE_DET = set('the, a, an, my, that, this, some, another, other, different, next, same, second, one, first, his');
-  const INTO = set('in, into, on, onto, to, found, hit, reached, just off, and, inside, was, is, it');
+  const INTO = set('in, into, on, onto, to, found, hit, reached, just off, and, inside, was, is, it, up, down');
 
   // ---- putts
   const HOLED = set('made, sank, sunk, drained, holed, canned, buried, poured, jarred, dropped, converted, rolled, tapped, brushed, cleaned, knocked, nailed, tap, putted, gimme');
@@ -190,7 +190,8 @@
       // ---- a score word: "missed a 6 footer for par" is what the putt was for, not the score
       if (resultAt.has(i)) {
         const look = cur && cur.kind !== 'putt' && prev === 'for' && cur.pinFt != null && cur.last >= i - 2; // "wedge to 6 feet for birdie"
-        if (look) attempts.add(i);
+        const missedIt = MISSED.has(prev) || ['the', 'a', 'my', 'for'].includes(prev) && MISSED.has(w(i - 2)); // "just missed birdie"
+        if (look || missedIt) attempts.add(i);
         if (cur && cur.kind === 'putt' && ['for', 'my', 'the', 'to save'].includes(prev) && !cur.made) { attempts.add(i); aim = cur; cur.aimed = true; cur.aims = [...(cur.aims || []), i]; }
         words.add(i); continue;
       }
@@ -202,7 +203,7 @@
         let k = i + 1; while (['putt', 'one', 'from', 'about', 'was', 'around'].includes(w(k))) k++;
         const inFeet = k > i + 1 && distAt.has(k) && ['ft', 'in'].includes(distAt.get(k).unit) || next === 'putt';
         if (tail && lead && (inFeet && !['on', 'at'].includes(v) || cur && cur.kind === 'putt' && overPutt || puttTalk() && (overPutt || ['from', 'one', 'putt'].includes(next)) && !['on', 'at'].includes(v))) {
-          ordinals.add(i); if (!(cur && cur.kind === 'putt' && cur.last >= i - 2)) open(i, 'putt', MISSED.has(v) ? { made: false } : HOLED.has(v) ? { made: true } : {});
+          ordinals.add(i); if (!(cur && cur.kind === 'putt' && cur.index == null && cur.last >= i - 2)) open(i, 'putt', MISSED.has(v) ? { made: false } : HOLED.has(v) ? { made: true } : {});
           cur.told = true; cur.index = tk.ord; mark(i); continue;
         }
         if (tk.role === 'shot-index') { mark(i); continue; }
@@ -243,8 +244,8 @@
         }
         if (holedClub && completed(T, i)) { open(i, 'full', { holed: true }); mark(i); continue; }
       }
-      if (t === 'putt' && !hypo && completed(T, i) && (T[i - 1] && T[i - 1].role === 'shot-index' || ['my', 'the', 'birdie', 'par', 'bogey', 'eagle', 'long', 'short'].includes(prev)) && person === 'self') {
-        if (!(cur && cur.kind === 'putt' && cur.last >= i - 3)) open(i, 'putt'); if (T[i - 1].role === 'shot-index') cur.told = true; mark(i); continue;
+      if (t === 'putt' && !hypo && completed(T, i) && (T[i - 1] && T[i - 1].role === 'shot-index' || ['my', 'the', 'birdie', 'par', 'bogey', 'eagle', 'long', 'short', 'another', 'second', 'next'].includes(prev)) && person === 'self') {
+        if (!(cur && cur.kind === 'putt' && cur.last >= i - 3)) open(i, 'putt'); if (T[i - 1].role === 'shot-index' || prev === 'another') cur.told = true; mark(i); continue;
       }
       // "twice", "three times": the stroke just said, that many times.
       if ((t === 'twice' || tk.role === 'times') && cur && ['chip', 'putt', 'sand'].includes(cur.kind) && cur.last >= i - 3) { cur.times = t === 'twice' ? 2 : tk.num; mark(i, t === 'twice' ? i : i + 1); if (t !== 'twice') i++; continue; }
@@ -285,6 +286,7 @@
         const strikeOnly = SELECT.has(t) && q && !(MISS.has(w(ahead + 1)) || MISS.has(w(ahead + 2)) || it);
         open(i, 'full', { verb: t, ...(q && !strikeOnly ? { strike: q } : {}), ...(CLUB_VERB[t] ? { club: { club: CLUB_VERB[t], quote: null } } : {}), ...(['out', 'out of'].includes(w(skip(i + 1, set('it, that, one')))) ? { out: true, ...(q === 'pure' ? { strike: undefined } : {}) } : {}) }); mark(i); continue;
       }
+      if (t === 'drive' && ['i', 'you', 'we', 'always', 'usually'].includes(prev)) { hypo = true; continue; } // "I drive a hybrid": a habit
       if (SHOT_NOUN.has(t) && (SELECTS_BEFORE_NOUN.has(prev) || prev === '') && completed(T, i)) {
         if (cur && cur.verb && !cur.club && !ended(cur)) { if (t === 'drive') cur.club = { club: 'Driver', quote: null }; cur.noun = true; mark(i); continue; }
         if (!(cur && cur.kind === 'full' && !ended(cur) && cur.last >= i - 3)) open(i, 'full', { noun: true, ...(t === 'drive' ? { club: { club: 'Driver', quote: null } } : {}) }); mark(i); continue;
@@ -385,7 +387,7 @@
     frame.bareHoled = r.bareHoled;
     // "probably 265", "maybe 6 feet": an estimate of a distance is still that distance.
     frame.hedges = frame.hedges.filter(h => !(h.at != null && [1, 2].some(k => T[h.at + k] && (T[h.at + k].role === 'distance' || r.numbers.has(h.at + k)))));
-    frame.strokesSeen = r.strokes.length > 0;
+    frame.strokesSeen = r.strokes.some(s => s.others);
     const q = (s) => (s.club && s.club.quote) || { s: T[s.at].s, e: T[s.last].e, text: frame.text.slice(T[s.at].s, T[s.last].e) };
     const seg = (s) => T[s.at].seg;
     const used = [];

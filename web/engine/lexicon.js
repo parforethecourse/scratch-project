@@ -27,6 +27,8 @@
     'parred': 0, 'pared': 0, 'birdied': -1, 'birdie d': -1, 'eagled': -2, 'bogeyed': 1, 'bogied': 1,
     'double bogeyed': 2, 'doubled': 2, 'double bogied': 2, 'tripled': 3, 'triple bogeyed': 3, 'quadrupled': 4
   };
+  /** Names for a number of strokes. */
+  const TOTAL_NOUNS = { snowman: 8 };
   /** Whole-hole aces. Strokes 1. */
   const ACE = ['hole in one', 'hole in 1', 'ace', 'aced', 'holed my tee shot', 'holed the tee shot', 'tee shot went in', 'holed out from the tee'];
 
@@ -55,7 +57,7 @@
   const HEDGE = ['may', 'doubt', 'uncertain', 'unclear', 'or', 'allegedly', 'think', 'thought', 'probably', 'maybe', 'might', 'perhaps', 'believe', 'guess', 'likely', 'possibly',
     'suppose', 'pretty sure', 'not sure', 'unsure', 'reckon', 'apparently', 'seems', 'kinda', 'kind of', 'sort of', 'bet'];
   const NOT_DONE = ['almost', 'nearly', 'just missed', 'barely missed', 'missed', 'lipped', 'lipped out', 'burned', 'burnt', 'horseshoed'];
-  const FUTURE = ['will', "i'll", 'ill', 'going to', 'gonna', 'hoping', 'hope', 'hoped', 'tried', 'try', 'trying',
+  const FUTURE = ['will', "let's", 'lets', 'gotta', 'let us', "i'll", 'ill', 'going to', 'gonna', 'hoping', 'hope', 'hoped', 'tried', 'try', 'trying',
     'want', 'wanted', 'need', 'needs', 'needed', 'would', "i'd", 'could', 'should', 'if', 'unless', 'wish',
     'aiming', 'planning', 'expect', 'expecting', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
     'going for', 'go for', 'time for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make'];
@@ -111,7 +113,7 @@
    */
   const POSSESSION = ['bought', 'buy', 'buying', 'lost', 'lose', 'losing', 'own', 'owns', 'borrow', 'borrowed', 'sold', 'sell',
     'broke', 'broken', 'ordered', 'order', 'fitted', 'regripped', 'replaced', 'found', 'forgot', 'left', 'packed',
-    'have', 'has', 'need', 'needs', 'want', 'wants', 'love', 'hate', 'like'];
+    'have', 'has', 'need', 'needs', 'want', 'wants', 'carry', 'use', 'play', 'prefer', 'love', 'hate', 'like'];
   const PERSON_NOUNS = ['man', 'men', 'woman', 'women', 'guy', 'guys', 'lady', 'ladies', 'kid', 'kids', 'boy', 'girl', 'group',
     'team', 'foursome', 'twosome', 'threesome', 'players', 'player', 'golfer', 'golfers', 'pro', 'caddie', 'caddy', 'marshal',
     'couple', 'fellow', 'dude', 'gentleman', 'gentlemen', 'opponent', 'opponents', 'teammate', 'teammates', 'everyone', 'somebody', 'someone'];
@@ -125,6 +127,7 @@
   const PERIOD = ['years', 'year', 'months', 'month', 'weeks', 'week', 'weekend', 'morning', 'afternoon', 'evening', 'night', 'summer', 'winter', 'spring', 'autumn', 'season',
     'trip', 'visit', 'vacation', 'tournament', 'league', 'match', 'championship', 'round', 'game', 'college', 'school', 'kid', 'teenager', 'childhood', 'day', 'days', 'time', 'decade',
     'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'christmas', 'thanksgiving', 'easter'];
+  const SEEING = ['saw', 'see', 'seen', 'seeing', 'watch', 'watched', 'spotted', "there's"];
   const COMPARE = ['unlike', 'than', 'like', 'as'];
   const PRACTICE = ['practice', 'practise', 'practicing', 'practising', 'rehearsal', 'warmup', 'warm up', 'warming up', 'simulator', 'driving range'];
   const EMBED = ['wish', 'wished', 'think', 'thought', 'guess', 'believe', 'hope', 'hoping', 'hoped', 'know', 'knew', 'say', 'said', 'mean', 'i mean', 'bet', 'remember', 'imagine', 'imagined', 'pretend', 'suppose',
@@ -176,7 +179,7 @@
     'back there', 'over there', 'came from', 'walked off', 'just finished', 'just played', 'just completed', 'went back',
     'the turn', 'forgot to', 'meant to', 'second to last', 'last week', 'last time', 'other day', 'front nine', 'back nine',
     'behind us', 'where we just were', 'we were just on', 'we were on', 'one before',
-    'warm up', 'warming up', 'driving range', 'next to', 'cart path', 'tee shot', 'bump and run', 'teed off', 'tee off', 'laid up', 'layed up',
+    'for the course', 'warm up', 'warming up', 'driving range', 'next to', 'cart path', 'tee shot', 'bump and run', 'teed off', 'tee off', 'laid up', 'layed up',
     'in a row', 'of the day', 'this round', 'of the round', 'of my life', 'this year', 'this season',
     'get one back', 'got one back', 'gets one back', 'getting one back', 'a shot back', 'shot back', 'one stroke back',
     'one of those', 'one of these', 'back to back', 'all square', 'up and down',
@@ -199,7 +202,7 @@
   const PERIODS = ['round','day','week','season','tournament','today','this round','front nine','back nine'];
   const lowerSet = a => new Set(a.map(x => x.toLowerCase()));
   return Object.freeze({
-    UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
+    TOTAL_NOUNS, SEEING: lowerSet(SEEING), UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
     CLUB_KINDS: lowerSet(CLUB_KINDS), NAMED_CLUBS, DISTANCE_UNITS, TIME_UNITS: lowerSet(TIME_UNITS),
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),

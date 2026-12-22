@@ -5,7 +5,7 @@
 //   askOk         true when one spoken question is legitimate on that turn
 const path = require('node:path'), root = process.env.ENGINE || path.join(__dirname, '../../../web/engine');
 const R = require(root + '/reducer.js'), S = require(root + '/store.js'), E = require(root + '/engine.js');
-const abbr = c => ({ Driver: 'D', 'Pitching Wedge': 'PW', 'Sand Wedge': 'SW', 'Gap Wedge': 'GW', 'Lob Wedge': 'LW', Putter: 'PT', Wedge: 'W', Hybrid: 'H' }[c] || c.replace(/^(\d+) (\w)\w*$/, (_, n, k) => n + k));
+const abbr = c => !c ? '-' : ({ Driver: 'D', 'Pitching Wedge': 'PW', 'Sand Wedge': 'SW', 'Gap Wedge': 'GW', 'Lob Wedge': 'LW', Putter: 'PT', Wedge: 'W', Hybrid: 'H' }[c] || c.replace(/^(\d+) (\w)\w*$/, (_, n, k) => n + k));
 function show(card) {
   return Object.entries(card.holeData).map(([n, h]) => {
     const p = [h.score ?? '', (h.shots || []).map(s => abbr(s.club) + (s.mulligan ? '*' : '')).join(','), h.putts ? 'p' + h.putts : '', h.chips ? 'c' + h.chips : '', h.penalties ? 'x' + h.penalties : ''].filter(x => x !== '');

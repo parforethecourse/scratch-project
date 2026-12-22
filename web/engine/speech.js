@@ -57,7 +57,7 @@
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
   const say = {
-    saved: (changes, next) => changes.filter(c => !c.silent).map(describe).join('. ') + '. Saved.' + (next ? ` Now on hole ${next}.` : ''),
+    saved: (changes, next) => (changes.some(c => !c.silent && describe(c)) ? changes.filter(c => !c.silent).map(describe).filter(Boolean).join('. ') + '. Saved.' : '') + (next ? ` Now on hole ${next}.` : ''),
     confirm: (change, requireNumber) => `${describe(change)}?` + (requireNumber ? ` Say yes and the number to save.` : ''),
     confirmMany: (changes) => changes.map(describe).join('. ') + '?',
     askTarget: (what, candidates) => `Which hole was ${what ? 'the ' + what : 'that'} on?` + (candidates && candidates.length === 2 ? ` Hole ${candidates[0]} or hole ${candidates[1]}?` : ''),

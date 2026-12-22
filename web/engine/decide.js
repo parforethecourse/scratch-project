@@ -228,7 +228,7 @@
     if (bare) { const last = aboutLast(frame, f, card, o); if (last) return last; }
 
     // "Five", alone, on a hole with strokes: most likely the score, so it is read back.
-    const alone = bare && !any(f) && frame.unexplained.length === 1 && frame.tokens.every(t => t.p || t.role === 'unexplained' || ['a', 'an'].includes(t.t));
+    const alone = bare && !any(f) && frame.unexplained.length === 1 && frame.tokens.every(t => t.p || t.role === 'unexplained' || ['a', 'an', 'just', 'only', 'so', 'ok', 'okay', 'well'].includes(t.t));
     if (alone && H.count(H.actsOf(card.holeData[cur]))) {
       const u = frame.unexplained[0], r = core({ ...frame, unexplained: [], requiresTarget: false, results: [{ ...u, kind: 'strokes', via: 'bare', at: u.at ?? 0 }] }, card, o);
       return r.kind === 'commit' ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
@@ -248,9 +248,10 @@
     if (f.negated.length && !f.results.length) return ask('ask_result', 'negated', recent ? say.askTarget() : say.askResult(cur), recent ? {} : { hole: cur, holes: [cur] });
 
     // Hopes and plans cancel the facts in their own statement only.
-    const plans = new Set(frame.futures.filter(x => !x.notDone).map(x => EV.statementOf(frame, x)));
-    if (plans.size) {
-      for (const k of [...FACTS, 'indexedPutts']) f[k] = f[k].filter(x => !plans.has(EV.statementOf(frame, x)));
+    const plans = frame.futures.filter(x => !x.notDone);
+    if (plans.length) {
+      const planned = (x) => plans.some(p => EV.statementOf(frame, p) === EV.statementOf(frame, x) && !(p.at > x.at && p.seg !== x.seg)); // "hit 7 iron, want a beer"
+      for (const k of [...FACTS, 'indexedPutts']) f[k] = f[k].filter(x => !planned(x));
       if (!any(f)) return read('intent');
     }
 
@@ -454,7 +455,9 @@
     if (ownScore || d.save || (d.reason === 'late_detail_exceeds_score') || d.reason === 'fewer_than_logged' || d.reason === 'putts_disagree') return d;
     if (['two_open_holes'].includes(d.reason)) return d;
     if (d.changes.some(c => c.strokes != null)) return d; // strokes that add up to a total are a score
-    if (d.kind === 'confirm' && d.reason === 'qualifying_remark') return { kind: 'commit', reason: 'detail_with_remark', changes: d.changes, say: say.saved(d.changes, null) };
+    // An unfamiliar word that says how the stroke went ("chipped it close") does not make it less of one.
+    const beside = frame.hedges.every(h => h.unfamiliar && /^(it|them|that|.+ed)$/.test((frame.tokens[h.at - 1] || {}).t || ''));
+    if (d.kind === 'confirm' && d.reason.split(',').every(r => r === 'qualifying_remark' || r === 'unfamiliar' && beside)) return { kind: 'commit', reason: 'detail_with_remark', changes: d.changes, say: say.saved(d.changes, null) };
     const again = (h) => /^again$/i.test(h.quote.text.trim());
     const here = !frame.hedges.some(h => !h.unfamiliar) && !frame.results.length && !frame.holes.length && frame.history.every(again) && !frame.locations.length && !frame.times.length &&
       frame.futures.every(x => x.notDone) && !frame.correction.length && !frame.aggregate.length && !frame.question && card.cursor && !card.complete;
@@ -589,6 +592,8 @@
   function resultAnswer(q, raw, card, o) {
     if (raw.leadingDeny && !EV.hasFacts(raw) && raw.unexplained.length !== 1) return read('cancelled', { say: 'Okay.' });
     if (q.hole == null) return null;
+    // "Yes" does not answer "what did you make?": ask once more rather than fall silent.
+    if (raw.leadingAffirm && R.EXPLICIT_YES.has(String(raw.leadingAffirm.quote.text).toLowerCase()) && !EV.hasFacts(raw) && !raw.remarkWords.length && !raw.unexplained.length && !q.reasked) return again(q, 'missing_result', q.say);
     const frame = EV.withoutLead(resultOnly(raw));
     if (!EV.hasFacts(frame) || frame.question) return null;
     const own = ownFacts(frame); if (!any(own)) return null;
@@ -612,11 +617,19 @@
     const hole = q.hole, h = card.holeData[hole], acts = H.actsOf(h), shot = acts.find(a => a.status === 'unresolved' && a.why === 'replay');
     if (!shot) return null;
     const v = EV.mulligan(frame, SEQ);
-    if (v === 'unclear') return q.reasked ? read('left_waiting', { say: null }) : again(q, 'explicit_yes_needed', PLEASE + q.say);
-    if (v == null) return null;
-    delete shot.why; shot.status = v ? 'replay' : 'counted'; H.derive(acts);
-    const change = { hole, par: h.par ?? null, acts, current: true, shots: [{ club: shot.club, ...(shot.total != null ? { total: shot.total, unit: shot.unit } : {}), ...(v ? { mulligan: true } : {}), ...H.detail(shot) }] };
-    return { kind: 'commit', reason: v ? 'replay' : 'counted', changes: [change], say: say.saved([change], null) };
+    // "No, I made a six", "yes, and I made par": the answer, and then what happened next.
+    const f = ownFacts(frame), more = f.results.length + f.putts.length + f.chips.length + f.chipMentions.length + f.putterSwings.length + f.penalties.length > 0 && !frame.question;
+    const lead = more && !frame.mulligans.length && EV.mulligan(EV.leadOnly(frame), SEQ), yes = more && typeof lead === 'boolean' ? lead : v;
+    if (v === 'unclear' || yes == null) return v === 'unclear' ? (q.reasked ? read('left_waiting', { say: null }) : again(q, 'explicit_yes_needed', PLEASE + q.say)) : null;
+    delete shot.why; shot.status = yes ? 'replay' : 'counted'; H.derive(acts);
+    const change = { hole, par: h.par ?? null, acts, current: true, shots: [{ club: shot.club, ...(shot.total != null ? { total: shot.total, unit: shot.unit } : {}), ...(yes ? { mulligan: true } : {}), ...H.detail(shot) }] };
+    if (more && typeof lead === 'boolean') {
+      const there = JSON.parse(JSON.stringify(card)); there.holeData[hole] = H.view(there.holeData[hole], acts);
+      const d = decide(EV.withoutLead(frame), there, { ...o, saveFirst: true });
+      if (d.kind === 'commit' || d.kind === 'pending_par') { const c = d.changes.find(x => x.hole === hole); if (c && !c.acts) c.acts = acts; return c ? d : { ...d, changes: [change, ...d.changes] }; }
+      if (d.question) { const s = (d.save || []).find(x => x.hole === hole); return { ...d, save: s ? d.save : [change, ...(d.save || [])] }; }
+    }
+    return { kind: 'commit', reason: yes ? 'replay' : 'counted', changes: [change], say: say.saved([change], null) };
   }
 
   /** "Are you on hole 2? What did you finish with on hole 1?" and "time to pick up?" */
