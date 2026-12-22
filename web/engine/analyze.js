@@ -117,6 +117,7 @@
         for (let k = 0; k < words.length; k++) if (tokens[i + k].p || tokens[i + k].t !== words[k]) { ok = false; break; }
         if (ok) { hit = words; break; }
       }
+      if (hit && hit.join(' ') === 'back then' && i && tokens[i - 1].t === 'the') hit = null; // "rolled off the back, then I chipped"
       if (hit) {
         const first = tokens[i], last = tokens[i + hit.length - 1];
         out.push({ raw: first.raw, t: hit.join(' '), s: first.s, e: last.e, multi: true });
@@ -315,6 +316,7 @@
       const n = tk.num != null ? tk.num : tk.ord;
       if (tk.num != null) {
         // Following-word roles first: they are the strongest evidence.
+        if (next && L.CLUB_KINDS.has(next.t) && n > 15) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; } // "driver 252 hybrid 188"
         if (next && L.CLUB_KINDS.has(next.t)) { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: clubName(n, next.t === 'rescue' || next.t === 'utility' ? 'hybrid' : next.t), quote: q(prev && (prev.t === 'number' || prev.t === '#') ? i - 1 : i, i + 1), at: i }); next.used = true; if (prev && (prev.t === 'number' || prev.t === '#')) prev.used = true; continue; }
         if (next && next.t === 'degree' && next2 && next2.t === 'wedge') { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: `${n} Degree Wedge`, quote: q(i, i + 2), at: i }); next.used = next2.used = true; continue; }
         if (next && next.t === 'degree' && n >= 44 && n <= 64) { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: `${n} Degree Wedge`, quote: q(i, i + 1), at: i }); next.used = true; continue; }
@@ -413,7 +415,7 @@
      * bandage"), a verb with an object that is not golf ("I doubled my bet"), or a picture on something ("on my shirt").
      */
     // "Missed again", "hit driver again": another stroke, not an earlier hole.
-    const strokeSaid = (i) => T.slice(0, i).some(x => !x.p && x.clause === T[i].clause && x.seg === T[i].seg && (SH.SWING.has(x.t) || SH.MISSED.has(x.t) || SH.HOLED.has(x.t) && x.t !== 'made'));
+    const strokeSaid = (i) => T.slice(0, i).some(x => !x.p && x.clause === T[i].clause && x.seg === T[i].seg && (SH.SWING.has(x.t) || L.NAMED_CLUBS[x.t] != null || x.role === 'club' || SH.MISSED.has(x.t) || SH.HOLED.has(x.t) && x.t !== 'made'));
     const notAScore = (i) => {
       let j = i - 1; while (W(j) && ARTICLES.has(T[j].t)) j--;
       if (W(j) && L.SEEING.has(T[j].t) || W(j) && T[j].t === 'there' && isWord(W(j + 1), 'is', 'was')) return true;
@@ -449,7 +451,7 @@
       }
       if (L.CHIP_WORDS.has(t)) { frame.chipMentions.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if (L.PENALTY_WORDS.has(t)) { // "a penalty", "took another penalty", "plus penalty": one more event
-        if (!prev || prev.p || ['a', 'an', 'another', 'took', 'got', 'had', 'plus', 'and', 'with', 'then', 'one'].includes(prev.t)) frame.penalties.push({ seg: tk.seg, value: 1, event: true, quote: prev && !prev.p ? q(i - 1, i) : q(i), at: i });
+        if (!prev || prev.p || !['no', 'the', 'without', 'any', 'zero', 'that', 'my', 'his', 'her', 'their', 'avoid', 'avoided'].includes(prev.t) && !frame.negations?.length) frame.penalties.push({ seg: tk.seg, value: 1, event: true, quote: prev && !prev.p ? q(i - 1, i) : q(i), at: i });
         continue;
       }
       // "Took a drop": a penalty only if the score says so (decide.js); a free drop costs nothing.
@@ -509,6 +511,7 @@
       }
       if (L.NEGATION.has(t) && !(t === 'no' && (i === first || T.slice(0, i).every(x => x.p || L.CORRECTION.has(x.t) || L.INTERJECTIONS.has(x.t) || x.t === 'wait')))) { frame.negations = frame.negations || []; frame.negations.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if ((t === 'wait' || t === 'sorry') && prev && !prev.p && !L.INTERJECTIONS.has(prev.t)) continue; // "after a long wait"
+      if (t.startsWith('my ') && isWord(next, 'was', 'is') && L.CORRECTION.has(t)) continue; // "my mistake was the chip"
       if (L.CORRECTION.has(t)) { frame.correction.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if (REPLACE_VERBS.has(t) && next && (next.t === 'hole' || next.t === 'the' || next.t === 'number')) {
         // "make the third a bogey", "change hole 3 to par"

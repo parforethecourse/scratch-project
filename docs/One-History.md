@@ -47,3 +47,83 @@ Cards already saved on a phone are converted the first time they are used.
 | 9 | 44 unseen holes, committed before the build and run once at the end: target 0 wrong saves and at least 80% fully right. The first run is reported whatever it is. |
 
 Unseen set: `tests/voice-engine/unseen/holes.json`, sha256 `a7ac14d0…ffa47`. I wrote both the set and the engine, so it shows whether the design carries to new wording. It does not replace real rounds or Codex's own set.
+
+---
+
+# Results, 2026-12-22
+
+**Blocked for testers and live scoring.** The first two causes QA-009 named, one history and one projected card, are built and hold in every known case. What is still weak is **wording the engine has not met before**: on three unseen sets, run once each, 64%, 61% and 70% of holes came out fully right (target 80%), with some wrong saves (target 0).
+
+| Verdict | What |
+|---|---|
+| **Approved** | Codex review of this branch. Ben's own diagnostic phone test, once he says to publish it. |
+| **Blocked** | Tester rounds and live scoring, until new wording passes. |
+| **Deferred** | See the end. |
+
+## Against the targets
+
+| # | Target | Result |
+|---|---|---|
+| 1 | QA-009 cases | **Met.** 117 ledger and listed cases checked against the stored card after every turn, D1–D3 rejected |
+| 2 | Four ways of telling a hole | **Met.** 7 of 7 families end on the same card |
+| 3 | QA-008 | **Met with listed leftovers.** All 183 Codex rows pinned and read through. My 369 sequences: every remaining "wrong" is an old expectation from before the late-putts rule or before strokes were saved ahead of the count |
+| 4 | Score, count, read-back, Undo | **Met.** Random sessions, plus every QA-009 case undone back to an empty card |
+| 5 | Ben's phone log | **Met.** 0 of 15 questions, 0 wrong |
+| 6 | Microphone traces | **Met in simulation,** 8 of 8. Not tried on a phone |
+| 7 | Old paths gone | **Met.** `policy.js` and `validate.js` deleted |
+| 8 | Expectations kept | Changes listed below |
+| 9 | Unseen holes | **Missed.** See next table |
+
+657 engine tests and 204 app tests pass. Ben's recap example was also played through the sandbox page in Chrome with a simulated microphone.
+
+## Unseen holes, first runs as they were
+
+Each set was committed before the fixes that followed the previous one. The raw output is in `tests/voice-engine/unseen/first-run*.txt`.
+
+| Set | Fully right | Wrong save¹ | Something lost | Too many questions | Questions per turn |
+|---|---:|---:|---:|---:|---:|
+| 1 (44) | 28 (64%) | 2 | 12 | 4 | 19 of 150 |
+| 2 (44) | 27 (61%) | 5 | 14 | 6 | 15 of 144 |
+| 3 (44) | 31 (70%) | 6 | 7 | 3 | 13 of 145 |
+
+¹ Any difference in score, hole, shot, club or free/counted status, so a wrong club counts. In set 3, the wrong ones were clubs or shots (5) and a correction still waiting for "which hole?" (1). A hole can be in more than one column.
+
+After fixing by category the sets stand at 41, 39 and 41 of 44, but they are no longer unseen, so those numbers say nothing about new wording.
+
+**What this says.** Changes to how the card works carried over to new wording. Changes to what the words mean carried over only partly: each set still found new ways of saying ordinary things. More rounds of me writing sets and fixing them will keep finding more. The better next inputs are Codex's own unseen set and real phone logs.
+
+## What the unseen sets changed
+
+* Pointing words. "There", "that one" and "that hole" now mean the hole the card says is meant: the open one if it has strokes, the one just finished if a detail follows a score, otherwise one question.
+* Order said out loud: "next hole", "skip this one and go to three", "teeing off on number four".
+* "Taking a mulligan" before the swing makes the next swing the free one. "That first one was a mulligan" frees the first.
+* Several holes in one sentence, when each has its own result.
+* Putts by order: "third one dropped", "made the next one", "putt".
+* A bare number is the score when the hole has putts or the strokes add up to it. Otherwise it is read back.
+* A number above 15 is never a club or a count of putts.
+* Strokes that were heard but cannot be placed are no longer dropped in silence. The app says "I didn't get that one. Say it again?" That counts as a question in every measure here.
+* Common words that sound like golf words come from an open word list (`everyday-sounds.cjs`), and need golf evidence beside them.
+
+## Changed expectations
+
+| Where | Before → now | Why |
+|---|---|---|
+| Corpus: putts with no score, right after a score | new hole → finished hole | Ben, 2026-12-22 |
+| "No, hole 7 was par", after a read-back about hole 5 | asked again → saves hole 7, hole 5 stays as it was | QA-008 A3, B6, B16 |
+| `pick-up.json` hole 2 | a wedge and a chip → one chip | QA-009 U20, Z11 |
+| Event without permission details | `no target` → `no authority` | Reducer rewrite |
+| "I made par, second putt went in" | no putt count → 2 putts | The count is known |
+| `shot-order.json`, `pick-up.json` | 3 and 2 questions → 4 and 3 | Same conversations. Questions asked in reply to an answer are now counted, as QA-009 asked |
+| `report.cjs`, `score-batch-rpc.sql` | | Checks the resulting card. The SQL proposal knows the new event types but does not yet enforce the scoring rules |
+
+## Known open
+
+* "Two drivers" does not become two shots. "Rolled off the back" is not read as long. A listed "a putt" is left out when the strokes do not add up to the score.
+* A score alone with chatter ("Par, thank god") is read back, by the QA-005 rule.
+* If the golfer plays on without answering the read-back of a bare number on an untouched hole, that score is not saved.
+* Undoing an older hole's score by its own button, after later holes have been played, is refused.
+* **Deferred:** real phone and AirPods, personal bag names, editing a middle shot of a finished hole by voice, server-side scoring rules.
+
+## For Codex
+
+Run `npm --prefix tests/voice-engine install && node --test tests/voice-engine/*.test.cjs`, then `node tests/voice-engine/unseen/run.cjs holes-3.json`. Most useful: your own unseen holes in wording I have not used, played with `tests/voice-engine/qa009/harness.cjs`.

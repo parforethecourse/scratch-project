@@ -159,7 +159,7 @@
     }
     function ownSubject(a, b) { for (let i = a; i < b; i++) if (subject(i)) return true; return false; }
     function DETNOUN(i) { return w(i) === 'her' && at(i + 1) && !JOIN.has(w(i + 1)); }
-    function unknownPoss(t) { return !["that's", "it's", "what's", "there's", "here's", "let's", "he's", "she's", "today's", "who's", "where's", "how's"].includes(t.replace('’', "'")); }
+    function unknownPoss(t) { return !["that's", "one's", "ball's", "it's", "what's", "there's", "here's", "let's", "he's", "she's", "today's", "who's", "where's", "how's"].includes(t.replace('’', "'")); }
     const othersNamed = T.some((x, i) => !x.p && (PEOPLE.has(x.t) && x.t !== 'man' && x.t !== 'dude' && x.t !== 'guys' && x.t !== 'couple' || THEY.has(x.t) || THEM.has(x.t) || POSS.has(x.t) || /['’]s$/.test(x.t) && unknownPoss(x.t)) || !!(at(i) && subject(i) && subject(i).actor === 'other'));
     return { subjects, moods, othersNamed };
   }

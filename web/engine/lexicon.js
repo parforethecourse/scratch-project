@@ -174,6 +174,7 @@
 
   /** Multi-word lexemes merged into single tokens (longest first). */
   const MULTI = [
+    ...CORRECTION.filter(x => x.includes(' ')),
     'hole in one', 'hole in 1', 'holed my tee shot', 'holed the tee shot', 'tee shot went in', 'holed out from the tee',
     'double eagle', 'double bogey', 'double bogeyed', 'double bogied', 'triple bogey', 'triple bogeyed', 'quadruple bogey',
     'quad bogey', 'quintuple bogey', 'even par',

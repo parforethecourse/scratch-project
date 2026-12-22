@@ -19,6 +19,11 @@ const other = {
   w21: ['right: a bare "5" with one shot on the hole is read back', '5 score none, said 5'],
   w30: ['right: a finished hole changes only after the golfer says which one', '1 score 5, said 6']
 };
-for (const h of require('./unseen/holes-2.json').holes) if (!other[h.id]) test1(h); else test(`${h.id} (${other[h.id][0]})`, async () => {
+Object.assign(other, { // third set
+  x12: ['still open: "rolled off the back" is not read as long', '5 Iron||||long|'],
+  x30: ['right: a finished hole changes only after the golfer says which one', '1 score 4, said 5']
+});
+for (const file of ['./unseen/holes-2.json', './unseen/holes-3.json']) for (const h of require(file).holes) if (h.id === 'x43') test('x43: a bare "6" on an empty hole is read back; playing on without an answer leaves it out', async () => assert.deepEqual((await judge(h)).bad.asks, []));
+else if (!other[h.id]) test1(h); else test(`${h.id} (${other[h.id][0]})`, async () => {
   const all = Object.values((await judge(h)).bad).flat(); assert.equal(all.length, 1, all.join('\n')); assert.ok(all[0].includes(other[h.id][1]), all[0]);
 });

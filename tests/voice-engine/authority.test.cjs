@@ -89,3 +89,18 @@ test('an event with no authority is refused, on any hole', () => {
   const c = card();
   for (const h of [1, 2, 5]) { const e = write(c, EVENTS.shot(h)); assert.equal(R.apply(c, { batchId: 'x', owner, roundId, events: [e], before: R.beforeImage(c, [e]), cursorBefore: 2 }).reason, 'no_authority'); }
 });
+
+test('QA-009 D1–D3: an ordinal is not a hole, an answer is not a read-back, and a read-back is spent once', () => {
+  const { extraCard } = require('./fixtures.cjs'), run = (events, grants) => {
+    const c = extraCard('qa003'), evs = events.map(e => e.type === 'WriteActs' ? { ...e, acts: e.acts } : e);
+    const r = R.apply(c, { batchId: '1', owner: c.owner, roundId: c.roundId, events: evs, before: R.beforeImage(c, evs), cursorBefore: c.cursor, source: { channel: 'speech' } }, { now: 1, grants });
+    assert.notEqual(r.status, 'applied', JSON.stringify(events)); assert.equal(c.holeData[2].score, 4); assert.equal(H.count(H.actsOf(c.holeData[2])), 0);
+  };
+  const version = extraCard('qa003').version, fix = (n) => ({ type: 'CorrectResult', hole: 2, strokes: n });
+  run([{ ...fix(6), auth: { kind: 'spoken_hole', quote: 'the second from 3 feet' } }], {});
+  const p = (batch) => ({ p: { type: 'readback', holes: [2], expiresAt: 10, version, batch: batch.map(e => R.digest(e)) } });
+  run([{ ...fix(6), auth: { kind: 'answer', promptId: 'p' } }], p([fix(3)]));
+  run([{ ...fix(6), auth: { kind: 'confirmed', promptId: 'p', yes: 'yes' } }], p([fix(3)]));
+  const shot = { type: 'WriteActs', hole: 2, acts: [{ id: 'x.1', type: 'swing', status: 'counted', club: '9 Iron', at: 1, src: { c: 'x', q: '' } }] }, yes = { kind: 'confirmed', promptId: 'p', yes: 'yes' };
+  run([{ ...shot, auth: yes }, { ...shot, auth: yes }], p([shot]));
+});

@@ -253,7 +253,9 @@
 
     // "Five", alone, on a hole with strokes: most likely the score, so it is read back.
     const alone = bare && !any(f) && frame.unexplained.length === 1 && frame.tokens.every(t => t.p || t.role === 'unexplained' || ['a', 'an', 'just', 'only', 'so', 'ok', 'okay', 'well'].includes(t.t));
-    if (alone && H.count(H.actsOf(card.holeData[cur]))) {
+    // On an untouched hole it is only taken for one when it is an ordinary score there ("6"), not any stray number ("02").
+    const lone = alone ? frame.unexplained[0].value : 0, parHere = cur && card.holeData[cur].par || 4;
+    if (lone > 1 && lone <= 15 && (H.count(H.actsOf(card.holeData[cur])) || lone >= parHere - 1 && lone <= parHere + 5)) {
       const u = frame.unexplained[0], r = core({ ...frame, unexplained: [], requiresTarget: false, results: [{ ...u, kind: 'strokes', via: 'bare', at: u.at ?? 0 }] }, card, o);
       const holedOut = H.counted(H.actsOf(card.holeData[cur])).some(a => a.type === 'putt'); // after the putts, a number is the score
       return r.kind === 'commit' && !holedOut && !addsUp(r, card) ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
@@ -445,6 +447,14 @@
         last.club = s.club; if (s.total != null) { last.total = s.total; last.unit = s.unit || 'yd'; } Object.assign(last, H.detail(s.detail || {}));
         return done('shot_corrected', { shots: [{ club: last.club, ...(last.total != null ? { total: last.total, unit: last.unit } : {}), ...H.detail(last) }] });
       }
+    }
+    // "4 iron went 190" after "4 iron": how that shot went, not another one.
+    if (s && s.club && s.club === last.club && last.type === 'swing' && last.total == null && s.total != null && !ended && !s.mulligan && frame.tokens.some(t => ['went', 'carried', 'flew', 'was', 'rolled', 'traveled', 'travelled'].includes(t.t)) && !frame.tokens.some(t => ['again', 'another', 'hit', 'second'].includes(t.t))) {
+      last.total = s.total; last.unit = s.unit || 'yd'; put(H.detail(s.detail || {})); return done('shot_result', { shots: [{ club: last.club, total: last.total, unit: last.unit, ...H.detail(last) }] });
+    }
+    // "Make it 250": the last distance was wrong.
+    if (none && frame.correction.length && frame.unexplained.length === 1 && frame.unexplained[0].value > 30 && last.type === 'swing' && last.total != null && !frame.history.length) {
+      last.total = frame.unexplained[0].value; return done('shot_corrected', { shots: [{ club: last.club, total: last.total, unit: last.unit, ...H.detail(last) }] });
     }
     if (none && frame.bareHoled) { // "made it" with a putt to make
       if (last.type === 'putt' ? last.made === false && !last.madeGuess : last.lie === 'green' || last.pinFt != null)
@@ -673,6 +683,11 @@
     if (!shot) return null;
     const v = EV.mulligan(frame, SEQ);
     // "No, I made a six", "yes, and I made par": the answer, and then what happened next.
+    // "That first one was a mulligan": the earlier of the two is the free one.
+    if (frame.mulligans.some(m => !m.negated) && !frame.moods.length && !frame.question && frame.tokens.some(t => t.t === 'first' || t.ord === 1) && Object.values(frame.subjects).every(s => ['self', 'implicit'].includes(s)) && !frame.othersNamed) {
+      const k = acts.indexOf(shot), first = acts.slice(0, k).reverse().find(a => a.type === shot.type && a.club === shot.club && a.status === 'counted');
+      if (first) { first.status = 'replay'; delete shot.why; shot.status = 'counted'; H.derive(acts); const ch = { hole, par: h.par ?? null, acts, current: true, shots: [{ club: shot.club, ...(shot.total != null ? { total: shot.total, unit: shot.unit } : {}), ...H.detail(shot) }] }; return { kind: 'commit', reason: 'replay', changes: [ch], say: say.saved([ch], null) }; }
+    }
     const f = ownFacts(frame), more = f.results.length + f.putts.length + f.chips.length + f.chipMentions.length + f.putterSwings.length + f.penalties.length > 0 && !frame.question;
     const lead = more && !frame.mulligans.length && EV.mulligan(EV.leadOnly(frame), SEQ), yes = more && typeof lead === 'boolean' ? lead : v;
     if (v === 'unclear' || yes == null) return v === 'unclear' ? (q.reasked ? read('left_waiting', { say: null }) : again(q, 'explicit_yes_needed', PLEASE + q.say)) : null;
