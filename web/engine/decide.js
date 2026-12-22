@@ -863,9 +863,15 @@
     return !!d && ['commit', 'pending_par'].includes(d.kind) && d.changes.some(c => Object.keys(c).some(k => !quietKeys.has(k)));
   }
 
+  /** What the rules alone heard in one memo, before any card: strokes in order and the result. For offline comparison. */
+  function heard(raw) {
+    const frame = EV.check(raw), f = ownFacts(frame), m = memoOf(frame, f, { id: 'heard', now: 0 }), r = f.results[0] || null;
+    return { strokes: m.conflict ? null : m.items, conflict: m.conflict || null, result: r ? { kind: r.kind, value: r.value } : null };
+  }
+
   const writesResult = (d) => [...(d.save || []), ...d.changes].some(c => c.strokes != null || c.relative != null);
   /** The open hole changed while the golfer was speaking: ask which of the two was meant. */
   const whichOf = (frame, holes) => ask('ask_target', 'cursor_moved_during_capture', say.askTarget(null, holes), { frame, candidates: holes });
 
-  return Object.freeze({ decide, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
+  return Object.freeze({ decide, heard, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
 });
