@@ -19,7 +19,7 @@ async function replay(conv) {
     if (o.promptId) engine.armPrompt(o.promptId, t);
   }
   // Every spoken question counts, including a second one asked in reply to an answer (QA-009, measurement).
-  const questions = turns.filter(x => x.kind === 'confirm' || /^ask/.test(x.kind));
+  const questions = turns.filter(x => x.kind === 'confirm' || /^ask/.test(x.kind) || /say it again\?$/i.test(x.say || ''));
   return { card: await store.load('tester', 'R'), turns, rate: questions.length / turns.length, questions };
 }
 

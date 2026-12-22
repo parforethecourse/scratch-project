@@ -125,7 +125,12 @@
     // ---------------------------------------------------------------- a new report
     async function fresh(frame, text, c, card) {
       const o = options(c);
+      // "Taking a mulligan" before the ball is hit is remembered for the next shot on that hole.
+      if (announced && (announced.hole !== card.cursor || now() - announced.at > 10 * 60000)) announced = null;
+      if (announced) o.announced = announced.hole;
       let d = D.decide(frame, card, o);
+      if (D.announcesMulligan(frame, card)) { announced = { hole: card.cursor, at: now() }; return out('read', 'mulligan_next', 'Okay, mulligan.'); }
+      if (frame.shots.length) announced = null;
       const hint = context && now() - context.at <= PROMPT_MS && card.version === context.version ? context : null;
       context = null;
       d = D.withHint(d, hint, frame, card, o);
@@ -142,6 +147,7 @@
       return act(d, card, c, {});
     }
 
+    let announced = null;
     const options = (c) => ({ now: now(), id: c.id, keep: keepTracking });
 
     async function withProposal(d, text, card, c) {

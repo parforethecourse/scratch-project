@@ -100,7 +100,7 @@
     const d = e.type === 'WriteActs' ? H.diff(H.actsOf(c.holeData[e.hole]), e.acts || []) : null;
     switch (a.kind) {
       case 'open_hole':
-        if (e.type === 'SkipHole' || e.type === 'PlayFrom') return 'unproven_hole';
+        if (e.type === 'PlayFrom') return 'unproven_hole'; // skipping the open hole ("skip this one") needs no number
         if (closed) return 'closed_hole';
         if (c.complete) return 'round_complete';
         return e.hole === c.cursor ? null : 'not_current';

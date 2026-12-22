@@ -99,7 +99,7 @@
     const resultAt = new Map(frame.results.map(r => [r.at, r]));
     const strokes = [], rejected = new Set(), ordinals = new Set(), numbers = new Set(), words = new Set(), attempts = new Set(), who = [], modals = new Set();
     const actor = (i) => ({ other: 'other', unknown: 'other' })[frame.subjects[T[i].stmt]] || 'self';
-    let cur = null, endOnly = null, from = null, hypo = false, person = 'self', aim = null, bareHoled = null;
+    let cur = null, endOnly = null, from = null, hypo = false, person = 'self', aim = null, bareHoled = null, bareMade = true;
 
     const open = (i, kind, o = {}) => {
       if (cur && cur.kind === 'orphan') { endOnly = null; }
@@ -135,10 +135,10 @@
       // ---- a club
       if (clubAt.has(i)) {
         const s = clubAt.get(i), isDrive = w(i + 2) === 'drive' && tk.num != null;
-        const end = tk.num == null ? i : isDrive || next === 'degree' ? i + 2 : i + 1;
+        const end = tk.num == null ? i : isDrive || next === 'degree' && w(i + 2) === 'wedge' ? i + 2 : i + 1;
         if (hypo) { rejected.add(s); hypo = false; i = Math.max(i, end); continue; }
         const withClub = prevIs(i, set('with, using'));
-        const verbless = cur && ['full', 'sand', 'chip'].includes(cur.kind) && !cur.club && (withClub || (cur.holed && cur.last >= i - 3) || (!ended(cur) && cur.total == null));
+        const verbless = cur && ['full', 'sand', 'chip'].includes(cur.kind) && !cur.club && (withClub || (cur.holed && cur.last >= i - 3) || (!ended(cur) && cur.total == null && (cur.kind !== 'chip' || cur.last >= i - 1 || prev === 'my')));
         if (verbless) cur.club = s; else open(i, 'full', { club: s });
         if (isDrive) { cur.total = s.total; cur.unit = s.unit; }
         mark(i, Math.max(i, end)); i = Math.max(i, end); continue;
@@ -183,7 +183,7 @@
           const usual = c.club ? SEQ.carry(c.club.club) : null, part = usual ? v / usual : null;
           if (part != null && part >= 0.5 || part == null && v >= 100) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; } else if (part != null && part < 0.35) c.pinYd = v; else c.aboutYd = v;
         }
-        else if (toward || ['left', 'leaving', 'to'].includes(prev)) c.pinYd = v;
+        else if (toward || ['left', 'leaving', 'to'].includes(prev) && !(prev === 'left' && c.miss === 'left' && c.total == null)) c.pinYd = v;
         else if (c.total == null) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; }
         mark(i, after - 1); if (footer && w(after) === 'putt') mark(after); i = after - 1 + (footer && w(after) === 'putt' ? 1 : 0); continue;
       }
@@ -197,7 +197,12 @@
       }
       // ---- ordinals in putt talk: "missed the first", "made the second from 3 feet"
       if (tk.ord != null) {
-        const opener = (!at(i - 1) || ['and', 'then', 'and then', 'but'].includes(prev)) && ['putt', 'one'].includes(next); // "second one from 2 feet"
+        const opener = (!at(i - 1) || ['and', 'then', 'and then', 'but', 'so'].includes(prev)) && ['putt', 'one'].includes(next); // "second one from 2 feet"
+        // "Third one dropped", "second putt missed too": a putt with its outcome.
+        const fate = ['went', 'fell', 'dropped', 'rolled'].includes(w(i + 2)) && (w(i + 2) === 'dropped' && w(i + 3) !== 'in' || w(i + 3) === 'in') && !['the', 'a', 'my'].includes(w(i + 4)) ? true : MISSED.has(w(i + 2)) || ['slid', 'burned', 'came', 'just'].includes(w(i + 2)) && next === 'putt' ? false : null;
+        if (opener && fate != null && person === 'self' && !hypo) {
+          ordinals.add(i); if (!(cur && cur.kind === 'putt' && cur.index == null && cur.last >= i - 2)) open(i, 'putt'); cur.told = true; cur.index = tk.ord; cur.made = fate; mark(i, i + 2); i += 2; if (w(i + 1) === 'in') { mark(i + 1); i++; } continue;
+        }
         const v = w(i - 2), lead = ['the', 'my'].includes(prev) || opener, overPutt = lead && (MISSED.has(v) || HOLED.has(v) && v !== 'putted');
         const tail = !at(i + 1) || ['from', 'putt', 'one', 'and', 'then', 'and then', 'but', 'for', 'about', 'was', 'in'].includes(next) || T[i + 1].num != null;
         // "the second from 3 feet": measured in feet, so it is a putt, whatever was said before it.
@@ -248,6 +253,8 @@
       if (t === 'putt' && !hypo && completed(T, i) && (T[i - 1] && T[i - 1].role === 'shot-index' || ['my', 'the', 'birdie', 'par', 'bogey', 'eagle', 'long', 'short', 'another', 'second', 'next'].includes(prev)) && person === 'self') {
         if (!(cur && cur.kind === 'putt' && cur.last >= i - 3)) open(i, 'putt'); if (T[i - 1].role === 'shot-index' || prev === 'another') cur.told = true; mark(i); continue;
       }
+      // "Chip and a putt for par": the last item of what was done, not a putt to come.
+      if (t === 'putt' && ['a', 'one'].includes(prev) && ['and', 'then', 'and then', 'plus'].includes(w(i - 2)) && cur && !hypo && person === 'self' && !T.slice(0, i).some(x => ['have', 'had', 'got', 'left', 'leaving', 'with'].includes(x.t))) { open(i, 'putt', { told: true, made: true }); mark(i - 1, i); continue; }
       // "It went in", "fell in": the putt being told, not a place.
       if (['went', 'fell', 'dropped', 'dribbled', 'trickled'].includes(t) && cur && cur.kind === 'putt' && cur.made == null && (next === 'in' && !['the', 'a', 'my'].includes(w(i + 2)) || t === 'dropped' && (!at(i + 1) || next === 'for'))) { cur.made = true; mark(i, next === 'in' ? i + 1 : i); if (next === 'in') i++; continue; }
       // On the green already, "left it 4 feet short" is a putt.
@@ -262,7 +269,7 @@
         if (!completed(T, i, modals)) { hypo = true; rejected.add('chip:' + i); continue; }
         if (noun && cur && cur.kind === 'chip' && !ended(cur) && cur.last >= i - 3 && prev !== 'to') { mark(i); continue; }
         if (noun && next === 'shot') mark(i + 1);
-        if (noun && cur && cur.kind === 'full' && cur.club && !ended(cur) && cur.last >= i - 1) { cur.kind = 'chip'; mark(i); continue; } // "sand wedge chip"
+        if (noun && cur && cur.kind === 'full' && cur.club && !ended(cur) && cur.total == null && cur.last >= i - 1) { cur.kind = 'chip'; mark(i); continue; } // "sand wedge chip"
         if (cur && cur.kind === 'full' && cur.verb && !cur.club && !ended(cur) && cur.last >= i - 3) { cur.kind = 'chip'; mark(i); }
         else open(i, 'chip');
         const o = skip(i + 1, set('it, that, one, right'));
@@ -310,7 +317,8 @@
       }
       if (MISS.has(t)) {
         const j = skip(i + 1, set('of, the, side, a')), n = w(j), side = MISS.get(t);
-        if (t === 'left' && (['it', 'me', 'myself', 'a', 'about'].includes(next) || (next === 'with' && T[i + 2] && T[i + 2].num != null && !clubAt.has(i + 2)) || (at(i + 1) && T[i + 1].num != null))) { mark(i); continue; } // "left it short", "left me 80"
+        const curved = cur && cur.kind === 'full' && cur.club && cur.total == null && ['pulled', 'hooked', 'pushed', 'sliced', 'faded', 'drew'].includes(cur.strike) && prev !== 'and'; // "pulled my 3 wood left 210"
+        if (t === 'left' && (['it', 'me', 'myself', 'a', 'about'].includes(next) || (next === 'with' && T[i + 2] && T[i + 2].num != null && !clubAt.has(i + 2)) || (at(i + 1) && T[i + 1].num != null && !curved))) { mark(i); continue; } // "left it short", "left me 80"
         if (t === 'right' && ['at', 'down', 'next to', 'by', 'there', 'up', 'on', 'in', 'to', 'over', 'now'].includes(next)) { mark(i); continue; } // "right down the middle"
         const over = side === 'long' && t !== 'long';
         if (over && !TARGET.has(n)) { if (LIE.has(n)) { mark(i, j); i = j; } continue; }          // "over the water": carried it
@@ -339,7 +347,8 @@
       }
       if (t === 'on' && cur && ['full', 'chip', 'sand'].includes(cur.kind) && !ended(cur) && (!at(i + 1) || ['and', 'then', 'and then', 'to', 'in', 'about', 'but'].includes(next) && w(i + 2) !== 'the' || T[i + 1].role === 'distance' || countAt.has(i + 1))) { cur.lie = 'green'; mark(i); continue; }
       if ((t === 'high') && ['pin', 'hole', 'flag'].includes(prev)) { target(i).pinHigh = true; mark(i - 1, i); continue; }
-      if (HOLED.has(t) && next === 'it' && !cur && person === 'self' && completed(T, i)) bareHoled = i;
+      // "Made it", "missed that one", "made the next one": the putt in front of the golfer. The card says if there is one.
+      if ((HOLED.has(t) && t !== 'putted' || MISSED.has(t)) && !cur && person === 'self' && completed(T, i) && (next === 'it' || ['next', 'one', 'comebacker', 'next one', 'that one', 'this one', 'other', 'second', 'last'].includes(w(skip(i + 1, set('the, that, this, my')))))) { bareHoled = i; bareMade = HOLED.has(t); }
       if (GLUE.has(t)) words.add(i);
     }
 
@@ -368,7 +377,7 @@
     // An ending on its own must be nothing but an ending ("landed in the rough"), not other talk about a place.
     if (endOnly && T.some((x, k) => !x.p && !words.has(k) && !x.role && !L.INTERJECTIONS.has(x.t) && !L.AFFIRM.has(x.t))) endOnly.unproven = true;
     return { strokes, endOnly, rejected, ordinals, numbers, words, attempts, who, modals,
-      bareHoled: bareHoled != null && !strokes.length && T.every((x, k) => x.p || k === bareHoled || GLUE.has(x.t) || L.INTERJECTIONS.has(x.t)) };
+      bareHoled: bareHoled != null && !strokes.length && T.every((x, k) => x.p || k === bareHoled || GLUE.has(x.t) || L.INTERJECTIONS.has(x.t) || ['comebacker', 'next one', 'that one', 'this one', 'other', 'too'].includes(x.t)), bareMade };
   }
 
   /** The fields of a stroke that are kept on the card. */
@@ -391,7 +400,7 @@
     for (const x of r.rejected) if (typeof x !== 'string') drop.add(x);
     frame.results = frame.results.filter(x => !r.attempts.has(x.at));
     frame.unproven = [...drop].map(x => x.quote && x.quote.text);
-    frame.bareHoled = r.bareHoled;
+    frame.bareHoled = r.bareHoled; frame.bareMade = r.bareMade;
     // "probably 265", "maybe 6 feet": an estimate of a distance is still that distance.
     frame.hedges = frame.hedges.filter(h => !(h.at != null && [1, 2].some(k => T[h.at + k] && (T[h.at + k].role === 'distance' || r.numbers.has(h.at + k)))));
     frame.strokesSeen = r.strokes.some(s => s.others);

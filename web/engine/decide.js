@@ -120,7 +120,9 @@
     if (joined.conflict) return conflict('fewer_than_logged', say.askCount(joined, hole));
     acts = joined.acts;
     let order = null;
-    if (!hasResult && !joined.retold && open && o.forced == null && !memo.items.some(a => a.status === 'replay')) order = shotOrder(card, hole, acts, memo.items);
+    // "Taking a mulligan", said before it was hit: the next swing is the free one.
+    if (o.announced === hole && !memo.items.some(a => a.status === 'replay')) { const next = memo.items.find(a => a.type === 'swing' && acts.some(x => x.id === a.id)); if (next && acts.findIndex(x => x.id === next.id) > 0) { const x = acts.find(x => x.id === next.id); x.status = 'replay'; next.status = 'replay'; } }
+    if (!hasResult && !joined.retold && open && o.forced == null && !memo.items.some(a => a.status === 'replay')) order = shotOrder(card, hole, acts, memo.items, frame.nextHole && H.count(H.actsOf(h)) > 0);
 
     const putts = H.counted(acts).filter(a => a.type === 'putt').length;
     if (ace && putts) return conflict('ace_with_putts');
@@ -186,9 +188,10 @@
    * Ben's shot order, checked stroke by stroke on the joined list. The first stroke that breaks it waits on the card:
    * the same club again may be a mulligan; a much longer club, or a tee club after putts, may be the next hole.
    */
-  function shotOrder(card, hole, acts, items) {
+  function shotOrder(card, hole, acts, items, saidNext) {
     const sim = { shots: [], putts: 0 }, fresh = new Set(items.map(a => a.id));
     let found = null;
+    if (saidNext && items.length && R.nextOpen(card, hole) != null) found = { reason: 'next_hole', id: items[0].id, club: items[0].club };
     for (const a of acts) {
       if (a.status !== 'counted') { if (a.status === 'replay') sim.shots.push({ club: a.club, mulligan: true }); continue; }
       if (a.type === 'putt') { sim.putts++; continue; }
@@ -233,6 +236,15 @@
       return read('question', { readHole: hole, say: SP.answer(card, hole) });
     }
     if (frame.invalidNumber) return ask('ask_result', 'invalid_number', 'Please repeat the hole and result in whole numbers.', {});
+    const adv = card.lastAdvance, justLeft = adv && adv.to === cur && !H.actsOf(card.holeData[cur]).length && closed(card, adv.from);
+    if (forced == null && ['ambiguous', 'there'].includes(frame.deictic) && !frame.holes.length) {
+      // "That hole", "there": with a stroke on the open hole, or a whole hole told, it is the open one. Right after a score
+      // it is the one just finished: counts go there (afterScore), a second score is asked about.
+      const result = frame.results.length > 0, strokes = frame.shots.length > 0 || cur && H.count(H.actsOf(card.holeData[cur])) > 0, first = !Object.values(card.holeData).some(h => h.score != null);
+      const here = !frame.correction.length && !(justLeft && !result) && (strokes || first || !result);
+      const back = justLeft && !result && !frame.shots.length;
+      if (here || back) frame = { ...frame, deictic: null, requiresTarget: !!(frame.history.length || frame.locations.length || frame.times.length || frame.correction.length || frame.unexplained.length), lateFix: back && frame.correction.length > 0 };
+    }
     const f = ownFacts(frame), others = FACTS.some(k => (frame[k] || []).some(x => EV.who(frame, x) === 'other'));
     const bare = forced == null && cur && !card.complete && !frame.holes.length;
 
@@ -243,7 +255,8 @@
     const alone = bare && !any(f) && frame.unexplained.length === 1 && frame.tokens.every(t => t.p || t.role === 'unexplained' || ['a', 'an', 'just', 'only', 'so', 'ok', 'okay', 'well'].includes(t.t));
     if (alone && H.count(H.actsOf(card.holeData[cur]))) {
       const u = frame.unexplained[0], r = core({ ...frame, unexplained: [], requiresTarget: false, results: [{ ...u, kind: 'strokes', via: 'bare', at: u.at ?? 0 }] }, card, o);
-      return r.kind === 'commit' && !addsUp(r, card) ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
+      const holedOut = H.counted(H.actsOf(card.holeData[cur])).some(a => a.type === 'putt'); // after the putts, a number is the score
+      return r.kind === 'commit' && !holedOut && !addsUp(r, card) ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
     }
     // "Two putts, five": the number is the score when the strokes on the hole, with these, come to exactly that.
     if (bare && any(f) && !f.results.length && endsWithScore(frame) && !frame.history.length && !frame.locations.length && !frame.hedges.length && !frame.correction.length) {
@@ -286,8 +299,9 @@
       else {
         if (elsewhere) return which('history');
         if (frame.unexplained.length) return which('unexplained_number');
-        if (recent && (frame.deictic === 'ambiguous' || frame.correction.length)) return which('after_advance', [recent.from, recent.to]);
-        if ((frame.deictic === 'ambiguous' || frame.correction.length) && (cur > 1 || Object.values(card.holeData).some(h => h.score != null))) return which('unspecified_hole');
+        if (frame.lateFix) { const late = afterScore(f, frame, card, o); if (late) return late; }
+        if (recent && (['ambiguous', 'there'].includes(frame.deictic) || frame.correction.length)) return which('after_advance', [recent.from, recent.to]);
+        if ((['ambiguous', 'there'].includes(frame.deictic) || frame.correction.length) && (cur > 1 || Object.values(card.holeData).some(h => h.score != null))) return which('unspecified_hole');
         if (!cur) return which('no_cursor');
         const late = afterScore(f, frame, card, o); if (late) return late;
         const two = openElsewhere(f, card); if (two) return which(two.reason, two.holes);
@@ -384,6 +398,13 @@
     return null;
   }
 
+  /** "Taking a mulligan": the next swing is free. After a second shot, "took a mulligan" is about that one instead. */
+  function announcesMulligan(frame, card) {
+    if (!frame.announces || !card.cursor || frame.question || Object.values(frame.subjects).some(s => !['self', 'implicit'].includes(s)) || frame.moods.length) return false;
+    const swings = H.actsOf(card.holeData[card.cursor]).filter(a => a.type === 'swing');
+    return swings.length > 0 && !H.unresolved(swings).length && (frame.announces === 'next' || swings.length === 1);
+  }
+
   function askOrder(order, live, card, frame) {
     const cur = live[0].hole, next = R.nextOpen(card, cur);
     const words = order.reason === 'same_club' ? SEQ.mulliganLine(order.club, cur, card.version)
@@ -427,7 +448,7 @@
     }
     if (none && frame.bareHoled) { // "made it" with a putt to make
       if (last.type === 'putt' ? last.made === false && !last.madeGuess : last.lie === 'green' || last.pinFt != null)
-        return core({ ...frame, bareHoled: false, putterSwings: [{ seg: 0, stmt: 0, quote: { s: 0, e: 0, text: 'made it' }, at: 0, detail: { made: true } }], history: [], ambiguousRemark: false }, card, o);
+        return core({ ...frame, bareHoled: false, putterSwings: [{ seg: 0, stmt: 0, quote: { s: 0, e: 0, text: 'made it' }, at: 0, detail: { made: frame.bareMade !== false } }], history: [], unexplained: [], deictic: null, requiresTarget: false, ambiguousRemark: false }, card, o);
     }
     if (none && frame.mulligans.some(m => m.said && !m.negated) && last.type === 'swing' && last.status !== 'replay') {
       last.status = 'replay'; delete last.why;
@@ -439,6 +460,14 @@
   /** "Starting on hole five", "we're skipping two", "on hole four now": where play is, said out loud. */
   function move(frame, f, card, o) {
     const m = frame.moves[0], n = m.hole, auth = { kind: 'spoken_hole', quote: m.quote.text };
+    if (m.kind === 'skip' && n == null) { // "skip this one", maybe "and go to hole three"
+      const here = card.cursor, then = frame.moves[1];
+      if (!here || closed(card, here) || any(f)) return null;
+      if (then && !(then.hole >= 1 && then.hole <= card.holes)) return ask('ask_target', 'out_of_range', say.outOfRange(then.hole, card.holes), {});
+      const changes = [{ hole: here, skip: true, current: true }];
+      if (then && then.hole !== R.nextOpen(card, here) && !closed(card, then.hole)) changes.push({ hole: then.hole, playFrom: true, auth: { kind: 'spoken_hole', quote: then.quote.text } });
+      return { kind: 'commit', reason: 'skip', changes, say: `Okay, skipping hole ${here}.` };
+    }
     if (n < 1 || n > card.holes) return ask('ask_target', 'out_of_range', say.outOfRange(n, card.holes), {});
     if (m.kind === 'skip') {
       if (closed(card, n)) return read('already_recorded', { say: `Hole ${n} already has a score.` });
@@ -492,7 +521,10 @@
     if (here && people.every(p => p !== 'other') && frame.remarkWords.length && !frame.putts.length && !frame.chips.length && !frame.penalties.length)
       return { kind: 'commit', reason: 'remark', changes: [{ hole: card.cursor, par: card.holeData[card.cursor].par ?? null, note: frame.text.trim(), current: true }], say: null };
     const points = !frame.results.length && (frame.holes.length || frame.history.length || frame.requiresTarget);
-    return read('ignored', { ignored: d.reason, hole: d.hole ?? card.cursor, aiEligible: d.kind === 'ask_result' && !!d.aiEligible && !frame.offRound.length,
+    // Strokes of this golfer that were heard and cannot be placed are never dropped in silence.
+    const own = ownFacts(frame), lost = ['putts', 'chips', 'putterSwings', 'chipMentions', 'penalties', 'shots', 'indexedPutts'].some(k => own[k].length) &&
+      /^(history|unexplained_number|unspecified_hole|after_advance|unresolved_reference|conflicting_|two_open)/.test(d.reason) && !frame.hedges.length && !frame.futures.length && !frame.offRound.length && !frame.locations.length;
+    return read('ignored', { ...(lost ? { say: "I didn't get that one. Say it again?" } : {}), ignored: d.reason, hole: d.hole ?? card.cursor, aiEligible: d.kind === 'ask_result' && !!d.aiEligible && !frame.offRound.length,
       targetHint: points && !frame.offRound.length ? { hole: frame.holes.length === 1 && !frame.history.length && !frame.requiresTarget ? frame.holes[0].hole : null } : null });
   }
 
@@ -724,5 +756,5 @@
   /** The open hole changed while the golfer was speaking: ask which of the two was meant. */
   const whichOf = (frame, holes) => ask('ask_target', 'cursor_moved_during_capture', say.askTarget(null, holes), { frame, candidates: holes });
 
-  return Object.freeze({ decide, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
+  return Object.freeze({ decide, announcesMulligan, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
 });
