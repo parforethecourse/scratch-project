@@ -79,7 +79,7 @@
    */
   function compare(decision, actual, card) {
     if (!decision) return 'engine_error';
-    const engineWrites = ['commit', 'pending_par'].includes(decision.kind) ? decision.changes : [];
+    const engineWrites = P.writesScore(decision) ? decision.changes : [];
     const oldWrites = actual.writes || [];
     if (!engineWrites.length && !oldWrites.length) return decision.kind === 'read' ? 'both_no_write' : 'both_no_write_engine_asks';
     if (engineWrites.length && !oldWrites.length) return 'engine_writes_old_does_not';

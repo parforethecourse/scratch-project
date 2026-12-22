@@ -44,7 +44,10 @@
 <div id="status" role="status" aria-live="polite">Idle. Tap Hands-free to start.</div>
 <details><summary>Phone test steps</summary>
 <ol>
-  <li>Tap <b>Hands-free</b> once and allow the microphone. The page speaks every reply and listens again on its own.</li>
+  <li><b>Whole hole in one go:</b> tap <b>Speak</b>, tell the hole with pauses, tap <b>Done</b>. "Got a bogey there, hit my driver 230 fairway, 6 iron 185 in the bunker, splashed out, two putts."</li>
+  <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." Finish with the score.</li>
+  <li>Wrong? Say "undo that", or "make that a 6 iron" for the last club.</li>
+  <li>Tap <b>Hands-free</b> to have it listen again on its own after every reply.</li>
   <li>Say a plain score: "I made a bogey". It should save and move to the next hole.</li>
   <li>Say a score with a remark: "Par, windy out here". It reads the score back; say "yes" to save or "no" to cancel.</li>
   <li>Try things that must not save: "My partner made birdie", "Earlier I made a double", "I think I made par" (read back).</li>
@@ -59,15 +62,21 @@
   <button type="button" id="clearlog" class="secondary">Clear log</button>
 </div>
 <table id="card"></table>
+<div id="totals" style="margin:6px 0;font-weight:600"></div>
 <div id="log"></div>
+<script src="vendor/double-metaphone.js"></script>
 <script src="lexicon.js"></script>
+<script src="shots.js"></script>
 <script src="analyze.js"></script>
 <script src="speech.js"></script>
+<script src="validate.js"></script>
 <script src="policy.js"></script>
 <script src="reducer.js"></script>
 <script src="proposal.js"></script>
 <script src="store.js"></script>
+<script src="sequence.js"></script>
 <script src="engine.js"></script>
+<script src="listen.js"></script>
 <script>
 (() => {
   const V = window.ScratchVoice, OWNER = 'sandbox', ROUND = 'demo';
@@ -84,7 +93,16 @@
     const c = await store.load(OWNER, ROUND); if (!c) return;
     const hs = Object.keys(c.holeData).map(Number);
     const row = (label, f) => `<tr><th>${label}</th>${hs.map(h => `<td class="${h === c.cursor ? 'cur' : ''}">${f(c.holeData[h], h) ?? ''}</td>`).join('')}</tr>`;
-    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(s => s.club + (s.total ? ' ' + s.total : '')).join(', '));
+    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(V.speech.describeShot).join('<br>')) +
+      row('Putt feet', h => (h.puttLog || []).filter(p => p.from != null).map(p => p.from + (p.made ? ' ✓' : p.made === false ? ' ✗' : '')).join(', ')) +
+      row('Fairway', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).fairway] || '') +
+      row('Green in reg.', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).gir] || '') +
+      row('Mulligans', h => (h.shots || []).filter(s => s.mulligan).length || '') +
+      row('Gross', h => { const t = V.reducer.holeTotals(h); return t ? t.gross : ''; }) +
+      row('Net', h => { const t = V.reducer.holeTotals(h); return t ? t.net : ''; }) +
+      row('Notes', h => (h.notes || []).map(n => n.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])).join(' · '));
+    const t = V.reducer.totals(c);
+    $('totals').textContent = t.holes ? `Through ${t.holes}: gross ${t.gross} (with ${t.mulligans} mulligan${t.mulligans === 1 ? '' : 's'}) · net ${t.net}` : '';
   }
   function log(cls, text, meta) {
     const d = document.createElement('div'); d.className = cls; d.textContent = text;
@@ -176,37 +194,39 @@
   $('reset').onclick = reset;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('mic').disabled = true; $('hf').disabled = true; status('This browser has no speech recognition. Type instead, or use Chrome.', 'error'); }
-  let listening = false;
+  let memo = null; // the open memo, if the mic is on
+  /**
+   * One memo. From the mic button it stays open through pauses until the button is tapped again, so a whole hole can
+   * be told in one go. An answer to a question, and hands-free, end by themselves after a quiet moment.
+   */
   async function listen() {
-    if (!SR || listening) return;
-    listening = true;
-    const r = new SR(), startedAt = Date.now(), promptAtStart = engine.pending?.id ?? null;
+    if (!SR || memo) return;
+    const startedAt = Date.now(), promptAtStart = engine.pending?.id ?? null, tapToEnd = !handsFree && !promptAtStart;
+    memo = { finish() {} };
     const cur = (await store.load(OWNER, ROUND)).cursor;
-    r.lang = 'en-US'; r.interimResults = false;
-    let heard = false;
-    r.onresult = (e) => {
-      heard = true;
-      const text = e.results[0][0].transcript;
-      log('you', text);
-      lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
-      engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
-    };
-    let fatal = false;
-    r.onend = () => { listening = false; if (!heard && handsFree && !fatal) setTimeout(listen, 250); else if (!heard && !fatal) status('Idle.'); };
-    r.onerror = (e) => {
-      listening = false;
-      const code = e && e.error || 'unknown';
-      if (code === 'no-speech' || code === 'aborted') return; // quiet turn: hands-free listens again
-      // Permission or hardware problems: stop the loop instead of retrying forever, and say why.
-      fatal = true; handsFree = false; $('hf').textContent = 'Hands-free: off';
-      status(`Microphone error: ${code}. Tap Speak or Hands-free to try again.`, 'error');
-      log('', `Microphone error: ${code}`);
-    };
-    status('Listening…', 'listening');
-    try { r.start(); } catch (e) { listening = false; status(`Microphone error: ${e.message}`, 'error'); }
+    const over = () => { memo = null; $('mic').textContent = '🎤 Speak'; };
+    if (tapToEnd) $('mic').textContent = '⏹ Done';
+    status(tapToEnd ? 'Listening… take your time, tap Done when finished.' : 'Listening…', 'listening');
+    memo = V.listen.capture({
+      create: () => { const r = new SR(); r.lang = 'en-US'; return r; },
+      silenceMs: tapToEnd ? null : promptAtStart ? 1200 : 2500, maxMs: 120000,
+      onPartial: (t) => status('Listening… ' + t, 'listening'),
+      onText: (text) => {
+        over(); log('you', text);
+        lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
+        engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
+      },
+      onEnd: () => { over(); if (handsFree) setTimeout(listen, 250); else status('Idle.'); },
+      onError: (code) => {
+        // Permission or hardware problems: stop instead of retrying forever, and say why.
+        over(); handsFree = false; $('hf').textContent = 'Hands-free: off';
+        status(`Microphone error: ${code}. Tap Speak or Hands-free to try again.`, 'error');
+        log('', `Microphone error: ${code}`);
+      }
+    });
   }
-  $('mic').onclick = () => { unlockSpeech(); listen(); };
-  $('hf').onclick = () => { unlockSpeech(); handsFree = !handsFree; if (!handsFree) status('Idle.'); $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
+  $('mic').onclick = () => { unlockSpeech(); if (memo) memo.finish(); else { speechSynthesis?.cancel?.(); listen(); } };
+  $('hf').onclick = () => { unlockSpeech(); handsFree = !handsFree; if (!handsFree) { if (memo) memo.finish(); status('Idle.'); } $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
   window.__voiceDemo = { send, reset, stats, session: () => session };
   reset();
 })();

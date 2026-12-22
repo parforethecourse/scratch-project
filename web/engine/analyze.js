@@ -8,11 +8,14 @@
  * Nothing here decides what to save. See policy.js.
  */
 (function (root, factory) {
-  const lex = typeof module === 'object' && module.exports ? require('./lexicon.js') : root.ScratchVoice.lexicon;
-  const api = factory(lex);
+  const node = typeof module === 'object' && module.exports;
+  const lex = node ? require('./lexicon.js') : root.ScratchVoice.lexicon;
+  const shots = node ? require('./shots.js') : root.ScratchVoice.shots;
+  const dm = node ? require('./vendor/double-metaphone.js').doubleMetaphone : root.ScratchVoice.doubleMetaphone;
+  const api = factory(lex, dm, shots);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.analyze = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (L) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH) {
   'use strict';
 
   /**
@@ -49,6 +52,7 @@
   }
 
   const KNOWN = new Set([
+    ...SH.WORDS,
     ...L.MULTI, ...L.DESCRIPTORS, ...L.UNITS, ...Object.keys(L.TENS), ...L.ORDINALS, ...Object.keys(L.RESULT_NOUNS), ...Object.keys(L.RESULT_VERBS),
     ...L.ACE, ...L.SELF, ...L.OTHER, ...L.GROUP, ...L.HEDGE, ...L.NOT_DONE, ...L.FUTURE, ...L.NEGATION, ...L.CORRECTION,
     ...L.HISTORY, ...L.PLACE_PREPS, ...L.OBJECT_NOUNS, ...L.SOFT_BREAK, ...L.INTERJECTIONS, ...L.AFFIRM, ...L.DENY,
@@ -161,18 +165,82 @@
    * Speech-to-text slips seen on phones, as general patterns (not phrases):
    *  - "six iron" heard as "600": a bare hundred (300-900) right after my/a/the/his/her or a shot verb,
    *    with no unit after it, is that iron. No single golf shot is 300-900 of anything without a unit.
-   *  - "3 wood" heard as "3 would": "would" right after a club number is wood.
-   *  - "pin" heard as "pen" after to/the/of.
+   * Sound-alike slips ("3 would", "the pen", "birdy") are handled by the phonetic pass below.
    */
-  function fixSpeech(text) {
-    return text
+  function fixSpeech(text, soundAlike) {
+    text = text
+      .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
       .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
-      .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b/gi, (_, n) => `${n} wood`)
-      .replace(/\b(to|the|of|at)\s+pen\b/gi, (_, w) => `${w} pin`);
+      // "wood" heard as "would" (the silent L defeats phonetic codes): only right after a club number.
+      .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b(?!\s+(?:you|i|he|she|we|they|it|be|have|like|love|do|rather|that|not|never|ya|y'all)\b)/gi, (_, n) => `${n} wood`);
+    return soundAlikes(text, soundAlike);
+  }
+
+  /*
+   * Sound-alike speech slips ("bogie", "birdy", "drivr", "7 iran"), by vocabulary class with the open-source
+   * double-metaphone library instead of phrase lists. Only a word the engine does not already know is
+   * considered, it must sound the same, start with the same letter and be spelled close, and it must sit where
+   * that class of word belongs: a result word needs a scoring verb before it in the sentence ("I made a birdy")
+   * or be almost the whole utterance ("Boogie"); a club word needs a number or a shot verb next to it.
+   * and end its phrase ("a pair of drinks" is not a result). So "I saw a bird" stays chatter.
+   */
+  const SCORING_VERBS = new Set(['made', 'make', 'got', 'get', 'scored', 'score', 'carded', 'shot', 'finished', 'had', 'took', 'for', 'with', 'was', 'its', "it's"]);
+  const RESULT_FOLLOWERS = new Set(['on', 'and', 'with', 'for', 'there', 'today', 'again', 'then', 'but', 'so', 'hole', 'at', 'in', 'to', 'after', 'before', 'number', 'i', 'which', 'though']);
+  const SHOT_HINT = new Set([...L.SHOT_VERBS].filter(w => !w.includes(' ')).concat(['my', 'the', 'a', 'with']));
+  const SOUND_TARGETS = (() => {
+    const out = [];
+    const add = (w, cls) => { if (/^[a-z]+$/.test(w)) out.push({ w, cls, codes: doubleMetaphone(w) }); };
+    for (const w of Object.keys(L.RESULT_NOUNS)) add(w, 'result');
+    for (const w of Object.keys(L.NAMED_CLUBS)) add(w, 'club');
+    for (const w of L.CLUB_KINDS) add(w, 'club_kind');
+    for (const w of [...L.PUTT_WORDS, ...L.CHIP_WORDS]) add(w, 'detail');
+    for (const w of SH.STRIKE_WORDS) add(w, 'strike');
+    for (const w of ['green', 'fairway', 'bunker', 'rough', 'fringe', 'pin', 'flag']) add(w, 'place');
+    return out.filter(t => t.w.length >= 3);
+  })();
+  function lev(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function soundAlikes(text, found) {
+    const words = [...text.matchAll(/[A-Za-z][A-Za-z'-]*/g)];
+    if (!words.length || !doubleMetaphone) return text;
+    let out = '', last = 0;
+    words.forEach((m, i) => {
+      const raw = m[0], w = raw.toLowerCase();
+      // A known word is left alone, except right after a club number ("3 would" is a 3 wood).
+      const afterNumber = /\d\s*$/.test(text.slice(0, m.index));
+      if (w.length < 3 || SOUND_TARGETS.some(t => t.w === w) || (KNOWN.has(w) && !afterNumber)) return;
+      const codes = doubleMetaphone(w.replace(/[^a-z]/g, ''));
+      const hit = SOUND_TARGETS.find(t => t.w[0] === w[0] && t.codes.some(c => c.length >= 2 && codes.includes(c)) &&
+        lev(w, t.w) <= Math.max(1, Math.ceil(t.w.length / 3)));
+      if (!hit || (KNOWN.has(w) && hit.cls !== 'club_kind')) return;
+      const before = words.slice(0, i).map(x => x[0].toLowerCase());
+      const prev = before[before.length - 1], nextW = words[i + 1] && words[i + 1][0].toLowerCase();
+      const numBefore = /\d\s*$/.test(text.slice(0, m.index)) || L.UNITS.includes(prev);
+      // A result word ends its phrase ("a birdie on 4", "a par."): "a pair of drinks" is not one.
+      const ends = !nextW || /^\s*[.,!?;:]/.test(text.slice(m.index + raw.length)) || RESULT_FOLLOWERS.has(nextW);
+      const fits = hit.cls === 'result' ? ends && (before.some(x => SCORING_VERBS.has(x)) || words.length <= 2)
+        : hit.cls === 'club_kind' ? numBefore
+        : hit.cls === 'strike' ? ['i', 'and', 'then', 'just'].includes(prev) || (/(ed|t|d)$/.test(w) && ['it', 'my'].includes(nextW))
+        : hit.cls === 'club' ? (SHOT_HINT.has(prev) || before.some(x => L.SHOT_VERBS.has(x)))
+        : (SHOT_HINT.has(prev) || numBefore || before.some(x => L.SHOT_VERBS.has(x)));
+      if (!fits) return;
+      out += text.slice(last, m.index);
+      // Evidence (layer 1): where the repaired word sits in the new text, and whether the heard word is an
+      // everyday word in its own right ("pear", "buggy"), which layer 2 treats as a candidate only.
+      found.push({ heard: raw, as: hit.w, cls: hit.cls, outAt: out.length, everyday: L.EVERYDAY_SOUNDS.has(w) });
+      out += hit.w; last = m.index + raw.length;
+    });
+    return last ? out + text.slice(last) : text;
   }
 
   function analyze(text) {
-    text = fixSpeech(String(text || '').normalize('NFC'));
+    const soundAlike = [];
+    text = fixSpeech(String(text || '').normalize('NFC'), soundAlike);
     const T = segment(tokenize(text));
     const W = (i) => (i >= 0 && i < T.length ? T[i] : null);
     const isWord = (tk, ...ws) => !!tk && !tk.p && ws.includes(tk.t);
@@ -181,7 +249,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, tokens: T,
+      text, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
@@ -262,6 +330,8 @@
         // A number after a club in the same segment is how far it went ("7 iron went 150").
         const clubBefore = frame.shots.some(sh => sh.seg === tk.seg && sh.at < i);
         if (clubBefore && (n > 30 || (prev && ['went', 'carried', 'flew', 'traveled', 'travelled', 'rolled', 'of', 'about', 'like'].includes(prev.t)))) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; }
+        // "bogey five": the number repeats the score word. A different number is a conflict and gets asked about.
+        if (prev && L.RESULT_NOUNS[prev.t] != null && prev.t !== 'par' && n <= 15) { role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i - 1, i), via: 'count', at: i }); continue; }
         const verbAt = prev && ARTICLES.has(prev.t) ? i - 2 : i - 1;
         const verb = W(verbAt);
         const arrow = verb && !verb.p && ((hasReplaceVerb && (verb.t === 'to' || verb.t === 'as')) || (verbAt === i - 2 && ['so', 'equals', 'total', 'totals'].includes(verb.t)));
@@ -308,7 +378,7 @@
       if (L.RESULT_NOUNS[t] != null && !tk.descriptor) {
         if (t === 'par' && next && (isNum(next) || isWord(next, 'three', 'four', 'five', 'six'))) continue; // descriptor handled above
         if (next && !next.p && L.RESULT_MODIFIED_BY.has(next.t)) { tk.role = 'modifier'; continue; }
-        if ((t === 'double' || t === 'triple' || t === 'quad' || t === 'quadruple') && next && !next.p && !['bogey', 'on', 'for', 'there', 'again', 'and', 'then', 'so', 'with', 'but', 'which', 'to'].includes(next.t) && !L.HISTORY.has(next.t)) continue;
+        if ((t === 'double' || t === 'triple' || t === 'quad' || t === 'quadruple') && next && !next.p && !['bogey', 'on', 'for', 'there', 'again', 'and', 'then', 'so', 'with', 'but', 'which', 'to', 'my'].includes(next.t) && !L.HISTORY.has(next.t) && !L.SELF.has(next.t) && !SH.SWING.has(next.t) && L.NAMED_CLUBS[next.t] == null) continue;
         frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue;
       }
       if (L.RESULT_VERBS[t] != null) { frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_VERBS[t], quote: q(i), via: 'verb', at: i }); continue; }
@@ -350,7 +420,7 @@
         const det = next && (next.t === 'the' || next.t === 'that' || next.t === 'a') ? i + 1 : -1;
         const noun = det > 0 ? W(det + 1) : null;
         if (noun && !noun.p && noun.num == null && noun.ord == null && !noun.role && !noun.pronoun && !L.OBJECT_NOUNS.has(noun.t) && L.RESULT_NOUNS[noun.t] == null && !L.HISTORY.has(noun.t)
-          && !Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, noun.t) && !['par', 'current hole', 'this hole', 'that hole', 'tee shot', 'cart path'].includes(noun.t) && !L.CLUB_KINDS.has(noun.t)) {
+          && !Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, noun.t) && !L.DIRECTIONS.has(noun.t) && !['par', 'current hole', 'this hole', 'that hole', 'tee shot', 'cart path'].includes(noun.t) && !L.CLUB_KINDS.has(noun.t)) {
           frame.locations.push({ seg: tk.seg, quote: q(i, det + 1) });
         } else if (noun && t !== 'on' && t !== 'at' && t !== 'in' && (noun.t === 'water' || noun.t === 'trees' || noun.t === 'hole')) {
           // "the hole with the water": a qualified hole is a description, not a number.
@@ -405,6 +475,11 @@
       if (club) { club.total = d.value; club.unit = d.unit; club.quote = { s: club.quote.s, e: d.quote.e, text: text.slice(club.quote.s, d.quote.e) }; d.attached = true; }
     }
 
+    // "not the 7 iron": that club was not the one.
+    for (const s of frame.shots) { let j = s.at - 1; while (W(j) && !T[j].p && ['the', 'a', 'my'].includes(T[j].t)) j--; if (isWord(W(j), 'not')) { s.notThis = true; frame.deniedClub = s.club; } }
+    // The stroke grammar: cuts the words into strokes (start, club, distance, end) and rewrites the shot facts.
+    SH.apply(frame, T);
+
     // Results negated by "not", "didn't", "almost"... in the same segment, before them.
     const neg = frame.negations || [];
     for (const r of frame.results) {
@@ -443,6 +518,7 @@
       const statedSegs = new Set([...resultSegs, ...[...frame.putts, ...frame.chips, ...frame.penalties, ...frame.shots, ...frame.chipMentions, ...frame.holes].map(f => f.seg)]);
       for (const t of T) {
         if (t.seg <= firstFactSeg || t.p) continue;
+        if (t.shot) continue; // part of a stroke, not a remark
         const remark = !statedSegs.has(t.seg) ? !L.SOFT_BREAK.has(t.t)
           : !resultSegs.has(t.seg) && !t.role && !t.used && t.num == null && !isDetailWord(t.t);
         if (remark) { frame.ambiguousRemark = true; break; }
@@ -457,7 +533,7 @@
       // An unfamiliar word next to a fact may change its meaning, so it earns a read-back. The same word in
       // a separate neutral remark ("I made a bogey. Windy out here") is commentary.
 
-      if (!tk.p && !tk.used && !tk.role && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
+      if (!tk.p && !tk.used && !tk.role && !tk.shot && tk.num==null && tk.ord==null && !KNOWN.has(tk.t)) {
         if (factSegs.has(tk.seg)) frame.hedges.push({seg:tk.seg,quote:q(i),at:i,unfamiliar:true});
         else frame.commentary.push({seg:tk.seg,quote:q(i)});
       }
@@ -477,8 +553,10 @@
         const tk = T[i];
         if (tk.seg !== sg || tk.p) continue;
         if (L.OTHER.has(tk.t) || /'s$/.test(tk.t) && !['that\'s', "it's", "what's", "there's", "here's", "let's", "he's", "she's"].includes(tk.t) && !KNOWN.has(tk.t)) { subj = 'other'; break; }
+        // "the group ahead", "my team", "that guy": a person noun after a determiner is someone else.
+        if (L.PERSON_NOUNS.has(tk.t) && i > 0 && !T[i - 1].p && L.DETERMINERS.has(T[i - 1].t)) { subj = 'other'; break; }
         if (L.GROUP.has(tk.t)) { subj = 'group'; break; }
-        if (L.SELF.has(tk.t) || (tk.t === 'my' && !(T[i + 1] && L.OTHER.has(T[i + 1].t)))) { subj = 'self'; break; }
+        if (L.SELF.has(tk.t) || (tk.t === 'my' && !(T[i + 1] && (L.OTHER.has(T[i + 1].t) || L.PERSON_NOUNS.has(T[i + 1].t))))) { subj = 'self'; break; }
         if (isName(tk, i, T, first)) { subj = 'unknown'; frame.unknownPeople.push({ seg: sg, quote: q(i) }); break; }
       }
       // A reported speaker supersedes the narrator. A postposed beneficiary
@@ -497,9 +575,63 @@
       if (subj != null) lastSubject = subj; // "My partner: eagle" carries the subject forward
       frame.subjects[sg] = subj || 'implicit';
     }
+    // The stroke grammar already gave each stroke its owner.
+    if (frame.rich) for (const sg of frame.ownedSegs) if (frame.subjects[sg] === 'other' || frame.subjects[sg] === 'unknown') frame.subjects[sg] = 'self';
     frame.requiresTarget = !!(frame.history.length || frame.locations.length || frame.times.length ||
       frame.deictic === 'ambiguous' || frame.correction.length || frame.unexplained.length);
     frame.holes = frame.holes.filter(h => frame.subjects[h.seg] !== 'other');
+    frame.offRound = T.filter(t => !t.p && L.OFF_ROUND.has(t.t)).map(t => t.t);
+    // ---- QA-007 evidence (layer 1). Facts are not removed here; layer 2 (validate.js) decides.
+    const words = T.filter(t => !t.p);
+    // Mood: talk about another round ("that round", "the first time I played here") or imagined play.
+    frame.moods = [];
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i]; if (tk.p) continue;
+      if (L.OFF_ROUND.has(tk.t)) frame.moods.push({ kind: 'other_round', clause: tk.clause, quote: q(i) });
+      else if (L.HYPOTHETICAL.has(tk.t)) frame.moods.push({ kind: 'hypothetical', clause: tk.clause, quote: q(i) });
+      // "(the first) time / when / day I played here": a past occasion, not this shot.
+      else if (['time', 'when', 'day', 'year'].includes(tk.t) && W(i + 1) && ['i', 'we'].includes(W(i + 1).t) && W(i + 2) && /^(played|was|were|came|last)$/.test(W(i + 2).t))
+        frame.moods.push({ kind: 'other_round', clause: tk.clause, quote: q(i, i + 2) });
+    }
+    // Verb evidence for each club: the nearest verb before it in its clause. A swing verb is an action;
+    // owning, buying or losing it is possession ("I bought a new driver").
+    for (const sh of frame.shots) {
+      sh.verb = null;
+      if (sh.proven) { sh.verb = 'action'; continue; }
+      for (let j = sh.at - 1; j >= 0 && T[j].clause === T[sh.at].clause; j--) {
+        const w = T[j]; if (w.p) continue;
+        if (L.SHOT_VERBS.has(w.t) || ['took', 'grabbed', 'pulled', 'tried', 'with'].includes(w.t)) { sh.verb = 'action'; break; }
+        if (L.POSSESSION.has(w.t)) { sh.verb = 'possession'; break; }
+        if (w.role === 'club' || L.SOFT_BREAK.has(w.t)) break;
+      }
+    }
+    // Putter swings ("hit my putter", "putter again") are putts: one stroke each.
+    frame.putterSwings = [];
+    // Putts described one by one ("missed from 25 feet, made it from 3") are one stroke each, unless a count was said.
+    if (frame.rich) frame.putterSwings = frame.putts.length ? [] : frame.puttEvents;
+    else for (let i = 0; i < T.length; i++) if (!T[i].p && T[i].t === 'putter') {
+      const before = T.slice(0, i).filter(t => !t.p && t.clause === T[i].clause);
+      if (before.some(t => L.POSSESSION.has(t.t))) continue;
+      if (before.some(t => L.SHOT_VERBS.has(t.t) || ['took', 'used', 'grabbed'].includes(t.t)) || before.every(t => L.INTERJECTIONS.has(t.t) || ['my', 'the'].includes(t.t)))
+        frame.putterSwings.push({ seg: T[i].seg, quote: q(i), at: i });
+    }
+    // Mulligan words, with their polarity, each bound to one shot: the first club after it in its segment run
+    // ("took a mulligan with driver"), else the last club before it in its clause ("driver, that was a mulligan").
+    frame.mulligans = [];
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i]; if (tk.p || !L.MULLIGAN_WORDS.has(tk.t)) continue;
+      const lead = T.slice(Math.max(0, i - 3), i).filter(t => !t.p);
+      const negated = lead.some(t => ['not', 'no', 'never', "wasn't", "isn't", "didn't", 'wasnt', 'isnt', 'didnt', 'without'].includes(t.t) || /n't$/.test(t.t));
+      const after = frame.shots.find(sh => sh.at > i && T[sh.at].clause === tk.clause && sh.seg - tk.seg <= 1);
+      const beforeShot = [...frame.shots].reverse().find(sh => sh.at < i && T[sh.at].clause === tk.clause);
+      const shot = after || beforeShot || null;
+      frame.mulligans.push({ negated, quote: q(i), at: i, shot: shot ? frame.shots.indexOf(shot) : null });
+      if (shot && !negated) shot.mulligan = true;
+    }
+    // Golf words that make a remark worth a note on the open hole (lexicon REMARK_WORDS).
+    const PLACE_LEAD = new Set(['the', 'in', 'into', 'on', 'onto', 'over', 'past', 'off', 'from', 'of', 'near', 'by', 'behind', 'through', 'under', 'my', 'that', 'this', 'good', 'bad', 'nice', 'great', 'tough', 'ugly', 'perfect']);
+    frame.remarkWords = T.filter((t, i) => !t.p && L.REMARK_WORDS.has(t.t) &&
+      (!L.REMARK_PLACES.has(t.t) || (i > 0 && !T[i - 1].p && PLACE_LEAD.has(T[i - 1].t)))).map(t => t.t);
     return frame;
   }
 
@@ -551,7 +683,9 @@
 
   function isName(tk, i, T, first) {
     if (!/^[a-z]+$/.test(tk.t) || KNOWN.has(tk.t)) return false;
-    const next = T[i + 1];
+    // One adverb may sit between a name and its verb ("Mike just birdied it", "Sam finally made par").
+    let next = T[i + 1];
+    if (next && !next.p && (['just', 'also', 'then', 'even', 'still', 'finally', 'actually', 'somehow'].includes(next.t) || /^[a-z]{3,}ly$/.test(next.t))) next = T[i + 2];
     const VERBS = ['made', 'got', 'had', 'scored', 'shot', 'carded', 'took', 'finished', 'holed', 'sank', 'hit', 'is', 'was', 'has', 'makes', 'gets'];
     return !!next && !next.p && (VERBS.includes(next.t) || L.RESULT_VERBS[next.t] != null || L.ACE.has(next.t) || (/ed$/.test(next.t) && !L.CHIP_WORDS.has(next.t)));
   }

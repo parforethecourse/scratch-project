@@ -38,9 +38,9 @@
     'driver': 'Driver', 'mini driver': 'Mini Driver', 'putter': 'Putter',
     'pitching wedge': 'Pitching Wedge', 'gap wedge': 'Gap Wedge', 'approach wedge': 'Approach Wedge',
     'sand wedge': 'Sand Wedge', 'lob wedge': 'Lob Wedge', 'wedge': 'Wedge', 'pw': 'Pitching Wedge', 'sw': 'Sand Wedge',
-    'lw': 'Lob Wedge', 'gw': 'Gap Wedge'
+    'lw': 'Lob Wedge', 'gw': 'Gap Wedge', 'hybrid': 'Hybrid', 'rescue': 'Hybrid', 'utility': 'Hybrid'
   };
-  const DISTANCE_UNITS = { yard: 'yd', yards: 'yd', yd: 'yd', yds: 'yd', feet: 'ft', foot: 'ft', ft: 'ft', meters: 'm', metres: 'm', meter: 'm', m: 'm', inches: 'in', inch: 'in' };
+  const DISTANCE_UNITS = { yard: 'yd', yards: 'yd', yd: 'yd', yds: 'yd', feet: 'ft', foot: 'ft', ft: 'ft', footer: 'ft', footers: 'ft', meters: 'm', metres: 'm', meter: 'm', m: 'm', inches: 'in', inch: 'in' };
   const TIME_UNITS = ['pm', 'am', "o'clock", 'oclock', 'minutes', 'minute', 'mins', 'hours', 'hour', 'seconds'];
 
   /** Subjects. A clause whose subject is another person never writes the golfer's card. */
@@ -80,6 +80,49 @@
     'trees', 'woods', 'cart path', 'flag', 'pin', 'cup', 'hole', 'card', 'scorecard', 'try', 'attempt', 'drive', 'putt',
     'chip', 'shot', 'swing', 'ball', 'number', 'way', 'day', 'round', 'front', 'back'];
 
+  /**
+   * Golf talk that is worth keeping as a note on the open hole (design brief: unnamed remarks go to the open hole
+   * silently). Where the ball went, how it was struck, conditions a caddy would note. Any one of these words makes
+   * a remark with no score fact a note; talk without one is chatter and is dropped. Notes never change strokes.
+   * Place nouns (REMARK_PLACES) count only after "the" or a preposition ("in the water", not "grab me a water").
+   */
+  const REMARK_WORDS = ['green', 'fairway', 'fringe', 'apron', 'rough', 'bunker', 'sand', 'trap', 'water', 'hazard', 'trees',
+    'woods', 'cart path', 'flag', 'pin', 'cup', 'ob', 'bounds', 'lost', 'drop', 'lie', 'slice', 'sliced', 'hook', 'hooked',
+    'shank', 'shanked', 'pured', 'flushed', 'striped', 'chunked', 'fat', 'thin', 'thinned', 'topped', 'skulled', 'duffed',
+    'chili', 'lipped', 'lipped out', 'lip', 'horseshoed', 'short', 'long', 'pulled', 'pushed', 'fade', 'faded', 'draw', 'drew', 'wind',
+    'windy', 'downwind', 'into the wind', 'uphill', 'downhill', 'sidehill', 'divot', 'plugged', 'buried', 'fried egg',
+    'putt', 'chip', 'drive', 'approach', 'layup', 'laid up', 'dogleg', 'carry', 'carried', 'yardage', 'yards'];
+  const REMARK_PLACES = ['green', 'fairway', 'fringe', 'apron', 'rough', 'bunker', 'sand', 'trap', 'water', 'hazard', 'trees',
+    'woods', 'cart path', 'flag', 'pin', 'cup', 'lie', 'drop', 'carry', 'drive', 'approach', 'putt', 'chip'];
+  /**
+   * Talk about other rounds or habits, not this shot ("yesterday I birdied it", "I always bogey this hole").
+   * Never a report for the open hole: dropped silently in quiet mode.
+   */
+  const OFF_ROUND = ['that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'yesterday', 'last week', 'last time', 'other day', 'last year', 'last month', 'last round', 'always',
+    'usually', 'normally', 'typically', 'generally', 'often', 'every time', 'most times', 'sometimes'];
+  /**
+   * QA-007 evidence classes (layer 1). Each only describes what was said; layer 2 decides what it means.
+   * POSSESSION: owning, buying or losing a club is not a swing ("I bought a new driver").
+   * PERSON_NOUNS: a person or group named by a noun after a determiner ("the group ahead", "my team") is not the golfer.
+   * HYPOTHETICAL: imagined or wished-for play ("imagine I made par").
+   * EVERYDAY_SOUNDS: real words that sound like golf words ("pear", "buggy", "bird"): a sound match on one of these
+   *   is a candidate only, and needs independent golf context.
+   * MULLIGAN_WORDS: a replay of one shot.
+   */
+  const POSSESSION = ['bought', 'buy', 'buying', 'lost', 'lose', 'losing', 'own', 'owns', 'borrow', 'borrowed', 'sold', 'sell',
+    'broke', 'broken', 'ordered', 'order', 'new', 'old', 'spare', 'fitted', 'regripped', 'replaced', 'found', 'forgot', 'left', 'packed',
+    'have', 'has', 'need', 'needs', 'want', 'wants', 'love', 'hate', 'like'];
+  const PERSON_NOUNS = ['man', 'men', 'woman', 'women', 'guy', 'guys', 'lady', 'ladies', 'kid', 'kids', 'boy', 'girl', 'group',
+    'team', 'foursome', 'twosome', 'threesome', 'players', 'player', 'golfer', 'golfers', 'pro', 'caddie', 'caddy', 'marshal',
+    'couple', 'fellow', 'dude', 'gentleman', 'gentlemen', 'opponent', 'opponents', 'teammate', 'teammates', 'everyone', 'somebody', 'someone'];
+  const DETERMINERS = ['the', 'that', 'this', 'a', 'an', 'my', 'our', 'his', 'her', 'their', 'another', 'some', 'one', 'those', 'these', 'other'];
+  const HYPOTHETICAL = ['imagine', 'imagined', 'pretend', 'suppose', 'supposed', 'dream', 'dreamed', 'dreamt', 'dreaming', 'can', 'what if'];
+  const EVERYDAY_SOUNDS = ['pear', 'pears', 'pair', 'pairs', 'peer', 'pour', 'poor', 'pore', 'bar', 'bird', 'birds', 'bert',
+    'buggy', 'buggies', 'baggy', 'boggy', 'boogie', 'bogus', 'buddy', 'beagle', 'eager', 'equal', 'iran', 'aaron', 'diver', 'drover'];
+  const MULLIGAN_WORDS = ['mulligan', 'mulligans', 'mully', 'breakfast ball', 'do over', 'do-over', 'redo', 'freebie', 'free one', 'free shot', 'reload'];
+  /** Sides of a target ("on the left", "short side"): a direction, not a place that names another hole. */
+  const DIRECTIONS = ['face', 'left', 'right', 'middle', 'center', 'centre', 'side', 'edge', 'lip', 'collar', 'top', 'bottom', 'far side', 'short side', 'long side'];
+
   /** Clause boundaries. */
   const SOFT_BREAK = ['and', 'then', 'but', 'so', 'plus', 'after that', 'and then', 'which', 'though', 'although', 'while'];
   const INTERJECTIONS = ['hey', 'hey claude', 'claude', 'ok', 'okay', 'so', 'oh', 'well', 'alright', 'all right', 'um', 'uh',
@@ -100,7 +143,7 @@
   const SHOT_VERBS = ['hit', 'hitting', 'teed off', 'tee off', 'used', 'smoked', 'striped', 'flushed', 'pured', 'topped',
     'chunked', 'skulled', 'bladed', 'sliced', 'hooked', 'pulled', 'pushed', 'punched', 'laid up', 'layed up', 'laid', 'went'];
   const CHIP_WORDS = ['chip', 'chipped', 'chips', 'pitch', 'pitched', 'pitches', 'flop', 'flopped', 'bump and run'];
-  const PUTT_WORDS = ['putt', 'putts', 'putted', 'putting'];
+  const PUTT_WORDS = ['putt', 'putts', 'putted', 'putting', 'jacked', 'stabbed', 'wiggled'];
   const PENALTY_WORDS = ['penalty', 'penalties', 'penalty stroke', 'penalty strokes'];
   const STREAK_AFTER = ['in a row', 'straight', 'consecutive', 'time', 'times', 'of the day', 'today', 'ever', 'this round',
     'of the round', 'of my life', 'career', 'running', 'this year', 'this season'];
@@ -116,7 +159,7 @@
     'quad bogey', 'quintuple bogey', 'even par',
     'mini driver', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
     'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
-    'just missed', 'barely missed', 'lipped out', 'did not', 'was not',
+    'just missed', 'barely missed', 'lipped out', 'breakfast ball', 'do over', 'free one', 'free shot', 'what if', 'that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
     'correct that', 'i mean', 'scratch that', 'strike that', 'my bad', 'should be', 'make that', 'make it',
     'back there', 'over there', 'came from', 'walked off', 'just finished', 'just played', 'just completed', 'went back',
     'the turn', 'forgot to', 'meant to', 'second to last', 'last week', 'last time', 'other day', 'front nine', 'back nine',
@@ -131,7 +174,11 @@
     'not right', "that's wrong", 'thats wrong', 'never mind', "don't save",
     'give me', 'tell me', 'remind me', 'read me', 'read back', 'read out', 'show me', 'say my', 'repeat my',
     'a couple of', 'a couple', 'couple of', 'out of bounds', 'current hole', 'this hole', 'this one', 'that hole', 'that one',
-    'under par', 'over par'
+    'under par', 'over par',
+    // stroke grammar (shots.js): strikes and lies said as two or more words
+    'went with', 'popped up', 'snap hooked', 'duck hooked', 'turned over', 'laid the sod', 'chili dipped', 'hit behind',
+    'short grass', 'first cut', 'second cut', 'primary cut', 'tall grass', 'long grass', 'thick stuff', 'sand trap', 'pot bunker',
+    'dance floor', 'putting surface', 'frog hair', 'penalty area', 'to save', 'ended up', 'finished up'
   ];
 
   // Familiar descriptive vocabulary can accompany a fact. Unassigned words
@@ -145,7 +192,7 @@
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
-    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), SOFT_BREAK: lowerSet(SOFT_BREAK),
+    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), POSSESSION: lowerSet(POSSESSION), PERSON_NOUNS: lowerSet(PERSON_NOUNS), DETERMINERS: lowerSet(DETERMINERS), HYPOTHETICAL: lowerSet(HYPOTHETICAL), EVERYDAY_SOUNDS: lowerSet(EVERYDAY_SOUNDS), MULLIGAN_WORDS: lowerSet(MULLIGAN_WORDS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
     INTERJECTIONS: lowerSet(INTERJECTIONS), AFFIRM: lowerSet(AFFIRM), DENY: lowerSet(DENY), QUESTION_OPENERS: lowerSet(QUESTION_OPENERS),
     READ_COMMANDS: lowerSet(READ_COMMANDS), TOTAL_VERBS: lowerSet(TOTAL_VERBS), SHOT_VERBS: lowerSet(SHOT_VERBS),
     CHIP_WORDS: lowerSet(CHIP_WORDS), PUTT_WORDS: lowerSet(PUTT_WORDS), PENALTY_WORDS: lowerSet(PENALTY_WORDS),
