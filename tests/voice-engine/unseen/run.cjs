@@ -5,7 +5,7 @@
 //   detail = the right strokes with a missing or wrong distance, strike, ending or putt length
 //   asks   = more questions than a fair caddy would need
 const path = require('node:path');
-const { play } = require('../qa009/harness.cjs'), { holes } = require(path.resolve(__dirname, process.argv[2] || 'holes.json'));
+const { play } = require('../qa009/harness.cjs'), { holes } = require(path.resolve(__dirname, require.main === module && process.argv[2] || 'holes.json'));
 const key = (s) => [s.club || '-', s.total ?? '', s.strike || '', s.lie || '', s.miss || s.side || '', s.pinFt ?? ''].join('|') + (s.mulligan ? '*' : '');
 const club = (k) => k.split('|')[0] + (k.endsWith('*') ? '*' : '');
 

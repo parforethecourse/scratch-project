@@ -319,7 +319,8 @@
 "context": "qa003",
 "expect": "commit",
 "hole": 5,
-"strokes": 4
+"strokes": 4,
+"putts": 2
 },
 {
 "say": "I made bogey for the third time today",

@@ -34,6 +34,7 @@
     if (change.shots && change.shots.length) stats.unshift(change.shots.map(describeShot).join(', '));
     if (change.putts != null) stats.push(`${change.putts} putt${change.putts === 1 ? '' : 's'}${describePutts(change.puttLog)}`);
     const add = change.add || {};
+    if (add.penalties) stats.push(add.penalties === 1 ? 'penalty' : `${add.penalties} penalties`);
     if (add.chips) stats.push(add.chips === 1 ? 'chip' : `${add.chips} chips`);
     if (add.putts) stats.push(`${add.putts === 1 ? 'putt' : `${add.putts} putts`}${describePutts(add.puttLog)}`);
     if (change.lastShot) stats.push(`${change.lastClub || 'Last shot'}:${describeShot({ ...change.lastShot, club: ' ' }).replace(/\s+/g, ' ').replace(/\s$/, '')}`);

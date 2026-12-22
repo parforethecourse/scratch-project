@@ -21,7 +21,7 @@
 
   // ---- START: verbs that report a completed swing. The class is how it was struck ('' = nothing said).
   const SWING = classes({
-    '': 'hit, played, swung, teed off, tee off, used, took, grabbed, laid up, layed up, knocked, put, lost, sent, advanced, punched, stuck, stiffed, stuffed, drove, wedged, went with',
+    '': 'hit, played, swung, teed off, tee off, used, took, grabbed, laid up, layed up, knocked, put, lost, sent, advanced, punched, stuck, stiffed, stuffed, drove, wedged, went with, hacked, chopped, gouged, slashed, muscled, teed up',
     pure: 'crushed, smoked, striped, flushed, pured, nuked, bombed, ripped, nutted, piped, launched, smashed, blasted, roasted, killed, laced, drilled, hammered, destroyed, murdered, cranked, unloaded, compressed, crunched, pummeled',
     fat: 'fatted, chunked, duffed, chunk, dug, laid the sod, chili dipped, dubbed, flubbed, hit behind',
     thin: 'thinned, bladed, bladded, skulled, sculled, skanked',
@@ -197,7 +197,8 @@
       }
       // ---- ordinals in putt talk: "missed the first", "made the second from 3 feet"
       if (tk.ord != null) {
-        const v = w(i - 2), lead = ['the', 'my'].includes(prev), overPutt = lead && (MISSED.has(v) || HOLED.has(v) && v !== 'putted');
+        const opener = (!at(i - 1) || ['and', 'then', 'and then', 'but'].includes(prev)) && ['putt', 'one'].includes(next); // "second one from 2 feet"
+        const v = w(i - 2), lead = ['the', 'my'].includes(prev) || opener, overPutt = lead && (MISSED.has(v) || HOLED.has(v) && v !== 'putted');
         const tail = !at(i + 1) || ['from', 'putt', 'one', 'and', 'then', 'and then', 'but', 'for', 'about', 'was', 'in'].includes(next) || T[i + 1].num != null;
         // "the second from 3 feet": measured in feet, so it is a putt, whatever was said before it.
         let k = i + 1; while (['putt', 'one', 'from', 'about', 'was', 'around'].includes(w(k))) k++;
@@ -246,6 +247,12 @@
       }
       if (t === 'putt' && !hypo && completed(T, i) && (T[i - 1] && T[i - 1].role === 'shot-index' || ['my', 'the', 'birdie', 'par', 'bogey', 'eagle', 'long', 'short', 'another', 'second', 'next'].includes(prev)) && person === 'self') {
         if (!(cur && cur.kind === 'putt' && cur.last >= i - 3)) open(i, 'putt'); if (T[i - 1].role === 'shot-index' || prev === 'another') cur.told = true; mark(i); continue;
+      }
+      // "It went in", "fell in": the putt being told, not a place.
+      if (['went', 'fell', 'dropped', 'dribbled', 'trickled'].includes(t) && cur && cur.kind === 'putt' && cur.made == null && (next === 'in' && !['the', 'a', 'my'].includes(w(i + 2)) || t === 'dropped' && (!at(i + 1) || next === 'for'))) { cur.made = true; mark(i, next === 'in' ? i + 1 : i); if (next === 'in') i++; continue; }
+      // On the green already, "left it 4 feet short" is a putt.
+      if (t === 'left' && ['it', 'that', 'one'].includes(next) && cur && cur.kind === 'full' && (cur.lie === 'green' || cur.pinFt != null) && person === 'self' && T.slice(i + 2, i + 6).some((x, k) => distAt.has(i + 2 + k) && ['ft', 'in'].includes(distAt.get(i + 2 + k).unit) || ['short', 'long'].includes(x.t))) {
+        open(i, 'putt', { made: false, told: true }); mark(i, i + 1); i++; while (at(i + 1) && !['short', 'long'].includes(w(i + 1)) && (distAt.has(i + 1) || T[i + 1].num != null || /^(foot|feet|inch|inches|about|a|to|away|just|well|way)$/.test(w(i + 1)))) { i++; mark(i); } continue;
       }
       // "twice", "three times": the stroke just said, that many times.
       if ((t === 'twice' || tk.role === 'times') && cur && ['chip', 'putt', 'sand'].includes(cur.kind) && cur.last >= i - 3) { cur.times = t === 'twice' ? 2 : tk.num; mark(i, t === 'twice' ? i : i + 1); if (t !== 'twice') i++; continue; }
@@ -324,7 +331,7 @@
         if ((t === 'hazard' || t === 'water' || t === 'drink') && !prep && !adjacent) continue;
         if (next === 'shot') { mark(i, i + 1); i++; continue; }                                  // "the sand shot"
         if (lie === 'fairway' && LIE.has(next)) { mark(i); continue; }                            // "fairway bunker"
-        if ((prep || adjacent || ['greenside', 'left', 'right', 'front', 'back', 'deep'].includes(leftTok)) && person !== 'other') {
+        if ((prep || adjacent || ['greenside', 'left', 'right', 'front', 'back', 'deep', 'fairway'].includes(leftTok)) && person !== 'other') {
           const c = target(i); if (['putt', 'puttCount', 'chipCount'].includes(c.kind)) continue;
           if (['middle', 'center', 'centre'].includes(t) && c.lie) { mark(i); continue; }
           c.lie = lie; mark(i); if (['of'].includes(w(i - 1))) mark(i - 1); continue;
@@ -413,6 +420,7 @@
     // Score words: another player's, or what a putt was for, are not this golfer's score.
     frame.results = frame.results.filter(x => !r.attempts.has(x.at) && !r.numbers.has(x.at) ); // another player's stay, marked as theirs
     frame.holes = frame.holes.filter(h => !r.ordinals.has(h.at));
+    frame.unexplained = frame.unexplained.filter(u => !(u.at != null && r.ordinals.has(u.at)) && ![...r.ordinals].some(i => T[i].s === u.quote.s));
     frame.unexplained = frame.unexplained.filter(u => !r.numbers.has(T.findIndex(t => t.s === u.quote.s)));
     for (const i of r.numbers) T[i].role = 'distance';
     for (const i of r.ordinals) T[i].role = 'shot-index';

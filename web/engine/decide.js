@@ -127,10 +127,17 @@
     if (strokes != null && (strokes < 1 || strokes > 30)) return conflict('strokes_range');
     if (putts > 10) return conflict('putts_range');
     let n = H.count(acts);
-    const final = strokes ?? h.score ?? null, loose = memo.totals.putts == null && !storedPutts && strokes != null && n < strokes;
+    // "In the water, took a drop ... for a seven": when the strokes come to one less than the score, the drop was the penalty.
+    if ((frame.drops || []).length === 1 && strokes === n + 1 && !acts.some(a => a.type === 'penalty') && memo.items.length) {
+      const at = Math.max(0, ...acts.map((a, i) => ['water', 'ob', 'trees'].includes(a.lie) ? i + 1 : 0));
+      const x = { id: `${o.id || 'c' + o.now}.drop`, type: 'penalty', status: 'counted', at: o.now, src: { c: String(o.id || 'c'), q: 'drop' } };
+      acts = H.derive([...acts.slice(0, at), x, ...acts.slice(at)]); memo.items.push(x); n++;
+    }
+    const final = strokes ?? h.score ?? null, holedNth = memo.indexed.some(x => x.made === true), loose = !holedNth && memo.totals.putts == null && !storedPutts && strokes != null && n < strokes;
     // "Tapped in for bogey" describes a putt, not how many there were, unless the strokes add up.
     if (loose) for (const a of acts) if (a.type === 'putt') a.loose = true;
     const change = { hole, par, ...(strokes != null ? { strokes } : relative != null ? { relative, pendingPar: true } : {}), ...told(memo, f, loose), acts };
+    if (holedNth && hasResult && change.add) { change.putts = putts; delete change.add; } // "second putt went in": two putts, said with the score
     if (ace) { change.none = ['putts']; change.putts = 0; }
     else if (memo.totals) for (const k of Object.keys(memo.totals)) if (memo.totals[k] === 0) (change.none = change.none || []).push(k);
     if (final != null && n > final) {
@@ -212,6 +219,11 @@
     return d;
   }
 
+  /** The one number nothing else explains is the last thing said, and not "one" ("thinned one"). */
+  const endsWithScore = (frame) => frame.unexplained.length === 1 && frame.unexplained[0].value > 1 && frame.unexplained[0].quote.e === Math.max(...frame.tokens.filter(t => !t.p).map(t => t.e));
+  /** Is the score exactly the strokes told and stored? */
+  const addsUp = (d, card) => d.changes.every(c => c.strokes != null && c.strokes === H.count(c.acts || H.actsOf(card.holeData[c.hole])));
+
   function core(frame, card, o) {
     const forced = o.forced ?? null, now = o.now, cur = card.cursor;
     const recent = forced == null && card.lastAdvance && now - card.lastAdvance.at <= RECENT_MS && card.lastAdvance.to === cur ? card.lastAdvance : null;
@@ -231,7 +243,12 @@
     const alone = bare && !any(f) && frame.unexplained.length === 1 && frame.tokens.every(t => t.p || t.role === 'unexplained' || ['a', 'an', 'just', 'only', 'so', 'ok', 'okay', 'well'].includes(t.t));
     if (alone && H.count(H.actsOf(card.holeData[cur]))) {
       const u = frame.unexplained[0], r = core({ ...frame, unexplained: [], requiresTarget: false, results: [{ ...u, kind: 'strokes', via: 'bare', at: u.at ?? 0 }] }, card, o);
-      return r.kind === 'commit' ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
+      return r.kind === 'commit' && !addsUp(r, card) ? readBack(r.changes, ['bare_number'], { saveFirst: false }) : r;
+    }
+    // "Two putts, five": the number is the score when the strokes on the hole, with these, come to exactly that.
+    if (bare && any(f) && !f.results.length && endsWithScore(frame) && !frame.history.length && !frame.locations.length && !frame.hedges.length && !frame.correction.length) {
+      const u = frame.unexplained[0], r = core({ ...frame, unexplained: [], requiresTarget: false, results: [{ ...u, kind: 'strokes', via: 'bare', at: u.at ?? 0 }] }, card, { ...o, saveFirst: false });
+      if (r.kind === 'commit' && r.changes.length === 1 && r.changes[0].acts && addsUp(r, card)) return r;
     }
     if (!any(f)) {
       if (others || (frame.strokesSeen && !frame.endOnly)) return read('other_golfer');
@@ -327,13 +344,15 @@
   function pair(frame, f, named) {
     const by = new Map();
     for (const h of frame.holes) { if (!by.has(h.seg)) by.set(h.seg, new Set()); by.get(h.seg).add(h.hole); }
-    if ([...by.values()].some(s => s.size > 1)) return null;
     const empty = () => Object.fromEntries([...FACTS, 'negated', 'indexedPutts'].map(k => [k, []]));
     const out = new Map(named.map(h => [h, { hole: h, f: empty() }]));
-    // "Hole one par hole two bogey": a hole owns what follows it until the next hole.
-    const order = [...frame.holes].sort((a, b) => a.at - b.at), leads = order.length && !FACTS.some(k => f[k].some(x => (x.at ?? Infinity) < order[0].at));
+    // "Hole one par hole two bogey": a hole owns what follows it until the next hole. "Par on one, bogey on two": what led up to it.
+    const order = [...frame.holes].sort((a, b) => a.at - b.at), all = FACTS.flatMap(k => f[k]), placed = all.every(x => x.at != null);
+    const leads = placed && all.every(x => x.at > order[0].at), trails = placed && !leads && all.every(x => x.at < order[order.length - 1].at);
+    if (!leads && !trails && [...by.values()].some(s => s.size > 1)) return null;
     for (const k of FACTS) for (const x of f[k]) {
-      const own = by.get(x.seg), before = leads && x.at != null ? [...order].reverse().find(h => h.at < x.at) : null, hole = own ? [...own][0] : before ? before.hole : null;
+      const h = leads ? [...order].reverse().find(h => h.at < x.at) : trails ? order.find(h => h.at > x.at) : null;
+      const hole = h ? h.hole : by.has(x.seg) ? [...by.get(x.seg)][0] : null;
       if (hole == null) return null;
       out.get(hole).f[k].push(x);
     }
