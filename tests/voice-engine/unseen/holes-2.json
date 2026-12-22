@@ -1,0 +1,928 @@
+{
+ "note": "Second unseen set. Written 2026-12-22 after the first set had been run and before any fix that followed it. Not run until those fixes are finished; first run reported as is.",
+ "holes": [
+  {
+   "id": "w01",
+   "kind": "recap",
+   "turns": [
+    "bogey on that one driver 248 in the fairway 6 iron 170 came up short chipped on and two putts"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|248||fairway||",
+      "6 Iron|170|||short|"
+     ],
+     "putts": 2,
+     "chips": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w02",
+   "kind": "recap",
+   "turns": [
+    "I went driver 3 wood wedge on the green and then one putt for par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "3 Wood|||||",
+      "Wedge|||green||"
+     ],
+     "putts": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w03",
+   "kind": "recap",
+   "turns": [
+    "Made a six. Topped my driver, 5 iron into the rough, 9 iron on, three putts."
+   ],
+   "want": {
+    "1": {
+     "score": 6,
+     "shots": [
+      "Driver||topped|||",
+      "5 Iron|||rough||",
+      "9 Iron|||green||"
+     ],
+     "putts": 3
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w04",
+   "kind": "recap",
+   "turns": [
+    "smoked a drive 270 gap wedge to 12 feet and buried the putt for birdie"
+   ],
+   "want": {
+    "1": {
+     "score": 3,
+     "shots": [
+      "Driver|270|pure|||",
+      "Gap Wedge|||||12"
+     ],
+     "putts": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w05",
+   "kind": "recap",
+   "turns": [
+    "it was a par 7 iron 155 to 25 feet lagged it to 2 feet and tapped in"
+   ],
+   "pars": {
+    "1": 3
+   },
+   "want": {
+    "1": {
+     "score": 3,
+     "shots": [
+      "7 Iron|155||||25"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w06",
+   "kind": "recap",
+   "turns": [
+    "double bogey tee shot was a driver into the woods chipped out sideways 8 iron 140 on the green three putts"
+   ],
+   "want": {
+    "1": {
+     "score": 6,
+     "shots": [
+      "Driver|||trees||",
+      "8 Iron|140||green||"
+     ],
+     "putts": 3,
+     "chips": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w07",
+   "kind": "recap",
+   "turns": [
+    "driver in the pond dropped with a penalty 4 iron 190 green two putts bogey"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|||water||",
+      "4 Iron|190||green||"
+     ],
+     "putts": 2,
+     "penalties": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w08",
+   "kind": "recap",
+   "turns": [
+    "driver 235 into a fairway bunker 8 iron out of there 130 chip and a putt for par"
+   ],
+   "pars": {
+    "1": 5
+   },
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|235||bunker||",
+      "8 Iron|130||||"
+     ],
+     "putts": 1,
+     "chips": 1
+    }
+   },
+   "asks": 1,
+   "note": "4 strokes told but par is 5: saving 5 is right, asking once is fair"
+  },
+  {
+   "id": "w09",
+   "kind": "recap",
+   "turns": [
+    "nine iron 135 on the green 15 footer missed it then a tap in par"
+   ],
+   "pars": {
+    "1": 3
+   },
+   "want": {
+    "1": {
+     "score": 3,
+     "shots": [
+      "9 Iron|135||green||"
+     ],
+     "putts": 2,
+     "puttsFrom": [
+      15,
+      null
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w10",
+   "kind": "recap",
+   "turns": [
+    "driver right rough hybrid 180 left of the green pitched to 5 feet made it par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||rough|right|",
+      "Hybrid|180|||left|"
+     ],
+     "putts": 1,
+     "chips": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w11",
+   "kind": "recap",
+   "turns": [
+    "two drivers cause the first one went OB then a 7 iron on and two putts triple"
+   ],
+   "want": {
+    "1": {
+     "score": 7,
+     "shots": [
+      "Driver|||ob||",
+      "Driver|||||",
+      "7 Iron|||green||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w12",
+   "kind": "recap",
+   "turns": [
+    "pulled my 3 wood left 210 then a 52 degree to 10 feet two putts and a par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "3 Wood|210|pulled||left|",
+      "Gap Wedge|||||10"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0,
+   "note": "52 degree may be stored by its name"
+  },
+  {
+   "id": "w13",
+   "kind": "shots",
+   "turns": [
+    "driver 260",
+    "got a wedge to 6 feet",
+    "rolled it in"
+   ],
+   "want": {
+    "1": {
+     "shots": [
+      "Driver|260||||",
+      "Wedge|||||6"
+     ],
+     "putts": 1
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w14",
+   "kind": "shots",
+   "turns": [
+    "hit my hybrid 195 off the tee",
+    "then 8 iron 145 pin high right",
+    "chipped it to a foot",
+    "tapped in",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Hybrid|195||||",
+      "8 Iron|145|||right|"
+     ],
+     "putts": 1,
+     "chips": 1
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w15",
+   "kind": "shots",
+   "turns": [
+    "driver left rough",
+    "6 iron 160 front of the green",
+    "first putt from 45 feet came up short",
+    "second putt missed too",
+    "third one dropped",
+    "so a bogey"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|||rough|left|",
+      "6 Iron|160||green||"
+     ],
+     "putts": 3
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w16",
+   "kind": "shots",
+   "turns": [
+    "driver",
+    "in the water",
+    "one stroke penalty",
+    "5 iron",
+    "on the green",
+    "two putts",
+    "bogey"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|||water||",
+      "5 Iron|||green||"
+     ],
+     "putts": 2,
+     "penalties": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w17",
+   "kind": "shots",
+   "turns": [
+    "driver 240",
+    "that was in the rough",
+    "wedge 100 on the green",
+    "two putts",
+    "par",
+    "driver 255"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|240||rough||",
+      "Wedge|100||green||"
+     ],
+     "putts": 2
+    },
+    "2": {
+     "shots": [
+      "Driver|255||||"
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w18",
+   "kind": "shots",
+   "turns": [
+    "par on one",
+    "par on two"
+   ],
+   "want": {
+    "1": {
+     "score": 4
+    },
+    "2": {
+     "score": 4
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w19",
+   "kind": "shots",
+   "turns": [
+    "7 iron",
+    "it finished 20 feet from the hole",
+    "missed the putt",
+    "made the next one",
+    "par"
+   ],
+   "pars": {
+    "1": 3
+   },
+   "want": {
+    "1": {
+     "score": 3,
+     "shots": [
+      "7 Iron|||||20"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w20",
+   "kind": "shots",
+   "turns": [
+    "driver",
+    "penalty stroke",
+    "dropped it hit 7 iron on the green",
+    "two putts",
+    "that's a five"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "shots": [
+      "Driver|||||",
+      "7 Iron|||green||"
+     ],
+     "putts": 2,
+     "penalties": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w21",
+   "kind": "order",
+   "turns": [
+    "we started on the back so hole five first",
+    "driver 230",
+    "5"
+   ],
+   "want": {
+    "5": {
+     "score": 5,
+     "shots": [
+      "Driver|230||||"
+     ]
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w22",
+   "kind": "order",
+   "turns": [
+    "driver",
+    "9 iron",
+    "two putts",
+    "driver",
+    "yeah on two got a par on one"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "9 Iron|||||"
+     ],
+     "putts": 2
+    },
+    "2": {
+     "shots": [
+      "Driver|||||"
+     ]
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w23",
+   "kind": "order",
+   "turns": [
+    "par",
+    "bogey",
+    "birdie",
+    "what's my score"
+   ],
+   "want": {
+    "1": {
+     "score": 4
+    },
+    "2": {
+     "score": 5
+    },
+    "3": {
+     "score": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w24",
+   "kind": "order",
+   "turns": [
+    "hole one was a five hole two was a four"
+   ],
+   "want": {
+    "1": {
+     "score": 5
+    },
+    "2": {
+     "score": 4
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w25",
+   "kind": "order",
+   "turns": [
+    "let's skip this one and go to hole three",
+    "7 iron on the green",
+    "par"
+   ],
+   "want": {
+    "3": {
+     "score": 3,
+     "shots": [
+      "7 Iron|||green||"
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w26",
+   "kind": "mulligan",
+   "turns": [
+    "driver out of bounds",
+    "taking a breakfast ball",
+    "driver 250",
+    "6 iron on",
+    "two putts",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||ob||",
+      "Driver|250||||*",
+      "6 Iron|||green||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 1,
+   "note": "driver, 6 iron, two putts = 4 with the first one free or the second one free; the free one is the replay"
+  },
+  {
+   "id": "w27",
+   "kind": "mulligan",
+   "turns": [
+    "driver",
+    "driver",
+    "yep mulligan",
+    "wedge",
+    "two putts",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "Driver|||||*",
+      "Wedge|||||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w28",
+   "kind": "mulligan",
+   "turns": [
+    "3 wood",
+    "another 3 wood",
+    "nope that one counted",
+    "7 iron on",
+    "one putt",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "3 Wood|||||",
+      "3 Wood|||||",
+      "7 Iron|||green||"
+     ],
+     "putts": 1
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w29",
+   "kind": "fix",
+   "turns": [
+    "driver",
+    "7 iron",
+    "sorry that was a 6 iron",
+    "two putts",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "6 Iron|||||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w30",
+   "kind": "fix",
+   "turns": [
+    "bogey",
+    "wait no that was a double"
+   ],
+   "want": {
+    "1": {
+     "score": 6
+    }
+   },
+   "asks": 1
+  },
+  {
+   "id": "w31",
+   "kind": "fix",
+   "turns": [
+    "driver",
+    "wedge",
+    "scratch that",
+    "9 iron",
+    "two putts",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "9 Iron|||||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w32",
+   "kind": "fix",
+   "turns": [
+    "par",
+    "actually I had three putts on that hole",
+    "driver"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "putts": 3
+    },
+    "2": {
+     "shots": [
+      "Driver|||||"
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w33",
+   "kind": "chatter",
+   "turns": [
+    "driver 245",
+    "my buddy just dunked his in the lake",
+    "greens are rolling fast today",
+    "we've got two groups behind us",
+    "8 iron 150 on the green",
+    "Mike three putted again",
+    "two putts",
+    "par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|245||||",
+      "8 Iron|150||green||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w34",
+   "kind": "chatter",
+   "turns": [
+    "we paid ninety bucks for three of us",
+    "I need a beer",
+    "did you see that eagle in the tree",
+    "there are five guys on the green"
+   ],
+   "want": {},
+   "asks": 0
+  },
+  {
+   "id": "w35",
+   "kind": "chatter",
+   "turns": [
+    "last week I shot 85 here",
+    "my driver was awful then",
+    "driver 220"
+   ],
+   "want": {
+    "1": {
+     "shots": [
+      "Driver|220||||"
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w36",
+   "kind": "chatter",
+   "turns": [
+    "my wife bogeyed it",
+    "I got a par though"
+   ],
+   "want": {
+    "1": {
+     "score": 4
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w37",
+   "kind": "chatter",
+   "turns": [
+    "I should've hit 8 iron",
+    "hit 7 iron long",
+    "chip",
+    "one putt",
+    "four"
+   ],
+   "pars": {
+    "1": 3
+   },
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "7 Iron||||long|"
+     ],
+     "putts": 1,
+     "chips": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w38",
+   "kind": "mixed",
+   "turns": [
+    "driver 250 fairway",
+    "driver 250 fairway 7 iron 160 to 18 feet two putts par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|250||fairway||",
+      "7 Iron|160||||18"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w39",
+   "kind": "mixed",
+   "turns": [
+    "driver",
+    "wedge on the green",
+    "so I made a four driver wedge two putts"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "Wedge|||green||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w40",
+   "kind": "mixed",
+   "turns": [
+    "made par there driver 8 iron two putts",
+    "next hole driver 240 rough",
+    "wedge on",
+    "two putts par"
+   ],
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "Driver|||||",
+      "8 Iron|||||"
+     ],
+     "putts": 2
+    },
+    "2": {
+     "score": 4,
+     "shots": [
+      "Driver|240||rough||",
+      "Wedge|||green||"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w41",
+   "kind": "mixed",
+   "turns": [
+    "bogey",
+    "had two chips on that one",
+    "and a penalty",
+    "driver"
+   ],
+   "want": {
+    "1": {
+     "score": 5,
+     "chips": 2,
+     "penalties": 1
+    },
+    "2": {
+     "shots": [
+      "Driver|||||"
+     ]
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w42",
+   "kind": "mixed",
+   "turns": [
+    "hit driver sliced it into the right rough",
+    "then pw over the green",
+    "chip",
+    "chip",
+    "one putt",
+    "six"
+   ],
+   "want": {
+    "1": {
+     "score": 6,
+     "shots": [
+      "Driver||sliced|rough|right|",
+      "Pitching Wedge||||long|"
+     ],
+     "putts": 1,
+     "chips": 2
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w43",
+   "kind": "recap",
+   "turns": [
+    "eagle driver 280 fairway 5 wood 225 on the green and holed a 20 footer"
+   ],
+   "pars": {
+    "1": 5
+   },
+   "want": {
+    "1": {
+     "score": 3,
+     "shots": [
+      "Driver|280||fairway||",
+      "5 Wood|225||green||"
+     ],
+     "putts": 1
+    }
+   },
+   "asks": 0
+  },
+  {
+   "id": "w44",
+   "kind": "recap",
+   "turns": [
+    "shanked my tee shot with a 7 iron then wedge to 8 feet missed and tapped in for a bogey"
+   ],
+   "pars": {
+    "1": 3
+   },
+   "want": {
+    "1": {
+     "score": 4,
+     "shots": [
+      "7 Iron||shanked|||",
+      "Wedge|||||8"
+     ],
+     "putts": 2
+    }
+   },
+   "asks": 0
+  }
+ ]
+}

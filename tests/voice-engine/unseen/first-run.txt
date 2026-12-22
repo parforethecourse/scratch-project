@@ -1,0 +1,170 @@
+
+u01
+  > got a par there hit driver 255 left side of the fairway then an 8 iron 150 to about 20 feet and two putted
+    Par, 4 on hole 1, Driver 255 fairway, 8 Iron 150 20 feet, 2 putts. Saved. Now on hole 2.
+  DETAIL: 1 Driver|255||fairway|left|, said Driver|255||fairway||
+
+u04
+  > 5 iron 188 onto the green 30 feet left it 4 feet short and knocked that in for par
+    Par, 3 on hole 1, 5 Iron 188 on the green short 30 feet. Saved. Now on hole 2.
+  LOST: 1 putts none, said 2
+  DETAIL: 1 5 Iron|188||green|short|30, said 5 Iron|188||green||30
+
+u07
+  > driver into the water took a drop hit a 5 wood 200 to the fairway then 9 iron on the green three putts for a seven
+    Triple bogey, 7 on hole 1, Driver water, 5 Wood 200 fairway, 9 Iron on the green, 3 putts. Saved. Now on hole 2.
+  LOST: 1 penalties none, said 1
+
+u09
+  > pushed my drive into the right rough hacked it out with a 9 iron then a lob wedge to 8 feet and I drained it for par
+    Par, 4 on hole 1, pushed Driver rough, Lob Wedge 8 feet. Saved. Now on hole 2.
+  LOST: 1 putts none, said 1
+  LOST: 1 shots Driver||pushed|rough|right|, Lob Wedge|||||8, said Driver||pushed|rough|right|, 9 Iron|||||, Lob Wedge|||||8
+
+u10
+  > Three putt bogey. Driver, 9 iron, then I missed it from 40 feet, missed again from 6 feet and tapped in.
+    Which hole was the bogey on?
+  LOST: 1 score none, said 5
+  LOST: 1 putts none, said 3
+  LOST: 1 shots none, said Driver|||||, 9 Iron|||||
+  DETAIL: 1 putts from [], said [40,6]
+  ASKS: 1 asked, 0 fair
+
+u12
+  > I made a triple I sliced my driver out of bounds had to re tee hit driver again 230 in the fairway 7 iron short chipped and two putted
+    Triple bogey, 7 on hole 1, sliced Driver out of bounds, Driver 230 fairway, 7 Iron short, 1 chip, 2 putts?
+  LOST: 1 score none, said 7
+  LOST: 1 putts none, said 2
+  LOST: 1 chips none, said 1
+  LOST: 1 shots none, said Driver||sliced|ob||, Driver|230||fairway||, 7 Iron||||short|
+
+u13
+  > driver 245 fairway
+    Driver 245 fairway on hole 1. Saved.
+  > 8 iron 140 green
+    8 Iron 140 on the green on hole 1. Saved.
+  > first putt was from 28 feet missed it
+    Putt, missed from 28 on hole 1. Saved.
+  > second one from 2 feet went in
+    
+  > that's a par
+    Which hole was that on?
+  LOST: 1 score none, said 4
+  LOST: 1 putts 1, said 2
+  DETAIL: 1 putts from [28], said [28,2]
+
+u14
+  > hit driver 220 into the left rough
+    Driver 220 rough on hole 1. Saved.
+  > took a one shot penalty for an unplayable
+    
+  > 6 iron 150 short of the green
+    6 Iron 150 short on hole 1. Saved.
+  > chipped to 3 feet
+    Chip on hole 1. Saved.
+  > one putt
+    1 putt on hole 1. Saved.
+  > bogey
+    Bogey, 5 on hole 1. Saved. Now on hole 2.
+  LOST: 1 penalties none, said 1
+
+u21
+  > driver
+    Driver on hole 1. Saved.
+  > wedge
+    Wedge on hole 1. Saved.
+  > driver
+    Are you on hole 2? What did you finish with on hole 1?
+  > what a view up here
+    
+  > 5 iron
+    
+  > par
+    Which hole was the par on? Hole 1 or hole 2?
+  DETAIL: 1 still waiting: Driver,5 Iron
+
+u22
+  > we're teeing off on number four first
+    
+  > driver 250 fairway
+    Driver 250 fairway on hole 1. Saved.
+  > par
+    Par, 4 on hole 1. Saved. Now on hole 2.
+  WRONG: 1 score 4, said none
+  WRONG: 1 shots Driver|250||fairway||, said none
+  LOST: 4 score none, said 5
+  LOST: 4 shots none, said Driver|250||fairway||
+
+u28
+  > driver
+    Driver on hole 1. Saved.
+  > took a penalty
+    
+  > took another penalty
+    
+  > wedge on
+    Wedge on the green on hole 1. Saved.
+  > two putts
+    2 putts on hole 1. Saved.
+  > six
+    Double bogey, 6 on hole 1?
+  LOST: 1 score none, said 6
+  ASKS: 1 asked, 0 fair
+
+u35
+  > we had four guys and three carts
+    Par, 4 on hole 1?
+  > I had two hot dogs at the turn
+    Please say yes or no. Par, 4 on hole 1?
+  > need a new driver
+    
+  ASKS: 2 asked, 0 fair
+
+u36
+  > driver
+    Driver on hole 1. Saved.
+  > I lost my wedge somewhere
+    
+  > lost my 7 iron way right
+    7 Iron missed right on hole 1. Saved.
+  > found it hit wedge on the green
+    Wedge on the green on hole 1. Saved.
+  > two putts five
+    
+  LOST: 1 score none, said 5
+  LOST: 1 putts none, said 2
+
+u38
+  > hit driver and it went about 235 yards
+    Driver 235 on hole 1. Saved.
+  > it ended up in a fairway bunker
+    
+  > 7 iron 130 short
+    7 Iron 130 short on hole 1. Saved.
+  > chip
+    Chip on hole 1. Saved.
+  > two putts
+    2 putts on hole 1. Saved.
+  > double
+    Double bogey, 6 on hole 1. Saved. Now on hole 2.
+  DETAIL: 1 Driver|235||||, said Driver|235||bunker||
+
+u42
+  > got a four hit driver 240 yards two hundred and forty then a 9 iron on and two putts what a day to be out here
+    Which hole was the 4 on?
+  LOST: 1 score none, said 4
+  LOST: 1 putts none, said 2
+  LOST: 1 shots none, said Driver|240||||, 9 Iron|||green||
+
+u44
+  > hole one par hole two bogey
+    Which hole was the bogey on?
+  > driver
+    Driver on hole 1. Saved.
+  WRONG: 1 shots Driver|||||, said none
+  LOST: 1 score none, said 4
+  LOST: 2 score none, said 5
+  LOST: 3 shots none, said Driver|||||
+  ASKS: 1 asked, 0 fair
+
+28 of 44 holes fully right. Holes with a wrong save 2, something lost 12, a detail error 6, too many questions 4. 19 questions in 150 turns.
