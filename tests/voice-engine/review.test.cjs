@@ -31,7 +31,10 @@ async function conversation(first, second, options = {}) {
 test('a conflicting or qualified response cannot approve a score', async () => {
   for (const reply of ['yes but do not save', 'yes, birdie', 'no, hole 7 was par'])
     await conversation('I think I made bogey', reply);
-  await conversation('I hit driver then six iron, chipped and three putted', 'yes, hole six');
+  // Strokes told are kept at once; only the counted score waits for the answer.
+  const { after } = await conversation('I hit driver then six iron, chipped and three putted', 'yes, hole six', { save: true });
+  assert.equal(after.holeData[5].score, undefined); assert.equal(after.holeData[6].score, undefined); assert.equal(after.cursor, 5);
+  assert.deepEqual(after.holeData[5].shots.map(s => s.club), ['Driver', '6 Iron']);
 });
 
 test('a spoken yes requires a later capture and unchanged card version', async () => {

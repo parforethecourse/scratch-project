@@ -1057,7 +1057,7 @@
 {
 "say": "Missed the birdie putt",
 "context": "qa003",
-"expect": "no_write"
+"expect": "commit", "putts": 1
 },
 {
 "say": "I need a par here",

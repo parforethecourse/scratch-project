@@ -28,12 +28,31 @@
       bits.push(`${n[0].toUpperCase() + n.slice(1)} on hole ${change.hole}, waiting for the par`);
     }
     const stats = [];
-    if (change.putts != null) stats.push(`${change.putts} putt${change.putts === 1 ? '' : 's'}`);
     if (change.chips != null) stats.push(`${change.chips} chip${change.chips === 1 ? '' : 's'}`);
     if (change.penalties != null) stats.push(`${change.penalties} penalt${change.penalties === 1 ? 'y' : 'ies'}`);
-    if (change.shots && change.shots.length) stats.push(change.shots.map(s => (s.total != null ? `${s.club} ${s.total}` : s.club) + (s.mulligan ? ' mulligan' : '')).join(', '));
+    // In playing order: full shots, then chips, then putts.
+    if (change.shots && change.shots.length) stats.unshift(change.shots.map(describeShot).join(', '));
+    if (change.putts != null) stats.push(`${change.putts} putt${change.putts === 1 ? '' : 's'}${describePutts(change.puttLog)}`);
+    const add = change.add || {};
+    if (add.chips) stats.push(add.chips === 1 ? 'chip' : `${add.chips} chips`);
+    if (add.putts) stats.push(`${add.putts === 1 ? 'putt' : `${add.putts} putts`}${describePutts(add.puttLog)}`);
+    if (change.lastShot) stats.push(`${change.lastClub || 'Last shot'}:${describeShot({ ...change.lastShot, club: ' ' }).replace(/\s+/g, ' ').replace(/\s$/, '')}`);
     if (!bits.length && stats.length) return `${cap(stats.join(', '))} on hole ${change.hole}`;
     return bits.concat(stats).join(', ');
+  }
+  const LIES = { fairway: 'fairway', rough: 'rough', bunker: 'bunker', green: 'on the green', fringe: 'fringe', water: 'water', trees: 'trees', 'cart path': 'cart path', ob: 'out of bounds' };
+  const missOf = (s) => s.miss ? (s.lie && s.lie !== 'green' ? ` ${s.miss}` : /long|short/.test(s.miss) ? ` ${s.miss}` : ` missed ${s.miss}`) : s.missed ? ` missed the ${s.missed}` : '';
+  /** "driver 230 fairway", "chunked 7 iron short", "sand shot", "wedge on the green, 15 feet". */
+  function describeShot(s) {
+    const name = s.kind === 'sand' ? (s.club ? `${s.club} from the sand` : 'sand shot') : s.club || 'shot';
+    const strike = s.strike ? `${s.strike} ` : '';
+    return strike + name + (s.total != null ? ` ${s.total}` : '') + (s.lie ? ` ${LIES[s.lie] || s.lie}` : '') + missOf(s) +
+      (s.pinFt != null ? ` ${s.pinFt} feet` : '') + (s.holed ? ' holed' : '') + (s.mulligan ? ' mulligan' : '');
+  }
+  function describePutts(log) {
+    const told = (log || []).filter(p => p.from != null);
+    if (!told.length) return '';
+    return ', ' + told.map(p => `${p.made === true ? 'made from' : p.made === false ? 'missed from' : 'from'} ${p.from}`).join(', ');
   }
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
@@ -42,6 +61,8 @@
     confirm: (change, requireNumber) => `${describe(change)}?` + (requireNumber ? ` Say yes and the number to save.` : ''),
     confirmMany: (changes) => changes.map(describe).join('. ') + '?',
     askTarget: (what, candidates) => `Which hole was ${what ? 'the ' + what : 'that'} on?` + (candidates && candidates.length === 2 ? ` Hole ${candidates[0]} or hole ${candidates[1]}?` : ''),
+    askPutts: (said, told, hole) => `I heard ${said} putt${said === 1 ? '' : 's'} but ${told} described. What did you make on hole ${hole}, and how many putts?`,
+    askTally: (count, score, hole) => `I count ${count} strokes on hole ${hole}, but heard ${score}. What did you make?`,
     askResult: (hole) => `What did you make on hole ${hole}?`,
     outOfRange: (hole, holes) => `This card only has ${holes} holes. Which hole did you mean?`,
     notSaved: (why) => `Not saved. ${why}`,
@@ -59,5 +80,5 @@
     return `You have ${describe({ hole, strokes: h.score, par: h.par, putts: h.putts })}.`;
   }
 
-  return Object.freeze({ resultName, describe, say, answer });
+  return Object.freeze({ describeShot, resultName, describe, say, answer });
 });

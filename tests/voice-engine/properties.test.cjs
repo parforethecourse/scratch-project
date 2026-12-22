@@ -122,7 +122,9 @@ test('club and distance details never change the hole or the total', () => {
       return;
     }
     if (a.reason === 'already_recorded') { assert.ok(b.changes.every(c => c.strokes === card.holeData[c.hole].score), r.text + extra); return; }
-    assert.equal(b.kind, a.kind, `${r.text + extra}: ${b.kind}/${b.reason} vs ${a.kind}`);
+    // Strokes that add up to the score confirm it, so a remark next to them needs no read-back.
+    const stands = a.kind === 'confirm' && a.reason === 'qualifying_remark' && b.kind === 'commit';
+    if (!stands) assert.equal(b.kind, a.kind, `${r.text + extra}: ${b.kind}/${b.reason} vs ${a.kind}`);
     assert.deepEqual(b.changes.map(c => [c.hole, c.strokes]), a.changes.map(c => [c.hole, c.strokes]), r.text + extra);
   }), opts);
 });

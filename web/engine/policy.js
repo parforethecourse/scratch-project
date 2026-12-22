@@ -66,13 +66,50 @@
       chipMentions: frame.chipMentions.filter(f => !others.includes(f)),
       putterSwings: (frame.putterSwings || []).filter(f => !others.includes(f)),
       penalties: frame.penalties.filter(f => !others.includes(f)),
-      shots: frame.shots.filter(s => !s.retracted && !others.includes(s))
+      shots: frame.shots.filter(s => !s.retracted && !s.notThis && !others.includes(s))
     };
     const anyFact = facts.results.length || facts.putts.length || facts.chips.length || facts.chipMentions.length || facts.penalties.length || facts.shots.length || facts.putterSwings.length;
     const subjectUnsure = all.some(f => !others.includes(f) && unsure(f));
 
+    // "It landed in the rough": where the shot already on the open hole finished. Not a stroke.
+    // "Sliced it into the trees" right after "driver": the same shot told in two breaths, unless the words are about
+    // the green and the last club was a tee shot on a longer hole.
+    const only = frame.rich && frame.shots.length === 1 && !facts.results.length && !facts.putts.length && !facts.chips.length && !facts.chipMentions.length && !facts.putterSwings.length && !facts.penalties.length && facts.shots.length === 1 ? facts.shots[0] : null;
+    if (only && only.pronoun && forced == null && card.cursor && !frame.holes.length && !frame.history.length && !card.complete) {
+      const h = card.holeData[card.cursor], shots = h.shots || [], last = shots[shots.length - 1];
+      const open = last && !['lie', 'miss', 'missed', 'pinFt', 'strike'].some(k => last[k] != null) && !h.putts && !h.chips;
+      if (open && Object.keys(only.detail).length && !(only.near && shots.length === 1 && (h.par ?? 4) >= 4 && /driver|wood/i.test(last.club || ''))) {
+        const change = { hole: card.cursor, par: h.par ?? null, lastShot: only.detail, lastClub: last.club, current: true };
+        return { kind: 'commit', reason: 'shot_result', changes: [change], advance: null, say: SP.say.saved([change], null) };
+      }
+    }
+    // "Make that a 6 iron", "not the 7, the 6 iron": a correction with one club and nothing else fixes the last
+    // shot on the open hole; it is not another swing.
+    if (forced == null && facts.shots.length === 1 && (frame.correction.length || frame.leadingDeny || frame.deniedClub) && !facts.results.length && !facts.putts.length && !facts.chips.length &&
+        !facts.chipMentions.length && !facts.putterSwings.length && !facts.penalties.length && !frame.holes.length && !frame.history.length && !frame.locations.length && !frame.futures.length && !card.complete) {
+      const fix = facts.shots[0], h = card.holeData[card.cursor], last = (h.shots || [])[(h.shots || []).length - 1];
+      const inOneBreath = frame.shots.some(s => s.retracted && !(last && s.club === last.club)) || (frame.deniedClub && last && frame.deniedClub !== last.club);
+      if (fix.club && last && !inOneBreath && !facts.shots[0].notThis) {
+        const shot = { ...last, club: fix.club, ...(fix.total != null ? { total: fix.total, unit: fix.unit || 'yd' } : {}), ...(fix.detail || {}) };
+        const change = { hole: card.cursor, par: h.par ?? null, removeLast: 1, shots: [shot], current: true };
+        return { kind: 'commit', reason: 'shot_corrected', changes: [change], advance: null, say: SP.say.saved([change], null) };
+      }
+    }
+    // "Made it" with a ball on the green or a putt just missed: that putt went in.
+    if (!anyFact && frame.bareHoled && forced == null && card.cursor && !card.complete) {
+      const h = card.holeData[card.cursor], last = (h.shots || [])[(h.shots || []).length - 1], log = h.puttLog || [];
+      if (h.putts ? log.length && log[log.length - 1].made === false : (last && (last.lie === 'green' || last.pinFt != null)) || (h.chips && (h.chipLog || []).some(c => c.lie === 'green' || c.pinFt != null)))
+        return decideCore({ ...frame, bareHoled: false, rich: true, holedOut: true, puttLog: [{ made: true }], putterSwings: [{ seg: 0, quote: { s: 0, e: 0, text: '' }, at: 0 }], history: [], ambiguousRemark: false }, card, opts);
+    }
+    if (!anyFact && frame.endOnly && forced == null && !frame.holes.length && !frame.history.length && !frame.futures.length && card.cursor && !card.complete) {
+      const shots = card.holeData[card.cursor].shots || [], last = shots[shots.length - 1];
+      if (last && last.lie == null && last.pinFt == null && (last.miss == null && last.missed == null || frame.endOnly.lie)) {
+        const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, lastShot: frame.endOnly, lastClub: last.club, current: true };
+        return { kind: 'commit', reason: 'shot_result', changes: [change], advance: null, say: SP.say.saved([change], null) };
+      }
+    }
     if (!anyFact) {
-      if (others.length) return read('other_golfer', { say: null });
+      if (others.length || (frame.rich && !frame.endOnly)) return read('other_golfer', { say: null });
       if (frame.futures.some(f => !f.notDone)) return read('intent', { say: null });
       const named = forced ?? (frame.holes.length === 1 ? frame.holes[0].hole : null);
       if (named != null) {
@@ -137,7 +174,7 @@
       if (frame.unexplained.length) blockers.push('unexplained_number');
     }
     if (subjectUnsure) blockers.push('unclear_speaker');
-    if (frame.hedges.length) blockers.push('hedged');
+    if (frame.hedges.length) blockers.push(frame.hedges.every(h => h.unfamiliar) ? 'unfamiliar' : 'hedged');
     // A later remark that could retract, reassign or requalify the result ("Wrong hole", "That was his",
     // "That was tough") costs one spoken read-back of the exact change: "no" cancels, "yes" saves.
     // Restarting the report would cost more and tells the golfer nothing about what was heard.
@@ -182,6 +219,9 @@
       if (!next || next.score == null) advance = { from: card.cursor, to: card.cursor + 1 };
     }
 
+    // A recap whose strokes add up to its score needs no read-back for chatter or unknown words around it.
+    if (live.length === 1 && live[0].tallies && !frame.correction.length) for (const b of ['unfamiliar', 'qualifying_remark']) { const k = blockers.indexOf(b); if (k >= 0) blockers.splice(k, 1); }
+    for (const c of live) delete c.tallies;
     if (blockers.length) {
       const requireNumber = blockers.includes('inferred_total');
       return { kind: 'confirm', reason: blockers.join(','), changes: live, advance, requireNumber, say: live.length === 1 ? SP.say.confirm(live[0], requireNumber) : SP.say.confirmMany(live) };
@@ -245,7 +285,7 @@
       !frame.times.length && !frame.futures.length && !frame.correction.length && !frame.aggregate.length && !frame.question &&
       Object.values(frame.subjects).every(v => v === 'self' || v === 'implicit');
     if (shots.length && clean && card.cursor && card.holeData[card.cursor]) {
-      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club, ...(sh.mulligan ? { mulligan: true } : {}) })), current: true };
+      const change = { hole: card.cursor, par: card.holeData[card.cursor].par ?? null, shots: shots.map(sh => ({ club: sh.club, ...(sh.mulligan ? { mulligan: true } : {}), ...(sh.detail || {}) })), current: true };
       return { kind: 'commit', reason: 'clubs_only', changes: [change], advance: null, say: SP.say.saved([change], null) };
     }
     // Design brief: an unnamed remark goes to the open hole silently. Golf talk with no score fact ("into the
@@ -274,7 +314,7 @@
   }
 
   function ask(kind, reason, say, extra) { return { kind, reason, changes: [], say, ...extra }; }
-  function keep(f) { return JSON.parse(JSON.stringify({ results: f.results, putts: f.putts, chips: f.chips, chipMentions: f.chipMentions, putterSwings: f.putterSwings || [], penalties: f.penalties, shots: f.shots })); }
+  function keep(f) { return JSON.parse(JSON.stringify({ results: f.results, putts: f.putts, chips: f.chips, chipMentions: f.chipMentions, putterSwings: f.putterSwings || [], penalties: f.penalties, shots: f.shots, negated: [] })); }
   function describeWhat(f) {
     const r = f.results[0];
     if (!r) return f.putts.length ? `${f.putts[0].value} putts` : null;
@@ -326,8 +366,24 @@
     // said as a number, or strokes said with the score, describe the hole and set it.
     const swings = (f.putterSwings || []).length;
     const single = !f.results.length && C.v == null && !f.shots.length && !f.penalties.length && (f.chipMentions.length || (swings && P.v == null));
-    const add = single ? { ...(f.chipMentions.length ? { chips: f.chipMentions.length } : {}), ...(swings && P.v == null ? { putts: swings } : {}) } : null;
+    const chipLog = f.chipMentions.map(c => c.detail || {}).filter(o => Object.keys(o).length), puttLog = f.results.length || f.putts.length || swings ? (frame.puttLog || []).slice() : [];
+    const add = single ? { ...(f.chipMentions.length ? { chips: f.chipMentions.length, ...(chipLog.length ? { chipLog } : {}) } : {}), ...(swings && P.v == null ? { putts: swings, ...(puttLog.length ? { puttLog } : {}) } : {}) } : null;
     let putts = P.v ?? (!single && swings ? swings : null), chips = C.v ?? (!single && f.chipMentions.length ? f.chipMentions.length : null), penalties = N.v;
+    // Shots logged one by one, then finished ("tapped in for bogey") or recapped: described strokes add to the
+    // open hole's strokes, unless the recap retells them (same clubs in the same order, or both do not fit).
+    const openHole = h.score == null && h.pending == null, mapShot = (s) => ({ club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}), ...(s.detail || {}) });
+    const told = f.shots.filter(s => !s.retracted).map(mapShot), stored = (openHole && h.shots) || [], counted = stored.filter(s => !s.mulligan);
+    // What the last stroke on the card left, this one starts from.
+    const lastStored = stored[stored.length - 1];
+    if (told[0] && lastStored && lastStored.lie === 'bunker' && !h.chips && !h.putts && !told[0].fromLie) {
+      told[0].fromLie = 'bunker'; if (!told[0].club && f.shots.find(s => !s.retracted).out) told[0].kind = 'sand';
+    }
+    const retell = told.length > 0 && counted.length > 0 && (f.results.length > 0 || putts != null) && counted.length <= told.length && counted.every((s, k) => s.club === told[k].club);
+    if (openHole && !retell && !single) {
+      if (P.v == null && swings && h.putts) putts = h.putts + swings;
+      if (C.v == null && f.chipMentions.length && h.chips) { chips = h.chips + f.chipMentions.length; }
+    }
+    if (swings > (P.v ?? swings) || (P.v != null && puttLog.length > P.v)) return { ask: 'ask_result', reason: 'putts_disagree', say: say.askPutts(P.v, puttLog.length, hole) };
     if (ace) { if (putts) return { ask: 'ask_result', reason: 'ace_with_putts', say: say.askResult(hole) }; putts = 0; }
     if (strokes != null && (strokes < 1 || strokes > 30)) return { ask: 'ask_result', reason: 'strokes_range', say: say.askResult(hole) };
     if (putts != null && putts > 10) return { ask: 'ask_result', reason: 'putts_range', say: say.askResult(hole) };
@@ -337,16 +393,29 @@
     // A par descriptor must agree with the card, or it may be naming a different hole.
     for (const d of frame.parDescriptors) if (par != null && d.value !== par) return { ask: 'ask_target', reason: 'par_mismatch', say: say.askTarget() };
 
-    const shots = f.shots.map(s => ({ club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) }));
+    const shots = told;
+    let loosePutts = false;
+    const carried = { shots: retell ? 0 : counted.length, putts: putts != null ? 0 : (openHole && h.putts) || 0, chips: chips != null ? 0 : (openHole && h.chips) || 0, penalties: penalties != null ? 0 : (openHole && h.penalties) || 0 };
+    const before = carried.shots + carried.putts + carried.chips + carried.penalties;
     // A completed score cannot contain fewer strokes than the distinct
     // non-putter shots and reported counts. Never double count a putter.
-    const minimum = shots.filter(s=>s.club!=='Putter').length + (putts??0) + (chips??0) + (penalties??0);
+    const minimum = shots.filter(s=>s.club!=='Putter' && !s.mulligan).length + (putts??0) + (chips??0) + (penalties??0);
+    const counts = minimum + before;
+    // "Tapped in for bogey" describes one putt, not how many there were: only a full tally, or putts logged before,
+    // makes the described putts a count.
+    if (frame.rich && strokes != null && P.v == null && swings && !(openHole && h.putts) && !ace && counts !== strokes) { putts = null; loosePutts = true; }
+    // Every stroke described and the score say the same thing: that agreement confirms the recap by itself.
+    const tallies = !!frame.rich && strokes != null && counts === strokes && minimum >= 2;
+    if (frame.rich && openHole && strokes != null && counts > strokes) return { ask: 'ask_result', reason: 'shots_exceed_total', say: say.askTally(counts, strokes, hole) };
     if (strokes != null && minimum > strokes)
       return { ask:'ask_result', reason:'shots_exceed_total', say:say.askResult(hole) };
     let blocker = null;
     // Narrated hole with no stated total: count it, then confirm with the number.
-    if (strokes == null && relative == null && putts != null && shots.length && f.results.length === 0) {
-      const count = shots.filter(s => s.club !== 'Putter').length + (chips ?? 0) + putts + (penalties ?? 0);
+    // Same when the ball was holed after shots logged one by one: the strokes on the hole are its count.
+    if (openHole && strokes == null && relative == null && f.results.length === 0 && ((putts != null && shots.length) || (frame.holedOut && stored.length + shots.length && counts >= (par ?? 4) - 1))) {
+      const count = counts;
+      if (add && add.putts) { putts = (h.putts ?? 0) + add.putts; delete add.putts; delete add.puttLog; }
+      if (add && add.chips) { chips = (h.chips ?? 0) + add.chips; delete add.chips; delete add.chipLog; }
       if (count >= 1 && count <= 30) { strokes = count; blocker = 'inferred_total'; }
     }
     if (ace && !['self'].includes(frame.subjects[f.results.find(r => r.ace).seg])) blocker = blocker || 'ace_needs_subject';
@@ -358,6 +427,20 @@
     if (chips != null) change.chips = chips;
     if (penalties != null) change.penalties = penalties;
     if (shots.length) change.shots = shots;
+    if (retell) { // the recap replaces the shots it retells; mulligans and details only told earlier stay
+      const fresh = [...shots], merged = [];
+      for (const s of stored) merged.push(s.mulligan ? s : { ...s, ...fresh.shift() });
+      change.shots = [...merged, ...fresh]; change.removeLast = stored.length;
+    }
+    if (puttLog.length && openHole && !h.putts && puttLog[0].from == null) {
+      const p = h.chipLog && h.chipLog.length ? h.chipLog[h.chipLog.length - 1] : h.chips ? null : lastStored;
+      if (p && p.pinFt != null && !shots.length) puttLog[0] = { from: p.pinFt, ...puttLog[0] };
+      if (add && add.puttLog) add.puttLog = puttLog;
+    }
+    if (putts != null && !(add && add.putts)) { const all = [...(P.v == null && !retell && openHole && h.puttLog || []), ...puttLog]; if (all.length) change.puttLog = all; }
+    if (chips != null && !(add && add.chips)) { const all = [...(C.v == null && !retell && openHole && h.chipLog || []), ...chipLog]; if (all.length) change.chipLog = all; }
+    if (loosePutts && puttLog.some(p => p.from != null)) change.looseLog = puttLog;
+    if (tallies) change.tallies = true;
     if (add && Object.keys(add).length) {
       const after = { putts: (h.putts ?? 0) + (add.putts ?? 0), chips: (h.chips ?? 0) + (add.chips ?? 0) };
       if (h.score != null && after.putts + after.chips + (h.penalties ?? 0) > h.score) return { ask: 'ask_result', reason: 'stats_exceed_total', say: say.askResult(hole) };
@@ -378,7 +461,7 @@
    * True when a decision would change scoring data (strokes, stats, shots). A note-only commit (a remark kept on the
    * open hole) is not a scoring write: the "never write" safety rules are about the card, and a note changes no total.
    */
-  const NOTE_ONLY_KEYS = new Set(['hole', 'par', 'note', 'current', 'auth']);
+  const NOTE_ONLY_KEYS = new Set(['hole', 'par', 'note', 'current', 'auth', 'lastShot', 'lastClub']);
   function writesScore(d) {
     return !!d && ['commit', 'pending_par'].includes(d.kind) && (d.changes || []).some(c => Object.keys(c).some(k => !NOTE_ONLY_KEYS.has(k)));
   }

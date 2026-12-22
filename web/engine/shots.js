@@ -1,0 +1,430 @@
+/* Voice engine, layer 1b: the stroke grammar.
+ *
+ * One stroke = START (a completed swing: "I hit", "crushed", "fatted", "splashed out", "missed", or just a club)
+ *            + optional club, distance and how it was struck
+ *            + END (where it finished: a lie, a miss, a distance from the pin, or the hole).
+ * read() walks the tokens once and cuts them into strokes. The same code reads one shot ("fatted my 7 iron, short of
+ * the green") and a whole-hole recap, with or without punctuation, because phones rarely send any.
+ *
+ * To teach it a word, add the word to a class below. There are no sentence patterns here.
+ * It reports what was said; it never picks a hole, adds a penalty or works out a score.
+ */
+(function (root, factory) {
+  const L = typeof module === 'object' && module.exports ? require('./lexicon.js') : root.ScratchVoice.lexicon;
+  const api = factory(L);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.shots = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L) {
+  'use strict';
+  const classes = (o) => { const m = new Map(); for (const [k, ws] of Object.entries(o)) for (const w of ws.split(',')) m.set(w.trim(), k); return m; };
+  const set = (s) => new Set(s.split(',').map(x => x.trim()));
+
+  // ---- START: verbs that report a completed swing. The class is how it was struck ('' = nothing said).
+  const SWING = classes({
+    '': 'hit, played, swung, teed off, tee off, used, took, grabbed, laid up, layed up, knocked, put, lost, sent, advanced, punched, stuck, stiffed, stuffed, drove, wedged, went with',
+    pure: 'crushed, smoked, striped, flushed, pured, nuked, bombed, ripped, nutted, piped, launched, smashed, blasted, roasted, killed, laced, drilled, hammered, destroyed, murdered, cranked, unloaded, compressed, crunched, pummeled',
+    fat: 'fatted, chunked, duffed, chunk, dug, laid the sod, chili dipped, dubbed, flubbed, hit behind',
+    thin: 'thinned, bladed, bladded, skulled, sculled, skanked',
+    topped: 'topped', whiffed: 'whiffed', shanked: 'shanked, hoseled, hosel rocketed', skied: 'skied, popped up, ballooned',
+    sliced: 'sliced', hooked: 'hooked, snap hooked, duck hooked', pulled: 'pulled, yanked, tugged', pushed: 'pushed, blocked', faded: 'faded, cut', drew: 'drew, turned over'
+  });
+  // Picking a club, then hitting it, is one stroke ("took my driver and hit it 230").
+  const SELECT = set('used, took, grabbed, pulled, went with');
+  const CLUB_VERB = { drove: 'Driver', wedged: 'Wedge' };
+  // Strike words that describe the current stroke and never start one ("hit it fat", "a little thin").
+  const STRIKE_ADJ = classes({ fat: 'fat, heavy, chunky', thin: 'thin, bladey', topped: 'top', pure: 'pure, flush, solid', skied: 'high on the face', sliced: 'slice', hooked: 'hook', faded: 'fade', drew: 'draw', shanked: 'shank' });
+  const SAND_OUT = set('splashed, splash, blasted, exploded, dug, got, scooped, popped, came, chopped, hacked');
+  const SHOT_NOUN = set('drive, tee shot, approach, layup, second shot, third shot');
+  const SELECTS_BEFORE_NOUN = set('my, the, good, great, nice, bad, a, decent, solid, big, long, and, then, perfect, best');
+
+  // ---- END: where the ball finished.
+  const LIE = classes({
+    fairway: 'fairway, fairways, short grass, middle, center, centre',
+    rough: 'rough, first cut, second cut, primary cut, cabbage, hay, fescue, weeds, tall grass, long grass, thick stuff, heather',
+    bunker: 'bunker, bunkers, sand, trap, sand trap, beach, pot bunker',
+    green: 'green, dance floor, putting surface, greens',
+    fringe: 'fringe, apron, collar, frog hair',
+    water: 'water, pond, lake, creek, drink, hazard, river, stream, penalty area',
+    trees: 'trees, woods, tree, bushes, bush, forest, pines',
+    'cart path': 'cart path, path',
+    ob: 'ob, out of bounds'
+  });
+  const TARGET = set('green, pin, flag, stick, hole, cup, fairway, flagstick');
+  const MISS = classes({ short: 'short', long: 'long, over, past, beyond, through, behind', left: 'left', right: 'right' });
+  const FROM = set('from, out of, off, outta');
+  const INTO = set('in, into, on, onto, to, found, hit, reached, just off, and, inside, was, is, it');
+
+  // ---- putts
+  const HOLED = set('made, sank, sunk, drained, holed, canned, buried, poured, jarred, dropped, converted, rolled, tapped, brushed, cleaned, knocked, nailed, tap, putted, gimme');
+  const NEEDS_IN = set('rolled, tapped, brushed, knocked, poured, dropped, tap, putted, cleaned');
+  const MISSED = set('missed, lipped out, lipped, burned, horseshoed, lagged, lag, just missed, barely missed');
+
+  // ---- what stops a swing from being a completed swing: a closed class of English modals and negations.
+  const NOT_COMPLETED = set("will, i'll, ill, going to, gonna, would, i'd, could, should, shoulda, woulda, coulda, might, may, can, can't, cannot, couldn't, let, let's, lets, don't, dont, didn't, didnt, did not, never, not, wish, wished, if, about, plan, planning, want, wanted, need, needed, think, thinking, hope, hoping, supposed, used, imagine, unless, gotta, ought, almost, nearly, were, maybe, wanna, probably");
+  const DID_ANYWAY = set('had, managed, able, tried, trying, decided, chose, got, forced');
+  const OTHER_YOU = set("you, your, you're, you've, yours, u");
+
+  // Words that may stand around a stroke without changing it.
+  const GLUE = set("a, an, the, my, it, that, this, was, were, i, i'm, i've, me, just, about, around, like, maybe, really, very, pretty, little, bit, kinda, way, so, and, then, but, with, of, to, in, on, at, for, from, off, up, out, down, again, another, next, first, second, third, fourth, last, one, tee, shot, ball, went, landed, ended, ended up, finished, finished up, rolled, came, carried, flew, kicked, bounced, leaked, trickled, ran, stopped, sitting, settled, got, had, left, leaving, right, short, long, side, edge, front, back, middle, center, pin, flag, stick, high, hole, cup, away, inside, within, past, over, through, into, onto, good, great, nice, bad, decent, solid, beautiful, perfect, straight, dead, all, there, found, drive, approach, greenside, there's, some, ok, okay, well, alright, all right, oh, man, um, uh, still, only, almost, barely, also, ago, after that, and then, near, by, behind, beside, next to, wedge, chip, club, big, deep, far, corner, face, lip, line, lie, cut, plugged, buried, wide, true, today, putt, putts, footer, cleared, reached, both, each, where, which, hit, hitting, now, finally, somehow, actually, face, distance, total, number, try, swing, attempt, teed off, off the tee, deck, turf, ground, them, those, mine, stroke, strokes");
+
+  const ADVERB = set('just, really, then, also, actually, probably, finally, even, still, maybe, almost, nearly, a, my');
+  /**
+   * Is the verb at i a swing that happened? "gonna hit", "should have hit", "to hit", "didn't hit" are not.
+   * Reads back to the start of the verb's own phrase. `modals` collects the words that ruled it out.
+   */
+  function completed(T, i, modals) {
+    const no = (j) => { if (modals) modals.add(j); return false; };
+    for (let j = i - 1, n = 0; j >= 0 && n < 5; j--) {
+      const w = T[j];
+      if (w.p || ['and', 'then', 'and then', 'but', 'so'].includes(w.t) || w.num != null || w.role === 'club' || LIE.has(w.t)) break;
+      if (n > 0 && SWING.has(w.t) || L.NAMED_CLUBS[w.t]) break;
+      if (w.t === 'to') { if (n > 0 && !ADVERB.has(T[j + 1].t)) break; return T[j - 1] && DID_ANYWAY.has(T[j - 1].t) ? true : no(j); }
+      if (NOT_COMPLETED.has(w.t)) return no(j);
+      n++;
+    }
+    return true;
+  }
+
+  /**
+   * @param {any[]} T tokens (segmented, with number roles) @param {any} frame facts found so far
+   * @returns {{strokes:any[], endOnly:any|null, rejected:Set<any>, ordinals:Set<number>, numbers:Set<number>, words:Set<number>, attempts:Set<number>, who:string[]}}
+   */
+  function read(T, frame) {
+    const at = (i) => (i >= 0 && i < T.length && !T[i].p ? T[i] : null);
+    const w = (i) => (at(i) ? T[i].t : '');
+    const clubAt = new Map(frame.shots.map(s => [s.at, s]));
+    const distAt = new Map(frame.distances.map(d => [d.at, d]));
+    const countAt = new Map();
+    for (const [k, list] of [['putt', frame.putts], ['chip', frame.chips]]) for (const f of list) countAt.set(T.findIndex(t => t.s === f.quote.s), { k, f });
+    const resultAt = new Map(frame.results.map(r => [r.at, r]));
+    const strokes = [], rejected = new Set(), ordinals = new Set(), numbers = new Set(), words = new Set(), attempts = new Set(), who = [], modals = new Set();
+    let cur = null, endOnly = null, from = null, hypo = false, person = 'self', aim = null, bareHoled = null;
+
+    const open = (i, kind, o = {}) => {
+      if (cur && cur.kind === 'orphan') { endOnly = null; }
+      cur = { kind, at: i, last: i, who: person, club: null, ...(from && kind !== 'putt' ? { fromLie: from } : {}), ...o };
+      from = null; strokes.push(cur); return cur;
+    };
+    // An ending with no start belongs to the shot already on the card ("it landed in the rough").
+    const target = (i) => cur || (cur = endOnly = { kind: 'orphan', at: i, last: i, who: person });
+    const mark = (a, b = a) => { for (let k = a; k <= b; k++) if (at(k)) words.add(k); if (cur) cur.last = Math.max(cur.last, b); };
+    const ended = (s) => !!s && (s.lie != null || s.miss != null || s.pinFt != null || s.holed);
+    const skip = (i, ws) => { while (at(i) && ws.has(w(i))) i++; return i; };
+    const OBJ = set('a, an, the, my, it, that, one, with, another, this, just, off, little, same');
+    const clubAhead = (i) => { const j = skip(i + 1, OBJ); return clubAt.has(j) ? j : -1; };
+    const prevIs = (i, ws) => { let j = i - 1; while (at(j) && ['a', 'the', 'my', 'an'].includes(w(j))) j--; return ws.has(w(j)); };
+    const onGreen = () => { const p = strokes[strokes.length - 1]; return !!p && (p.kind === 'putt' || p.lie === 'green' || p.lie === 'fringe' || p.pinFt != null); };
+    const puttTalk = () => onGreen() || countAt.size > 0 && [...countAt.values()].some(c => c.k === 'putt');
+    /** Anything of its own (club, distance, ending) before the next start or break? */
+    const ownFacts = (i) => {
+      for (let j = i + 1; j < T.length && !T[j].p; j++) {
+        if (j > i + 1 && (['and', 'then', 'and then', 'but'].includes(w(j)) || SWING.has(w(j)))) return false;
+        if (clubAt.has(j) || distAt.has(j) || LIE.has(w(j)) || MISS.has(w(j)) || T[j].num != null || resultAt.has(j)) return true;
+      }
+      return false;
+    };
+
+    for (let i = 0; i < T.length; i++) {
+      const tk = T[i];
+      if (tk.p) { if (!',:'.includes(tk.t)) { hypo = false; if (person !== 'self' && OTHER_YOU.has(person)) person = 'self'; } who[i] = person; continue; }
+      const t = tk.t, prev = w(i - 1), next = w(i + 1);
+      // Who is this about? The nearest person said before the stroke owns it.
+      if (t === 'my' && (L.OTHER.has(next) || L.PERSON_NOUNS.has(next))) person = 'other';
+      else if (L.SELF.has(t) || (t === 'my' && person !== 'other') || (t === 'my' && !L.OTHER.has(prev))) person = 'self';
+      else if (L.OTHER.has(t) && t !== 'guys') person = 'other';
+      else if (OTHER_YOU.has(t) && prev !== 'thank') person = 'other';
+      else if (L.PERSON_NOUNS.has(t) && i > 0 && L.DETERMINERS.has(prev)) person = 'other';
+      who[i] = person;
+
+      // ---- a club
+      if (clubAt.has(i)) {
+        const s = clubAt.get(i), isDrive = w(i + 2) === 'drive' && tk.num != null;
+        const end = tk.num == null ? i : isDrive || next === 'degree' ? i + 2 : i + 1;
+        if (hypo) { rejected.add(s); hypo = false; i = Math.max(i, end); continue; }
+        const withClub = prevIs(i, set('with, using'));
+        // "My partner had three putts with my 7 iron": the club goes with whoever the sentence is about.
+        if (withClub && strokes.length && strokes[strokes.length - 1].who === 'other') person = who[i] = 'other';
+        const verbless = cur && ['full', 'sand', 'chip'].includes(cur.kind) && !cur.club && (withClub || (cur.holed && cur.last >= i - 3) || (!ended(cur) && cur.total == null));
+        if (verbless) cur.club = s; else open(i, 'full', { club: s });
+        if (isDrive) { cur.total = s.total; cur.unit = s.unit; }
+        mark(i, Math.max(i, end)); i = Math.max(i, end); continue;
+      }
+      // ---- "two putts", "one chip": a stated count
+      if (countAt.has(i)) {
+        const { k, f } = countAt.get(i);
+        if (person === 'other') { rejected.add(f); cur = { kind: 'puttCount', at: i, last: i + 1, who: 'other', club: null }; strokes.push(cur); i++; continue; }
+        // "missed a 6 foot putt" is a distance, handled below; here a real count.
+        cur = { kind: k === 'putt' ? 'puttCount' : 'chipCount', at: i, last: i + 1, who: person, count: f.value, fact: f, club: null };
+        strokes.push(cur); mark(i, i + 1); i++; continue;
+      }
+      // ---- distances
+      const d = distAt.get(i) || (tk.role === 'unexplained' && tk.num != null ? { value: tk.num, unit: null } : null) ||
+        (resultAt.has(i) && resultAt.get(i).via === 'verb' && tk.num > 30 && cur ? { value: tk.num, unit: null, notResult: true } : null) ||
+        ((t === 'foot') && ['a', 'one'].includes(prev) ? { value: 1, unit: 'ft', bare: true } : null);
+      if (tk.role === 'unexplained' && prev === 'in' && (['on', 'up', 'there'].includes(w(i - 2)) || LIE.get(w(i - 2)) === 'green')) { numbers.add(i); mark(i); continue; } // "on in two"
+      if (d) {
+        const unitTok = d.unit && !d.bare && L.DISTANCE_UNITS[next] ? 1 : 0, after = i + unitTok + 1;
+        const footer = /^foot(er|ers)?$/.test(next) && (w(after) === 'putt' || next !== 'foot');
+        const putting = cur && cur.kind === 'putt' || footer || (cur && cur.kind === 'puttCount');
+        const feet = d.unit === 'ft' || (putting && !(d.unit === 'yd' && unitTok));
+        const inches = d.unit === 'in' ? d.value / 12 : null;
+        if (tk.role === 'unexplained' && putting && !['from', 'about', 'around', 'to', 'like'].includes(prev) && !footer) continue;
+        if (tk.role === 'unexplained' && !(cur && (putting || (d.value > 30 && d.value < 450)))) { continue; }
+        if (d.unit == null || tk.role === 'unexplained') numbers.add(i);
+        if (d.notResult) numbers.add(i);
+        const v = inches != null ? Math.round(inches * 10) / 10 : d.value;
+        const rel = MISS.get(w(after)), toward = w(after) === 'away' || (w(after) === 'from' && TARGET.has(w(skip(after + 1, set('the'))))) || (rel != null && d.value < 100 && TARGET.has(w(skip(after + 1, set('of, the')))));
+        if (footer && !(cur && cur.kind === 'putt' && cur.fromFt == null && !cur.closed)) open(i, 'putt');
+        const c = target(i);
+        if (c.kind === 'putt' || c.kind === 'puttCount') {
+          if (feet || inches != null) {
+            if (c.fromFt == null && !(prev === 'to') && !(rel && c.made != null && c.fromSaid)) { c.fromFt = v; c.fromSaid = true; }
+            else { c.leaveFt = v; if (c.made == null) c.made = false; }
+          }
+        } else if (feet || inches != null) { if (c.pinFt == null) c.pinFt = v; }
+        else if (FROM.has(prev) || (['about', 'around'].includes(prev) && FROM.has(w(i - 2))) || w(after) === 'out' && w(after + 1) !== 'of') c.fromYd = v;
+        else if (w(after) === 'left' && (c.total != null || ['had', 'have', 'got', 'leaving', 'about', 'only'].includes(prev))) { c.pinYd = v; mark(after); numbers.add(i); i = after; continue; } // "had 140 left"
+        else if (toward || ['left', 'leaving', 'to'].includes(prev)) c.pinYd = v;
+        else if (c.total == null) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; }
+        mark(i, after - 1); if (footer && w(after) === 'putt') mark(after); i = after - 1 + (footer && w(after) === 'putt' ? 1 : 0); continue;
+      }
+      // ---- a score word: "missed a 6 footer for par" is what the putt was for, not the score
+      if (resultAt.has(i)) {
+        const look = cur && cur.kind !== 'putt' && prev === 'for' && cur.pinFt != null && cur.last >= i - 2; // "wedge to 6 feet for birdie"
+        if (look) attempts.add(i);
+        if (cur && cur.kind === 'putt' && ['for', 'my', 'the', 'to save'].includes(prev) && !cur.made) { attempts.add(i); aim = cur; cur.aimed = true; cur.aims = [...(cur.aims || []), i]; }
+        words.add(i); continue;
+      }
+      // ---- ordinals in putt talk: "missed the first", "made the second from 3 feet"
+      if (tk.ord != null) {
+        const v = w(i - 2), overPutt = prev === 'the' && (MISSED.has(v) || HOLED.has(v));
+        const tail = !at(i + 1) || ['from', 'putt', 'one', 'and', 'then', 'and then', 'but', 'for', 'about', 'was'].includes(next) || T[i + 1].num != null;
+        if (cur && cur.kind === 'putt' && overPutt && tail || (puttTalk() && prev === 'the' && ['from', 'one', 'putt'].includes(next) && !['on', 'at'].includes(v))) {
+          ordinals.add(i); if (!(cur && cur.kind === 'putt' && cur.last >= i - 2)) open(i, 'putt'); cur.told = true; mark(i); continue;
+        }
+        if (tk.role === 'shot-index') { mark(i); continue; }
+        continue;
+      }
+      // ---- putts
+      if (MISSED.has(t)) {
+        const j = skip(i + 1, set('the, it, my, a, that, just')), n = w(j);
+        const full = cur && ['full', 'sand', 'chip', 'orphan'].includes(cur.kind) && !ended(cur);
+        if (t !== 'lagged' && t !== 'lag' && (n === 'green' || n === 'fairway' || (full && MISS.has(n)))) {
+          if (cur && ['full', 'sand', 'chip'].includes(cur.kind) && ended(cur)) open(i, 'full', { verb: 'missed' });
+          if (n === 'green') target(i).near = true;
+          const c = target(i); c.missed = n === 'green' || n === 'fairway' ? n : c.missed; if (c.missed) c.lie = c.lie ?? null;
+          c.miss = c.miss || (n in { green: 1, fairway: 1 } ? 'missed' : MISS.get(n)); mark(i, j); i = j; continue;
+        }
+        if (!completed(T, i)) continue;
+        if (cur && cur.kind === 'putt' && cur.made == null) { cur.made = false; mark(i); } else { open(i, 'putt', { made: false }); mark(i); }
+        continue;
+      }
+      if (HOLED.has(t)) {
+        const j = skip(i + 1, set('the, it, my, a, an, that, them, both')), n = w(j), direct = w(i + 1);
+        const inWord = n === 'in' && !['the', 'a', 'my'].includes(w(j + 1)) || direct === 'in' && !['the', 'a'].includes(w(i + 2)) || direct === 'up' && t === 'cleaned';
+        const footer = T[j] && T[j].num != null && /^foot/.test(w(j + 1));
+        const puttObj = footer || n === 'putt' || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
+        const holedClub = clubAt.has(j) && ['holed', 'sank', 'canned', 'jarred'].includes(t);
+        const strong = ['sank', 'drained', 'holed', 'canned', 'jarred'].includes(t);
+        if (n === 'green' && t === 'made') { const c = target(i); c.lie = 'green'; mark(i, j); i = j; continue; }
+        const isPutt = t === 'putted' ? true : NEEDS_IN.has(t) ? (inWord || (puttObj && t === 'rolled' && footer)) : (puttObj || (strong && !holedClub));
+        if (isPutt && completed(T, i) && !holedClub) {
+          const holedOut = t !== 'putted' || inWord;
+          const offGreen = cur && ['full', 'chip', 'sand'].includes(cur.kind) && !ended(cur) && t !== 'putted' && !['tapped', 'tap', 'brushed', 'gimme'].includes(t) && !footer && n !== 'putt';
+          if (offGreen) { cur.holed = true; mark(i); }
+          else if (cur && cur.kind === 'putt' && cur.made == null && !cur.closed) { if (holedOut) cur.made = true; mark(i); }
+          else if (direct === 'both' && cur && cur.kind === 'putt') mark(i);
+          else { open(i, 'putt', holedOut ? { made: true } : { told: true }); mark(i); }
+          if (inWord) { mark(i, direct === 'in' || direct === 'up' ? i + 1 : j); i = direct === 'in' || direct === 'up' ? i + 1 : j; }
+          continue;
+        }
+        if (holedClub && completed(T, i)) { open(i, 'full', { holed: true }); mark(i); continue; }
+      }
+      if (t === 'putt' && !hypo && completed(T, i) && (T[i - 1] && T[i - 1].role === 'shot-index' || ['my', 'the', 'birdie', 'par', 'bogey', 'eagle', 'long', 'short'].includes(prev)) && person === 'self') {
+        if (!(cur && cur.kind === 'putt' && cur.last >= i - 3)) open(i, 'putt'); if (T[i - 1].role === 'shot-index') cur.told = true; mark(i); continue;
+      }
+      // ---- short game
+      if (L.CHIP_WORDS.has(t) && !['pitches', 'chips'].includes(t)) {
+        const noun = !/ed$/.test(t);
+        if (!completed(T, i, modals)) { hypo = true; rejected.add('chip:' + i); continue; }
+        if (noun && cur && cur.kind === 'chip' && !ended(cur) && cur.last >= i - 3 && prev !== 'to') { mark(i); continue; }
+        if (noun && next === 'shot') mark(i + 1);
+        if (cur && cur.kind === 'full' && cur.verb && !cur.club && !ended(cur) && cur.last >= i - 3) { cur.kind = 'chip'; mark(i); }
+        else open(i, 'chip');
+        const o = skip(i + 1, set('it, that, one, right'));
+        if (w(o) === 'in' && !['the', 'a', 'to', 'my'].includes(w(o + 1))) { cur.holed = true; mark(i, o); i = o; }
+        mark(i); continue;
+      }
+      // Out of the sand: "splashed out", "got it out", "blasted out to 6 feet".
+      if (SAND_OUT.has(t)) {
+        const o = skip(i + 1, set('it, that, one, right, them')), out = w(o) === 'out' || w(o) === 'out of', inBunker = cur && cur.lie === 'bunker' || from === 'bunker';
+        const ofLie = out && w(o + 1) === 'of' ? LIE.get(w(skip(o + 2, set('the, that, a, my')))) : null;
+        if ((out || inBunker && /^splash|^expl/.test(t)) && ofLie !== 'ob' && (['splashed', 'splash', 'exploded'].includes(t) || inBunker || ofLie === 'bunker') && completed(T, i)) { open(i, 'sand', { fromLie: 'bunker' }); if (out) { mark(i, o); i = o; } else mark(i); continue; }
+      }
+      if (t === 'out' && cur && cur.lie === 'bunker' && next !== 'of' && !SWING.has(prev)) { open(i, 'sand', { fromLie: 'bunker' }); mark(i); continue; }
+      // ---- a swing
+      if (SWING.has(t)) {
+        if (!completed(T, i, modals)) { hypo = true; continue; }
+        const q = SWING.get(t), ahead = clubAhead(i), j = skip(i + 1, set('a, the, my, it, that, one, another')), n = w(j);
+        if (t === 'hit' && ['trees', 'cart path'].includes(LIE.get(n))) { words.add(i); continue; } // "hit a tree" is what the ball did
+        // "hit two putts", "hit a chip", "took a mulligan": the noun carries the meaning.
+        if (countAt.has(j) || L.PENALTY_WORDS.has(n) || resultAt.has(j) || L.MULLIGAN_WORDS.has(n) || n === 'putt' || (SELECT.has(t) && ahead < 0) || (t === 'put' && !LIE.has(w(skip(i + 1, set('it, that, in, on, the, into, onto')))) ) || (['cut', 'lost'].includes(t) && !['it', 'that', 'one'].includes(next)) ||
+            (CLUB_VERB[t] && !['it', 'the', 'one'].includes(next)) || T[j] && (T[j].role === 'strokes' && T[j].num <= 30)) { mark(i); continue; }
+        const it = ['it', 'that', 'one', ''].includes(next), adj = STRIKE_ADJ.has(w(skip(i + 1, set('it, that, a, little, bit, really, so, kinda'))));
+        const full = cur && ['full', 'sand', 'chip'].includes(cur.kind);
+        if (full && ahead < 0 && cur.club && !ended(cur) && cur.total == null && (!cur.verb || SELECT.has(cur.verb)) && !cur.strike) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
+        if (full && ahead < 0 && !cur.strike && cur.club && (it || adj) && (q || adj) && !(ownFacts(i) && (ended(cur) || adj && ended(cur))) && prev !== 'then' && prev !== 'and then') { if (q) cur.strike = q; mark(i); continue; }
+        const joined = T.slice(cur ? cur.last : i, i).some(x => ['and', 'then', 'and then'].includes(x.t));
+        if (full && cur.verb && !cur.club && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
+        const strikeOnly = SELECT.has(t) && q && !(MISS.has(w(ahead + 1)) || MISS.has(w(ahead + 2)) || it);
+        open(i, 'full', { verb: t, ...(q && !strikeOnly ? { strike: q } : {}), ...(CLUB_VERB[t] ? { club: { club: CLUB_VERB[t], quote: null } } : {}), ...(['out', 'out of'].includes(w(skip(i + 1, set('it, that, one')))) ? { out: true, ...(q === 'pure' ? { strike: undefined } : {}) } : {}) }); mark(i); continue;
+      }
+      if (SHOT_NOUN.has(t) && (SELECTS_BEFORE_NOUN.has(prev) || prev === '') && completed(T, i)) {
+        if (cur && cur.verb && !cur.club && !ended(cur)) { if (t === 'drive') cur.club = { club: 'Driver', quote: null }; mark(i); continue; }
+        if (!(cur && cur.kind === 'full' && !ended(cur) && cur.last >= i - 3)) open(i, 'full', { noun: true, ...(t === 'drive' ? { club: { club: 'Driver', quote: null } } : {}) }); mark(i); continue;
+      }
+      // ---- strike adjectives, endings
+      if (STRIKE_ADJ.has(t) && cur && ['full', 'chip', 'sand'].includes(cur.kind) && !cur.strike && !ended(cur)) { cur.strike = STRIKE_ADJ.get(t); mark(i); continue; }
+      if (FROM.has(t) || (t === 'out' && next === 'of')) {
+        const j = skip(i + (t === 'out' ? 2 : 1), set('the, a, that, my, left, right, front, greenside, fairway')), fairwayOnly = w(j - 1) === 'fairway' && !LIE.has(w(j));
+        const lie = LIE.get(w(j)) || (fairwayOnly ? 'fairway' : null);
+        if (lie && lie !== 'ob') {
+          if (cur && ['full', 'chip', 'sand'].includes(cur.kind) && !ended(cur)) cur.fromLie = lie; else from = lie;
+          const e = fairwayOnly ? j - 1 : j; mark(i, e); i = e; continue;
+        }
+      }
+      if (MISS.has(t)) {
+        const j = skip(i + 1, set('of, the, side, a')), n = w(j), side = MISS.get(t);
+        if (t === 'left' && (['it', 'me', 'myself', 'a', 'about'].includes(next) || (next === 'with' && T[i + 2] && T[i + 2].num != null && !clubAt.has(i + 2)) || (at(i + 1) && T[i + 1].num != null))) { mark(i); continue; } // "left it short", "left me 80"
+        if (t === 'right' && ['at', 'down', 'next to', 'by', 'there', 'up', 'on', 'in', 'to', 'over', 'now'].includes(next)) { mark(i); continue; } // "right down the middle"
+        const over = side === 'long' && t !== 'long';
+        if (over && !TARGET.has(n)) { if (LIE.has(n)) { mark(i, j); i = j; } continue; }          // "over the water": carried it
+        if (person === 'other') continue;
+        const c = target(i);
+        if (c.kind === 'putt') { if (side === 'short' || side === 'long') c.miss = side; if (c.made == null) c.made = false; mark(i); continue; }
+        if (c.kind === 'puttCount' || c.kind === 'chipCount') continue;
+        const ofLie = next === 'side' || next === 'edge';
+        if (TARGET.has(n) && !ofLie) { c.miss = c.miss && c.miss !== 'missed' && c.miss !== side && !c.miss.includes(side) ? `${c.miss} ${side}` : side; if (n !== 'fairway') c.near = true; mark(i, j); i = j; continue; }
+        if (ofLie || LIE.has(next)) { c.side = side; mark(i, ofLie ? i + 1 : i); continue; }      // "left side of the fairway", "right bunker"
+        c.miss = c.miss && c.miss !== 'missed' && !c.miss.includes(side) ? `${c.miss} ${side}` : side; mark(i); continue;
+      }
+      if (LIE.has(t)) {
+        const c0 = cur, lie = LIE.get(t), mid = ['middle', 'center', 'centre'].includes(t);
+        const leftTok = w(i - 1), prep = INTO.has(leftTok) || ['the', 'a', 'my', 'that', 'some'].includes(leftTok) && INTO.has(w(i - 2)) || /^(the|a|of)$/.test(leftTok) && ['of', 'found', 'side', 'edge', 'the'].includes(w(i - 2)) || prevIs(i, INTO) || mid && prevIs(i, set('down, up, right'));
+        const adjacent = c0 && c0.last >= i - 2;
+        if (lie === 'fairway' && ['middle', 'center', 'centre'].includes(t) && next === 'of') { mark(i); continue; }
+        if ((t === 'hazard' || t === 'water' || t === 'drink') && !prep && !adjacent) continue;
+        if (next === 'shot') { mark(i, i + 1); i++; continue; }                                  // "the sand shot"
+        if (lie === 'fairway' && LIE.has(next)) { mark(i); continue; }                            // "fairway bunker"
+        if ((prep || adjacent || ['greenside', 'left', 'right', 'front', 'back', 'deep'].includes(leftTok)) && person !== 'other') {
+          const c = target(i); if (['putt', 'puttCount', 'chipCount'].includes(c.kind)) continue;
+          if (['middle', 'center', 'centre'].includes(t) && c.lie) { mark(i); continue; }
+          c.lie = lie; mark(i); if (['of'].includes(w(i - 1))) mark(i - 1); continue;
+        }
+      }
+      if (t === 'on' && cur && ['full', 'chip', 'sand'].includes(cur.kind) && !ended(cur) && (!at(i + 1) || ['and', 'then', 'and then', 'to', 'in', 'about', 'but'].includes(next) && w(i + 2) !== 'the' || T[i + 1].role === 'distance' || countAt.has(i + 1))) { cur.lie = 'green'; mark(i); continue; }
+      if ((t === 'high') && ['pin', 'hole', 'flag'].includes(prev)) { target(i).pinHigh = true; mark(i - 1, i); continue; }
+      if (HOLED.has(t) && next === 'it' && !cur && person === 'self' && completed(T, i)) bareHoled = i;
+      if (GLUE.has(t)) words.add(i);
+    }
+
+    // A ball that finished in a bunker is played from the sand; a putt starts where the last stroke stopped.
+    for (let k = 0; k < strokes.length; k++) {
+      const s = strokes[k], p = strokes[k - 1];
+      if (s.kind === 'putt' && s.aims && s.made) for (const a of s.aims) attempts.delete(a);
+      if (!p) { if (s.kind === 'full' && s.fromLie === 'bunker' && !s.club) s.kind = 'sand'; continue; }
+      if (s.kind === 'full' && p.lie === 'bunker' && !s.fromLie) s.fromLie = 'bunker';
+      if (s.kind === 'full' && s.fromLie === 'bunker' && !s.club) s.kind = 'sand';
+      if (['putt', 'puttCount'].includes(s.kind) && s.fromFt == null) { const v = p.kind === 'putt' ? p.leaveFt : p.kind === 'puttCount' ? null : p.pinFt; if (v != null) s.fromFt = v; }
+    }
+
+    // Evidence: a club with no swing verb is a stroke only as a clean fragment ("7 iron", "driver 230 fairway") or
+    // when it has its own distance, strike or ending. "My 7 iron is my favourite club" is neither.
+    for (const s of strokes) {
+      const c = s.club && s.club.quote ? s.club : null;
+      s.others = s.who === 'other';
+      // "I have a 10 footer for birdie" is a putt to come: a putt needs an outcome, a swing or its number.
+      if (s.kind === 'putt' && s.made == null && !s.told) s.unproven = true;
+      if (!c || s.verb || s.kind !== 'full') continue;
+      const seg = T[c.at].seg, clause = T.filter((x, k) => !x.p && x.seg === seg && !words.has(k) && !x.used && !x.role && !L.SOFT_BREAK.has(x.t) && !L.CORRECTION.has(x.t) && !L.AFFIRM.has(x.t) && !L.DENY.has(x.t) && !L.INTERJECTIONS.has(x.t) && !/^(just )?(not|made|scored|carded|shot|finished|ended|birdied|parred|bogeyed)( |$)/.test(x.t) && !L.MULLIGAN_WORDS.has(x.t));
+      const copula = T.some((x, k) => !x.p && x.seg === seg && k > c.at && k <= c.at + 3 && ['is', 'has', 'needs', 'costs', "isn't"].includes(x.t));
+      if (copula || (clause.length && !(s.total != null || s.lie || s.miss || s.pinFt != null || s.strike || s.holed))) s.unproven = true;
+    }
+    // An ending on its own must be nothing but an ending ("landed in the rough"), not other talk about a place.
+    if (endOnly && T.some((x, k) => !x.p && !words.has(k) && !x.role && !L.INTERJECTIONS.has(x.t) && !L.AFFIRM.has(x.t))) endOnly.unproven = true;
+    return { strokes, endOnly, rejected, ordinals, numbers, words, attempts, who, modals,
+      bareHoled: bareHoled != null && !strokes.length && T.every((x, k) => x.p || k === bareHoled || GLUE.has(x.t) || L.INTERJECTIONS.has(x.t)) };
+  }
+
+  /** The fields of a stroke that are kept on the card. */
+  const KEEP = ['strike', 'lie', 'miss', 'side', 'pinFt', 'pinYd', 'fromYd', 'fromLie', 'holed'];
+  function detail(s) {
+    const o = {};
+    for (const k of KEEP) if (s[k] != null && s[k] !== false) o[k] = s[k];
+    if (o.miss === 'missed') { delete o.miss; if (s.missed) o.missed = s.missed; }
+    if (s.kind === 'sand') o.kind = 'sand';
+    return o;
+  }
+  function puttDetail(s) { return { ...(s.fromFt != null ? { from: s.fromFt } : {}), ...(s.made != null ? { made: s.made } : {}) }; }
+
+  /** Rewrites the frame's shot, chip and putt facts from the strokes. Called by analyze.js. */
+  function apply(frame, T) {
+    const r = read(T, frame);
+    const mine = r.strokes.filter(s => !s.others && !s.unproven);
+    const drop = new Set();
+    for (const s of r.strokes) if (s.unproven && s.club) drop.add(s.club);
+    for (const x of r.rejected) if (typeof x !== 'string') drop.add(x);
+    const rich = r.endOnly && !r.endOnly.unproven && !frame.results.length && Object.keys(detail(r.endOnly)).length > 0 && !r.strokes.length && r.endOnly.who !== 'other' ||
+      mine.some(s => Object.keys(detail(s)).length || s.out || s.kind === 'putt' || (s.kind === 'puttCount' && s.fromFt != null)) ||
+      r.strokes.some(s => s.others);
+    frame.results = frame.results.filter(x => !r.attempts.has(x.at));
+    frame.unproven = [...drop].map(x => x.quote && x.quote.text);
+    frame.bareHoled = r.bareHoled;
+    // "probably 265", "maybe 6 feet": an estimate of a distance is still that distance.
+    frame.hedges = frame.hedges.filter(h => !(h.at != null && [1, 2].some(k => T[h.at + k] && (T[h.at + k].role === 'distance' || r.numbers.has(h.at + k)))));
+    if (!rich) {
+      if (drop.size) { frame.shots = frame.shots.filter(s => !drop.has(s)); frame.putts = frame.putts.filter(s => !drop.has(s)); }
+      const cut = (i) => r.rejected.has('chip:' + i);
+      frame.chipMentions = frame.chipMentions.filter(c => !cut(c.at));
+      return frame;
+    }
+    frame.rich = true;
+    const q = (s) => (s.club && s.club.quote) || { s: T[s.at].s, e: T[s.last].e, text: frame.text.slice(T[s.at].s, T[s.last].e) };
+    const seg = (s) => T[s.at].seg;
+    const used = [];
+    frame.shots = mine.filter(s => ['full', 'sand'].includes(s.kind)).map(s => ({ seg: seg(s), club: s.club ? s.club.club : null, quote: q(s), at: s.club && s.club.at != null ? s.club.at : s.at,
+      ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.club && s.club.retracted ? { retracted: true } : {}), ...(s.club && s.club.notThis ? { notThis: true } : {}), detail: detail(s), proven: !!s.verb || s.kind === 'sand',
+      out: !!s.out, pronoun: !!s.verb && !s.club && s.total == null, near: !!s.near || s.lie === 'green' || s.pinFt != null }));
+    const count = (k) => mine.filter(s => s.kind === k);
+    frame.chips = count('chipCount').map(s => s.fact);
+    frame.chipMentions = count('chip').map(s => ({ seg: seg(s), quote: q(s), at: s.at, detail: { ...(s.club ? { club: s.club.club } : {}), ...detail(s) } }));
+    frame.putts = count('puttCount').map(s => s.fact);
+    const events = count('putt').map(s => ({ seg: seg(s), quote: q(s), at: s.at, detail: puttDetail(s) }));
+    const said = count('puttCount')[0];
+    if (said && !events.length && said.fromFt != null && said.count > 0)
+      frame.puttLog = Array.from({ length: said.count }, (_, k) => ({ ...(k === 0 ? { from: said.fromFt } : {}), made: k === said.count - 1 }));
+    else frame.puttLog = events.map(e => e.detail);
+    frame.puttEvents = events;
+    const last = mine[mine.length - 1];
+    frame.holedOut = !!last && (last.holed === true || last.made === true);
+    frame.endOnly = r.endOnly && r.endOnly.who !== 'other' && !r.strokes.length ? { ...detail(r.endOnly), ...(r.endOnly.total != null ? { total: r.endOnly.total, unit: r.endOnly.unit } : {}) } : null;
+    // Score words: another player's, or what a putt was for, are not this golfer's score.
+    frame.results = frame.results.filter(x => !r.attempts.has(x.at) && !r.numbers.has(x.at) && r.who[x.at] !== 'other');
+    frame.holes = frame.holes.filter(h => !r.ordinals.has(h.at));
+    frame.unexplained = frame.unexplained.filter(u => !r.numbers.has(T.findIndex(t => t.s === u.quote.s)));
+    for (const i of r.numbers) T[i].role = 'distance';
+    for (const i of r.ordinals) T[i].role = 'shot-index';
+    // Places and "there" describe the shots here, not another hole.
+    const first = mine.length ? T[mine[0].at].s : Infinity;
+    if (frame.shots.length) frame.locations = frame.locations.filter(l => l.quote.s < first || /^(hole|one|the hole|the one)\b/i.test(l.quote.text));
+    if (frame.shots.length) frame.history = frame.history.filter(h => !/^(there|over there|again|already|before|behind us)$/i.test(h.quote.text) && !(/^last$/i.test(h.quote.text) && L.SHOT_INDEX_NOUNS.has((T.find(t => t.s > h.quote.s) || {}).t)));
+    // Each stroke has its own evidence, so "should have hit driver" rules out that swing, not the ones around it.
+    if (frame.shots.length) frame.futures = frame.futures.filter(f => !r.modals.has(f.at));
+    frame.futures = frame.futures.filter(f => !(f.notDone && MISSED.has(T[f.at].t) && r.words.has(f.at)) && !(f.at != null && ['try', 'tried', 'chance at'].includes(T[f.at].t) && r.words.has(f.at)));
+    for (const i of r.words) if (!L.CORRECTION.has(T[i].t) && !L.DENY.has(T[i].t)) T[i].shot = true;
+    frame.ownedSegs = new Set([...mine.map(seg), ...frame.results.map(x => x.seg)]);
+    return frame;
+  }
+
+  return Object.freeze({ read, apply, detail, SWING, LIE, WORDS: [...SWING.keys(), ...LIE.keys(), ...SAND_OUT, ...MISSED, ...HOLED, 'greenside', 'landed', 'rolled', 'bounced', 'kicked', 'trickled', 'leaked'], STRIKE_WORDS: [...SWING.keys()].filter(k => !k.includes(' ') && SWING.get(k)) });
+});

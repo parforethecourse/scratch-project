@@ -40,7 +40,7 @@
     'sand wedge': 'Sand Wedge', 'lob wedge': 'Lob Wedge', 'wedge': 'Wedge', 'pw': 'Pitching Wedge', 'sw': 'Sand Wedge',
     'lw': 'Lob Wedge', 'gw': 'Gap Wedge', 'hybrid': 'Hybrid', 'rescue': 'Hybrid', 'utility': 'Hybrid'
   };
-  const DISTANCE_UNITS = { yard: 'yd', yards: 'yd', yd: 'yd', yds: 'yd', feet: 'ft', foot: 'ft', ft: 'ft', meters: 'm', metres: 'm', meter: 'm', m: 'm', inches: 'in', inch: 'in' };
+  const DISTANCE_UNITS = { yard: 'yd', yards: 'yd', yd: 'yd', yds: 'yd', feet: 'ft', foot: 'ft', ft: 'ft', footer: 'ft', footers: 'ft', meters: 'm', metres: 'm', meter: 'm', m: 'm', inches: 'in', inch: 'in' };
   const TIME_UNITS = ['pm', 'am', "o'clock", 'oclock', 'minutes', 'minute', 'mins', 'hours', 'hour', 'seconds'];
 
   /** Subjects. A clause whose subject is another person never writes the golfer's card. */
@@ -143,7 +143,7 @@
   const SHOT_VERBS = ['hit', 'hitting', 'teed off', 'tee off', 'used', 'smoked', 'striped', 'flushed', 'pured', 'topped',
     'chunked', 'skulled', 'bladed', 'sliced', 'hooked', 'pulled', 'pushed', 'punched', 'laid up', 'layed up', 'laid', 'went'];
   const CHIP_WORDS = ['chip', 'chipped', 'chips', 'pitch', 'pitched', 'pitches', 'flop', 'flopped', 'bump and run'];
-  const PUTT_WORDS = ['putt', 'putts', 'putted', 'putting'];
+  const PUTT_WORDS = ['putt', 'putts', 'putted', 'putting', 'jacked', 'stabbed', 'wiggled'];
   const PENALTY_WORDS = ['penalty', 'penalties', 'penalty stroke', 'penalty strokes'];
   const STREAK_AFTER = ['in a row', 'straight', 'consecutive', 'time', 'times', 'of the day', 'today', 'ever', 'this round',
     'of the round', 'of my life', 'career', 'running', 'this year', 'this season'];
@@ -174,7 +174,11 @@
     'not right', "that's wrong", 'thats wrong', 'never mind', "don't save",
     'give me', 'tell me', 'remind me', 'read me', 'read back', 'read out', 'show me', 'say my', 'repeat my',
     'a couple of', 'a couple', 'couple of', 'out of bounds', 'current hole', 'this hole', 'this one', 'that hole', 'that one',
-    'under par', 'over par'
+    'under par', 'over par',
+    // stroke grammar (shots.js): strikes and lies said as two or more words
+    'went with', 'popped up', 'snap hooked', 'duck hooked', 'turned over', 'laid the sod', 'chili dipped', 'hit behind',
+    'short grass', 'first cut', 'second cut', 'primary cut', 'tall grass', 'long grass', 'thick stuff', 'sand trap', 'pot bunker',
+    'dance floor', 'putting surface', 'frog hair', 'penalty area', 'to save', 'ended up', 'finished up'
   ];
 
   // Familiar descriptive vocabulary can accompany a fact. Unassigned words

@@ -79,6 +79,8 @@
       if (!text) return out('read', 'empty', null);
       // Layer 1 reads the words; layer 2 keeps only facts that report this golfer's shot in this round.
       let frame = V.validate(A.analyze(text));
+      // Hands-free undo: only these whole utterances, and only when no question is open.
+      if (!pending && /^\W*(?:no\W+)?(?:undo(?: (?:that|it|the last one))?|(?:scratch|delete|erase|remove|cancel) (?:that|it|the last one)|take (?:that|it) (?:off|back))\W*$/i.test(text)) return undoTurn(c, card);
 
       if (pending && now() - pending.issuedAt > PROMPT_MS) pending = null;
       // QA-008 B4/B5: capture metadata is checked before any question handler sees the words. Speech captured on
@@ -169,6 +171,19 @@
       // Layer 2 capture check, before any shot-order question (QA-007 03): words captured on a hole that has
       // closed since carry no unnamed authority. Dropped silently.
       if (V.staleCapture(c, card, decision)) return out('read', 'captured_on_closed_hole', null);
+      // Putts, chips or a penalty said right after a score, before any stroke on the new hole, belong to the hole
+      // just finished (Ben, 2026-12-22). A count that does not fit that score is asked about, never forced in.
+      // A hole told shot by shot with no score: keep the strokes now, then read back the count. Whatever the
+      // answer is ("yes", "par", or the next tee shot), the strokes already told are not lost.
+      const count = decision.changes[0];
+      if (decision.kind === 'confirm' && decision.reason === 'inferred_total' && decision.changes.length === 1 && count.current) {
+        const { strokes, ...told } = count;
+        const first = { kind: 'commit', reason: 'recognised', changes: [told], advance: null, say: null };
+        const score = { hole: count.hole, par: count.par, strokes, current: true };
+        return saveThenAsk(first, { ...decision, changes: [score], say: SP.say.confirm(score, true) }, frame, card, c);
+      }
+      const late = afterScore(decision, frame, card);
+      if (late) return late.kind === 'commit' ? commit(late, card, c, null) : act(late, frame, card, c);
       // Shot order (Ben): every shot goes on the open hole unless the order of clubs says a score was skipped.
       const seq = shotOrder(decision, frame, card);
       if (seq) return seq(c);
@@ -183,6 +198,23 @@
       if ((decision.kind === 'ask_result' || decision.reason === 'ignored') && decision.aiEligible && cfg.aiEnabled && cfg.proposer) decision = await withProposal(decision, text, card);
       if (!current()) return out('reject', 'session_changed', null); // H003-21/22: recheck after every await
       return act(decision, frame, card, c);
+    }
+
+    function afterScore(decision, frame, card) {
+      const ch = decision.changes[0], adv = card.lastAdvance;
+      if (decision.kind !== 'commit' || decision.changes.length !== 1 || !ch.current || ch.strokes != null || ch.relative != null || (ch.shots || []).length || ch.lastShot || ch.removeLast) return null;
+      const n = ch.add || ch;
+      if (!['putts', 'chips', 'penalties'].some(k => n[k] != null)) return null;
+      if (!adv || adv.to !== card.cursor || !card.holeData[adv.from] || card.holeData[adv.from].score == null) return null;
+      const open = card.holeData[card.cursor], done = card.holeData[adv.from];
+      if ((open.shots || []).length || open.putts || open.chips || open.penalties) return null;
+      const after = (k) => ch.add ? (done[k] || 0) + (ch.add[k] || 0) : ch[k] ?? done[k] ?? 0;
+      const shots = (done.shots || []).filter(s => !s.mulligan).length;
+      if (shots + after('putts') + after('chips') + after('penalties') > done.score)
+        return { kind: 'ask_result', reason: 'late_detail_exceeds_score', changes: [], hole: adv.from, say: `That doesn't fit ${done.score} on hole ${adv.from}. What did you make there?` };
+      const { current, note, ...rest } = ch;
+      const change = { ...rest, hole: adv.from, par: done.par ?? null, auth: { kind: 'just_finished' } };
+      return { ...decision, reason: 'just_finished', changes: [change], say: SP.say.saved([change], null) };
     }
 
     /**

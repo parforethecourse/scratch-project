@@ -208,7 +208,7 @@
   },
   {
    "say": "Lipped out",
-   "expect": "note"
+   "expect": "detail"
   },
   {
    "say": "Long and right",
@@ -296,7 +296,7 @@
   },
   {
    "say": "Lipped out for birdie",
-   "expect": "no_score"
+   "expect": "detail"
   },
   {
    "say": "We all made par",
@@ -359,7 +359,7 @@
   },
   {
    "say": "Skulled it over the green",
-   "expect": "note",
+   "expect": "detail",
    "batch": 2
   },
   {

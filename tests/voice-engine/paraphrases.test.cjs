@@ -12,7 +12,7 @@ function card() {
   return c;
 }
 function outcome(d) {
-  if (d.kind === 'commit' && d.reason === 'remark') return 'note';
+  if (d.kind === 'commit' && ['remark', 'shot_result'].includes(d.reason)) return 'note'; // an ending for the last shot changes no count
   if (P.writesScore(d)) return d.changes.some(c => c.strokes != null) ? 'save' : 'detail';
   if (d.kind === 'read') return 'ignore';
   return 'question';

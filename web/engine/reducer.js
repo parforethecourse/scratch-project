@@ -91,7 +91,18 @@
   const RESULT_LIKE = new Set(['RecordResult', 'CorrectResult', 'PendingResult', 'SetStats', 'AddStrokes', 'CloseHole']);
   const COUNT_LIKE = new Set(['SetStats', 'AddStrokes']);
   const bare = (e) => { const { auth, target, ...rest } = e; return rest; };
-  const STROKE_LIKE = new Set(['RecordShot', 'AddStrokes', 'AddNote', 'RemoveLastShots']);
+  /** How a stroke was struck and where it finished (shots.js). Closed keys and types: anything else is dropped. */
+  const TEXT_DETAIL = ['strike', 'lie', 'miss', 'side', 'fromLie', 'kind', 'missed'], NUM_DETAIL = ['pinFt', 'pinYd', 'fromYd'];
+  function shotDetail(s) {
+    const o = {};
+    for (const k of TEXT_DETAIL) if (typeof s[k] === 'string' && s[k] && s[k].length <= 24) o[k] = s[k];
+    for (const k of NUM_DETAIL) if (typeof s[k] === 'number' && s[k] >= 0 && s[k] < 1000) o[k] = s[k];
+    if (s.holed === true) o.holed = true;
+    return o;
+  }
+  const puttDetail = (p) => ({ ...(typeof p.from === 'number' && p.from >= 0 && p.from < 300 ? { from: p.from } : {}), ...(typeof p.made === 'boolean' ? { made: p.made } : {}) });
+  const chipDetail = (p) => ({ ...(typeof p.club === 'string' ? { club: p.club } : {}), ...shotDetail(p) });
+  const STROKE_LIKE = new Set(['RecordShot', 'AddStrokes', 'AddNote', 'RemoveLastShots', 'DescribeLastShot']);
   // An event that names no target is unnamed input: the narrowest authority, the open hole only.
   function authorityOf(e) { return e.auth || (e.target !== 'named' ? { kind: 'open_hole' } : null); }
   function liveGrant(o, a, e) {
@@ -142,12 +153,16 @@
       const t = { hole: c.hole, target: c.current ? 'current' : 'named', ...(auth ? { auth } : {}) };
       const st = {};
       for (const k of ['putts', 'chips', 'penalties']) if (c[k] != null) st[k] = c[k];
+      if (Object.keys(st).length) for (const k of ['puttLog', 'chipLog']) if (c[k] && c[k].length) st[k] = c[k];
+      if (c.looseLog) st.puttLog = c.looseLog; // putts described without saying how many there were
       if (Object.keys(st).length) ev.push({ type: 'SetStats', ...t, ...st });
       const add = {};
       for (const k of ['putts', 'chips', 'penalties']) if (c.add && c.add[k]) add[k] = c.add[k];
+      if (Object.keys(add).length) for (const k of ['puttLog', 'chipLog']) if (c.add[k] && c.add[k].length) add[k] = c.add[k];
       if (Object.keys(add).length) ev.push({ type: 'AddStrokes', ...t, ...add });
       if (c.removeLast) ev.push({ type: 'RemoveLastShots', ...t, count: c.removeLast });
-      for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}) });
+      for (const s of c.shots || []) ev.push({ type: 'RecordShot', ...t, club: s.club ?? null, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.mulligan ? { mulligan: true } : {}), ...shotDetail(s) });
+      if (c.lastShot) ev.push({ type: 'DescribeLastShot', ...t, detail: c.lastShot });
       if (c.note) ev.push({ type: 'AddNote', ...t, text: c.note });
       if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
       else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
@@ -245,16 +260,30 @@
         if (e.type === 'RecordResult' && h.score != null) return 'occupied';
         h.score = e.strokes; delete h.pending; return null;
       case 'PendingResult': h.pending = { relative: e.relative }; return null;
-      case 'SetStats': for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) h[k] = e[k]; return null;
+      case 'SetStats': for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) h[k] = e[k];
+        // A new count replaces the putt or chip details that went with the old one.
+        if (e.putts != null || e.puttLog) { delete h.puttLog; if (e.puttLog) h.puttLog = e.puttLog.map(puttDetail); }
+        if (e.chips != null) { delete h.chipLog; if (e.chipLog) h.chipLog = e.chipLog.map(chipDetail); }
+        return null;
       // Each single stroke counts once: two "I chipped" reports are two chips.
       case 'AddStrokes':
         for (const k of ['putts', 'chips', 'penalties']) if (e[k] != null) {
           if (!Number.isInteger(e[k]) || e[k] < 1 || e[k] > 10) return 'bad_count';
           h[k] = (h[k] ?? 0) + e[k];
         }
+        if (e.puttLog) h.puttLog = [...(h.puttLog || []), ...e.puttLog.map(puttDetail)];
+        if (e.chipLog) h.chipLog = [...(h.chipLog || []), ...e.chipLog.map(chipDetail)];
         return null;
       // A mulligan is kept for the golfer's stats but is not a stroke.
-      case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club, ...(e.total != null ? { total: e.total, unit: e.unit } : {}), ...(e.mulligan === true ? { mulligan: true } : {}) }); return null;
+      case 'RecordShot': (h.shots = h.shots || []).push({ club: e.club ?? null, ...(e.total != null ? { total: e.total, unit: e.unit } : {}), ...(e.mulligan === true ? { mulligan: true } : {}), ...shotDetail(e) }); return null;
+      // Where the shot already on the card finished ("it landed in the rough"). Fills gaps only; never a stroke.
+      case 'DescribeLastShot': {
+        const s = h.shots && h.shots[h.shots.length - 1];
+        if (!s || !e.detail) return 'no_shot';
+        const d = shotDetail(e.detail); if (e.detail.total > 0 && e.detail.total < 1000) { d.total = e.detail.total; d.unit = e.detail.unit || 'yd'; }
+        for (const [k, v] of Object.entries(d)) if (s[k] == null) s[k] = v;
+        return null;
+      }
       case 'RemoveLastShots':
         // Shots that belonged to the next hole ("those last two were on the next hole").
         if (!Number.isInteger(e.count) || e.count < 1 || !h.shots || e.count > h.shots.length) return 'bad_shot_move';
@@ -279,7 +308,7 @@
       if (h.score != null && (h.putts ?? 0) + (h.chips ?? 0) + (h.penalties ?? 0) > h.score) return 'stats_exceed_score';
       if (h.pending && h.score != null) return 'pending_and_score';
       if (h.notes && (!Array.isArray(h.notes) || h.notes.some(n => typeof n !== 'string'))) return 'notes';
-      if (h.shots && (!Array.isArray(h.shots) || h.shots.some(s => typeof s.club !== 'string' || (s.total != null && !(s.total > 0 && s.total < 1000))))) return 'shot';
+      if (h.shots && (!Array.isArray(h.shots) || h.shots.some(s => !(typeof s.club === 'string' || s.club === null) || (s.total != null && !(s.total > 0 && s.total < 1000))))) return 'shot';
     }
     return null;
   }
@@ -326,6 +355,20 @@
     return { net: h.score, gross: h.score + mulligans, mulligans };
   }
 
+  /**
+   * Stats read from the strokes as told. Each is null when the golfer did not say enough: nothing is guessed.
+   * fairway: the tee shot on a par 4 or 5. gir: on the green with two strokes left for par.
+   */
+  function holeStats(h) {
+    const shots = (h && h.shots || []).filter(s => !s.mulligan), first = shots[0];
+    const lieOf = (s, k) => s.lie || (s.pinFt != null && !s.miss && k === shots.length - 1 && !h.chips && h.putts ? 'green' : null);
+    let fairway = null, gir = null;
+    if (first && h.par >= 4 && (first.lie || first.missed === 'fairway' || (/driver|wood|hybrid/i.test(first.club || '') && /left|right/.test(first.miss || '')))) fairway = first.lie === 'fairway';
+    const on = shots.findIndex((s, k) => lieOf(s, k) === 'green' || s.holed);
+    if (h && h.par != null && !h.penalties) { if (on >= 0) gir = on + 1 <= h.par - 2; else if (shots.length > h.par - 2 && shots.slice(0, h.par - 2).every(s => s.lie || s.miss)) gir = false; }
+    return { fairway, gir, sand: shots.filter(s => s.lie === 'bunker').length, putts: h && h.puttLog || [] };
+  }
+
   function totals(card) {
     let net = 0, mulligans = 0, holes = 0;
     for (const h of Object.values(card.holeData)) {
@@ -355,5 +398,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, authorize, mentionsHole, EXPLICIT_YES });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, holeStats, shotDetail, authorize, mentionsHole, EXPLICIT_YES });
 });
