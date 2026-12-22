@@ -66,15 +66,17 @@
 <div id="log"></div>
 <script src="vendor/double-metaphone.js"></script>
 <script src="lexicon.js"></script>
+<script src="sequence.js"></script>
 <script src="shots.js"></script>
+<script src="statements.js"></script>
 <script src="analyze.js"></script>
-<script src="speech.js"></script>
-<script src="validate.js"></script>
-<script src="policy.js"></script>
+<script src="evidence.js"></script>
+<script src="history.js"></script>
 <script src="reducer.js"></script>
+<script src="speech.js"></script>
+<script src="decide.js"></script>
 <script src="proposal.js"></script>
 <script src="store.js"></script>
-<script src="sequence.js"></script>
 <script src="engine.js"></script>
 <script src="listen.js"></script>
 <script>
@@ -97,6 +99,7 @@
       row('Putt feet', h => (h.puttLog || []).filter(p => p.from != null).map(p => p.from + (p.made ? ' ✓' : p.made === false ? ' ✗' : '')).join(', ')) +
       row('Fairway', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).fairway] || '') +
       row('Green in reg.', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).gir] || '') +
+      row('Waiting', h => (h.waiting || []).map(s => (s.club || s.type) + ' ?').join(', ')) +
       row('Mulligans', h => (h.shots || []).filter(s => s.mulligan).length || '') +
       row('Gross', h => { const t = V.reducer.holeTotals(h); return t ? t.gross : ''; }) +
       row('Net', h => { const t = V.reducer.holeTotals(h); return t ? t.net : ''; }) +

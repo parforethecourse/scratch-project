@@ -17,7 +17,7 @@ function rig({ card = qa003Card(), proposer = null, isCurrent, requireArmedPromp
 
 test('H003-23: missing, old, unrelated or mismatched acknowledgements never clear pending sync', () => {
   let c = qa003Card();
-  c = R.apply(c, { batchId: 'k', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 5, strokes: 5 }], before: { 5: { par: 4, shots: [] } } }, { now: T0 }).card;
+  c = R.apply(c, { batchId: 'k', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 5, strokes: 5, auth: { kind: 'open_hole' } }], before: { 5: { par: 4, shots: [] } } }, { now: T0 }).card;
   const good = { owner: c.owner, roundId: 'R', digest: R.cardDigest(c), revision: 3, version: c.version };
   assert.equal(R.reconcile(c, { ...good, revision: undefined }).reason, 'missing_revision');
   assert.equal(R.reconcile(c, { ...good, owner: 'someone-else' }).reason, 'owner');

@@ -57,12 +57,14 @@
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
   const say = {
-    saved: (changes, next) => changes.map(describe).join('. ') + '. Saved.' + (next ? ` Now on hole ${next}.` : ''),
+    saved: (changes, next) => changes.filter(c => !c.silent).map(describe).join('. ') + '. Saved.' + (next ? ` Now on hole ${next}.` : ''),
     confirm: (change, requireNumber) => `${describe(change)}?` + (requireNumber ? ` Say yes and the number to save.` : ''),
     confirmMany: (changes) => changes.map(describe).join('. ') + '?',
     askTarget: (what, candidates) => `Which hole was ${what ? 'the ' + what : 'that'} on?` + (candidates && candidates.length === 2 ? ` Hole ${candidates[0]} or hole ${candidates[1]}?` : ''),
     askPutts: (said, told, hole) => `I heard ${said} putt${said === 1 ? '' : 's'} but ${told} described. What did you make on hole ${hole}, and how many putts?`,
     askTally: (count, score, hole) => `I count ${count} strokes on hole ${hole}, but heard ${score}. What did you make?`,
+    stillCount: (count, hole) => `Not saved. I still have ${count} strokes on hole ${hole}. Say undo to take the last one off, or tell me the score.`,
+    askCount: (x, hole) => `I already have ${x.have} ${x.have === 1 ? { putts: 'putt', chips: 'chip', penalties: 'penalty' }[x.conflict] : x.conflict} on hole ${hole}. How many ${x.conflict} was it in all?`,
     askResult: (hole) => `What did you make on hole ${hole}?`,
     outOfRange: (hole, holes) => `This card only has ${holes} holes. Which hole did you mean?`,
     notSaved: (why) => `Not saved. ${why}`,

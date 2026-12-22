@@ -1,7 +1,7 @@
 // Design brief (Ben, 2026-12-21): an unnamed remark goes to the open hole silently; talk with no golf fact is
 // ignored. Remarks are kept as notes: never strokes, never a question, never a receipt, never another hole.
 const test = require('node:test'), assert = require('node:assert/strict');
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js'), R = require('../../web/engine/reducer.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js'), R = require('../../web/engine/reducer.js');
 const { replay } = require('./replay.cjs');
 const PARS = { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 };
 

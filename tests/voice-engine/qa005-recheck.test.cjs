@@ -4,7 +4,7 @@
 // back once and saved only on an explicit yes. These tests guard the rule, not single sentences.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fc = require('fast-check');
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js');
 const { createEngine } = require('../../web/engine/engine.js');
 const S = require('../../web/engine/store.js');
 const { qa003Card, T0 } = require('./fixtures.cjs');

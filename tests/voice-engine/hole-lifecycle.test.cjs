@@ -4,21 +4,23 @@
 // answers, Undo) goes through it.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fc = require('fast-check');
-const R = require('../../web/engine/reducer.js'), S = require('../../web/engine/store.js'), E = require('../../web/engine/engine.js');
+const R = require('../../web/engine/reducer.js'), H = require('../../web/engine/history.js'), S = require('../../web/engine/store.js'), E = require('../../web/engine/engine.js');
 
 const PARS = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 4]));
-const owner = 'test', roundId = 'r';
+const owner = 'test', roundId = 'r', auth = { kind: 'open_hole' };
+let made = 0;
+const act = (type, o = {}) => ({ id: `a${++made}`, type, status: 'counted', at: 1, src: { c: 't', q: '' }, ...o });
 
 // Codex's executable negative contract, with the closed state expressed as this schema's `closed: true`.
 for (const event of [
-  { type: 'RecordShot', club: 'Driver' }, { type: 'SetStats', putts: 1 }, { type: 'CorrectResult', strokes: 5 },
-  { type: 'RemoveLastShots', count: 1 }, { type: 'RecordResult', strokes: 5 }, { type: 'PendingResult', relative: 1 }
+  { type: 'WriteActs', acts: [act('swing', { club: '7 Iron' }), act('swing', { club: 'Driver' })] }, { type: 'WriteActs', acts: [act('swing', { club: '7 Iron' }), act('putt')] },
+  { type: 'CorrectResult', strokes: 5 }, { type: 'WriteActs', acts: [] }, { type: 'RecordResult', strokes: 5 }, { type: 'PendingResult', relative: 1 }
 ]) test('unnamed edit of a closed hole is rejected whole: ' + event.type, () => {
   const card = R.newCard({ owner, roundId, holes: 9, cursor: 2 });
   Object.assign(card.holeData[1], { closed: true, shots: [{ club: '7 Iron' }] });
   if (!['PendingResult', 'RecordResult'].includes(event.type)) card.holeData[1].score = 4;
   const before = structuredClone(card);
-  const events = [{ type: 'RecordShot', hole: 2, club: 'Driver' }, { ...event, hole: 1 }];
+  const events = [{ type: 'WriteActs', hole: 2, acts: [act('swing', { club: 'Driver' })], auth }, { ...event, hole: 1, auth }];
   const result = R.apply(card, { owner, roundId, batchId: 'b', cursorBefore: 2, events, before: R.beforeImage(card, events) });
   assert.deepEqual(card, before);
   assert.equal(result.status, 'rejected');
@@ -37,21 +39,21 @@ test('an explicit edit of hole 1 with hole 2 open changes only hole 1 and leaves
 test('a stale tab (open hole moved since capture), a wrong owner and a failing later event change nothing', () => {
   const card = R.newCard({ owner, roundId, holes: 9, cursor: 2, pars: PARS });
   card.holeData[1].score = 4;
-  const ev = R.toEvents([{ hole: 2, shots: [{ club: 'Driver' }], current: true }]);
+  const ev = R.toEvents([{ hole: 2, acts: [act('swing', { club: 'Driver' })], current: true }]);
   assert.equal(R.apply(card, { owner, roundId, batchId: 's', cursorBefore: 1, events: ev, before: R.beforeImage(card, ev) }).status, 'conflict');
   assert.equal(R.apply(card, { owner: 'other', roundId, batchId: 'o', cursorBefore: 2, events: ev, before: R.beforeImage(card, ev) }).reason, 'owner');
-  const bad = [...ev, { type: 'RemoveLastShots', hole: 2, target: 'current', count: 5 }];
+  const bad = [...ev, { type: 'WriteActs', hole: 2, acts: [act('jump')], auth }];
   const res = R.apply(card, { owner, roundId, batchId: 'f', cursorBefore: 2, events: bad, before: R.beforeImage(card, bad) });
   assert.equal(res.status, 'rejected'); assert.deepEqual(card.holeData[2].shots, []);
 });
 
 test('property: unnamed input only ever lands on the open cursor hole; play never sits on a closed hole', () => {
-  const act = fc.oneof(
+  const step = fc.oneof(
     fc.record({ t: fc.constant('shot'), hole: fc.integer({ min: 1, max: 9 }) }),
     fc.record({ t: fc.constant('score'), hole: fc.integer({ min: 1, max: 9 }), strokes: fc.integer({ min: 2, max: 8 }), named: fc.boolean() }),
     fc.record({ t: fc.constant('undo') })
   );
-  fc.assert(fc.property(fc.array(act, { maxLength: 40 }), (acts) => {
+  fc.assert(fc.property(fc.array(step, { maxLength: 40 }), (acts) => {
     let card = R.newCard({ owner, roundId, holes: 9, pars: PARS }); let i = 0; const done = [];
     for (const a of acts) {
       i++;
@@ -61,11 +63,11 @@ test('property: unnamed input only ever lands on the open cursor hole; play neve
         if (res.status === 'applied') card = res.card;
         continue;
       }
-      const ch = a.t === 'shot' ? { hole: a.hole, shots: [{ club: '7 Iron' }], current: true }
+      const ch = a.t === 'shot' ? { hole: a.hole, acts: [...H.actsOf(card.holeData[a.hole]), act('swing', { club: '7 Iron' })], current: true }
         : { hole: a.hole, strokes: a.strokes, current: !a.named, replace: card.holeData[a.hole].score != null, ...(a.named ? { auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } } : {}) };
       const ev = R.toEvents([ch]);
       const res = R.apply(card, { owner, roundId, batchId: 'b' + i, cursorBefore: card.cursor, events: ev, before: R.beforeImage(card, ev) }, { now: 1 });
-      const unnamed = ev.every(e => e.target === 'current');
+      const unnamed = ev.every(e => e.auth && e.auth.kind === 'open_hole');
       if (unnamed && (a.hole !== card.cursor || R.isClosed(card.holeData[a.hole]) || card.complete)) assert.notEqual(res.status, 'applied', JSON.stringify(a));
       if (res.status === 'applied') { card = res.card; done.push('b' + i); }
       assert.equal(R.invariant(card), null);

@@ -1,5 +1,5 @@
 // Handoff 003 acceptance cases (docs/QA-003-Cases.json) run end to end through the voice engine:
-// capture -> analyze -> policy -> confirmation -> reducer -> store -> receipt.
+// capture -> analyze -> decide -> confirmation -> reducer -> store -> receipt.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { createEngine } = require('../../web/engine/engine.js');
 const S = require('../../web/engine/store.js'), R = require('../../web/engine/reducer.js');
@@ -164,7 +164,7 @@ test('H003-19 repeated callback: identical batch is a replay with no second effe
 
 test('H003-20 a reused ID with changed content is rejected', () => {
   let c = qa003Card();
-  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes, target: 'named', auth: { kind: 'spoken_hole', quote: 'hole 6' } }], before: { 6: { par: 4, shots: [] } } });
+  const b = (strokes) => ({ batchId: 'x', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 6, strokes, auth: { kind: 'spoken_hole', quote: 'hole 6' } }], before: { 6: { par: 4, shots: [] } } });
   c = R.apply(c, b(5), { now: T0 }).card;
   assert.deepEqual(R.apply(c, b(6), { now: T0 }), { status: 'rejected', reason: 'id_reuse' });
 });
@@ -184,7 +184,7 @@ test('H003-22 a result after the round closed is rejected', async () => {
 
 test('H003-23 account acknowledgement with matching owner and digest confirms without replay', () => {
   let c = qa003Card();
-  c = R.apply(c, { batchId: 'k', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 5, strokes: 5 }], before: { 5: { par: 4, shots: [] } } }, { now: T0 }).card;
+  c = R.apply(c, { batchId: 'k', owner: c.owner, roundId: 'R', events: [{ type: 'RecordResult', hole: 5, strokes: 5, auth: { kind: 'open_hole' } }], before: { 5: { par: 4, shots: [] } } }, { now: T0 }).card;
   const ok = R.reconcile(c, { owner: c.owner, roundId: 'R', digest: R.cardDigest(c), revision: 7, version: c.version });
   assert.equal(ok.status, 'confirmed'); assert.deepEqual(ok.card.sync, { pending: [], confirmed: { revision: 7, digest: R.cardDigest(c) } });
   assert.deepEqual(ok.card.holeData, c.holeData);

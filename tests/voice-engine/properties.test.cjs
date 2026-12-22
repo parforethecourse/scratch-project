@@ -3,7 +3,7 @@
 // Seeds are fixed so failures reproduce; set FC_SEED to explore.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fc = require('fast-check');
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js'), R = require('../../web/engine/reducer.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js'), R = require('../../web/engine/reducer.js');
 const { T0 } = require('./fixtures.cjs');
 
 const SEED = Number(process.env.FC_SEED || 20261220);
@@ -170,8 +170,8 @@ test('reducer: random edits, replays and undos keep invariants and undo restores
       if (a.t === 'set') {
         const h = card.holeData[a.hole];
         // Named edits: the golfer chose the hole, so any hole may change (QA-006 guard).
-        const ev = [{ type: h.score != null ? 'CorrectResult' : 'RecordResult', hole: a.hole, strokes: a.strokes, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
-        if (a.putts != null) ev.push({ type: 'SetStats', hole: a.hole, putts: a.putts, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } });
+        const ev = [{ type: h.score != null ? 'CorrectResult' : 'RecordResult', hole: a.hole, strokes: a.strokes, auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
+        if (a.putts != null) ev.unshift({ type: 'WriteActs', hole: a.hole, acts: Array.from({ length: a.putts }, (_, k) => ({ id: `p${i}.${k}`, type: 'putt', status: 'counted', at: 1, stated: true, src: { c: 't', q: '' } })), ...(a.putts ? {} : { none: ['putts'] }), auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } });
         const batch = { batchId: 'b' + i, owner: 'o', roundId: 'R', events: ev, before: R.beforeImage(card, ev) };
         const res = R.apply(card, batch, { now: T0 });
         if ((a.putts ?? h.putts ?? 0) > a.strokes) { assert.equal(res.status, 'rejected'); continue; }
@@ -189,7 +189,7 @@ test('reducer: random edits, replays and undos keep invariants and undo restores
         assert.equal(!!res.card.complete, !!last.before.complete);
         card = res.card;
       } else if (a.t === 'stale') {
-        const ev = [{ type: 'CorrectResult', hole: a.hole, strokes: 7, target: 'named', auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
+        const ev = [{ type: 'CorrectResult', hole: a.hole, strokes: 7, auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }];
         const wrong = { [a.hole]: { ...card.holeData[a.hole], score: 99 } };
         assert.equal(R.apply(card, { batchId: 's' + i, owner: 'o', roundId: 'R', events: ev, before: wrong }, { now: T0 }).status, 'conflict');
       }

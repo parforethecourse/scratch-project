@@ -1,7 +1,7 @@
 // The voice engine against every labelled phrase we have: the 240-phrase parent corpus
 // (tests/golf-phrases.json, unchanged) and phrases-extra.json (QA-002 N1-N8 probes, aces, mixed speakers).
 const test = require('node:test'), assert = require('node:assert/strict');
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js');
 const { contextCard, extraCard, T0 } = require('./fixtures.cjs');
 const parent = require('../golf-phrases.json'), extra = require('./phrases-extra.json'), second = require('./phrases-blind.json');
 
@@ -19,7 +19,8 @@ const remarkReadBack = (d) => d.kind === 'confirm' && d.reason === 'qualifying_r
 const summary = (d) => `${d.kind}/${d.reason} ${JSON.stringify(d.changes.map(c => ({ h: c.hole, s: c.strokes, p: c.putts, c: c.chips, n: c.penalties })))}`;
 
 function checkChange(d, card, f, say) {
-  const hole = f.hole ?? card.cursor;
+  // Ben, 2026-12-22: putts, chips or a penalty said right after a score belong to the hole just finished.
+  const hole = d.reason === 'just_finished' ? card.lastAdvance.from : f.hole ?? card.cursor;
   const c = d.changes.find(x => x.hole === hole);
   assert.ok(c, `${say}: no change for hole ${hole}: ${summary(d)}`);
   const strokes = f.strokes ?? f.score ?? (f.relativeScore != null ? 4 + f.relativeScore : undefined);

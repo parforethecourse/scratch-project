@@ -2,7 +2,7 @@
 // Question-rate and wrong-write report for every labelled corpus. Run: node tests/voice-engine/report.cjs
 // phrases-blind.json was written after the engine. Its first run (before any fix) is recorded in
 // docs/Voice-Engine.md. General fixes followed, so it is now a regression set, not a blind one.
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js');
 const { contextCard, extraCard, T0 } = require('./fixtures.cjs');
 const sets = {
   'parent (golf-phrases.json)': require('../golf-phrases.json').map(r => ({ ...r, card: contextCard(r.context), positive: ['record', 'shot'].includes(r.expect), negative: ['ask', 'answer'].includes(r.expect) })),

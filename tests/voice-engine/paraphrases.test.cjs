@@ -2,7 +2,7 @@
 // brief's categories in docs/Design-Brief-Conformance.md. Hard gate: no scoring write on a row that must not
 // write, and every save is the labelled score on hole 1. Rates are reported, with a floor so they cannot slide.
 const test = require('node:test'), assert = require('node:assert/strict');
-const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/policy.js'), R = require('../../web/engine/reducer.js');
+const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js'), R = require('../../web/engine/reducer.js');
 const { rows } = require('./paraphrases.json');
 const PARS = { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 };
 

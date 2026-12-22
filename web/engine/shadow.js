@@ -9,7 +9,7 @@
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
   const dep = (n, p) => node ? require(p) : root.ScratchVoice[n];
-  const api = factory(dep('analyze', './analyze.js'), dep('policy', './policy.js'), dep('reducer', './reducer.js'));
+  const api = factory(dep('analyze', './analyze.js'), dep('decide', './decide.js'), dep('reducer', './reducer.js'));
   if (node) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.shadow = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (A, P, R) {

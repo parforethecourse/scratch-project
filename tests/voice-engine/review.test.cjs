@@ -29,8 +29,11 @@ async function conversation(first, second, options = {}) {
 }
 
 test('a conflicting or qualified response cannot approve a score', async () => {
-  for (const reply of ['yes but do not save', 'yes, birdie', 'no, hole 7 was par'])
+  for (const reply of ['yes but do not save', 'yes, birdie'])
     await conversation('I think I made bogey', reply);
+  // "No" ends the read-back; a hole and score the golfer then names are their own report (QA-008 A3, B6, B16).
+  const named = await conversation('I think I made bogey', 'no, hole 7 was par', { save: true });
+  assert.equal(named.after.holeData[7].score, 4); assert.equal(named.after.holeData[5].score, undefined); assert.equal(named.after.cursor, 5);
   // Strokes told are kept at once; only the counted score waits for the answer.
   const { after } = await conversation('I hit driver then six iron, chipped and three putted', 'yes, hole six', { save: true });
   assert.equal(after.holeData[5].score, undefined); assert.equal(after.holeData[6].score, undefined); assert.equal(after.cursor, 5);
