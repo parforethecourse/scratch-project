@@ -8,6 +8,8 @@
 --   * the expected version (a stale tab gets a conflict instead of overwriting),
 --   * that the round is not closed,
 --   * the event shapes and ranges.
+-- It does not replay the round, so "a score is never below the strokes on the hole" and who may change a closed
+-- hole are still enforced only by web/engine/reducer.js. Before live use the same rules must run here too.
 -- No transcripts, audio or model output are stored. Free tier: plain Postgres, no extensions.
 begin;
 create table public.scratch_score_batches (
@@ -58,10 +60,10 @@ begin
  if exists (
   select 1 from jsonb_array_elements(p_events) e
   where jsonb_typeof(e) <> 'object'
-   or e->>'type' not in ('RecordResult', 'CorrectResult', 'PendingResult', 'SetStats', 'RecordShot', 'Navigate', 'Restore')
+   or e->>'type' not in ('RecordResult', 'CorrectResult', 'PendingResult', 'WriteActs', 'AddNote', 'SkipHole', 'PlayFrom', 'Restore')
    or (e ? 'hole' and (jsonb_typeof(e->'hole') <> 'number' or (e->>'hole')::numeric not between 1 and 18 or (e->>'hole')::numeric % 1 <> 0))
    or (e->>'type' in ('RecordResult', 'CorrectResult') and (jsonb_typeof(e->'strokes') is distinct from 'number' or (e->>'strokes')::numeric not between 1 and 30))
-   or (e->>'type' = 'Navigate' and ((e->>'to')::numeric is distinct from (e->>'from')::numeric + 1))
+   or (e->>'type' = 'WriteActs' and (jsonb_typeof(e->'acts') is distinct from 'array' or jsonb_array_length(e->'acts') > 60))
  ) then
   return jsonb_build_object('status', 'rejected', 'reason', 'bad_events');
  end if;

@@ -22,7 +22,7 @@ test('proposed score-batch RPC enforces owner, unique IDs, versions and closed r
     const r = await db.query('select public.scratch_apply_score_batch($1,$2,$3,$4,$5::jsonb) as r', args);
     return r.rows[0].r;
   };
-  const ev = JSON.stringify([{ type: 'RecordResult', hole: 5, strokes: 5 }, { type: 'Navigate', from: 5, to: 6 }]);
+  const ev = JSON.stringify([{ type: 'RecordResult', hole: 5, strokes: 5 }, { type: 'WriteActs', hole: 5, acts: [{ id: 'c1.1', type: 'swing', status: 'counted', club: 'Driver' }] }]);
   assert.deepEqual(await as(A, ['R', 'b:1', 'aaaaaaaa', 0, ev]), { status: 'applied', version: 1 });
   assert.deepEqual(await as(A, ['R', 'b:1', 'aaaaaaaa', 0, ev]), { status: 'replay', version: 1 });
   assert.deepEqual(await as(A, ['R', 'b:1', 'bbbbbbbb', 1, ev]), { status: 'rejected', reason: 'id_reuse' });
@@ -31,7 +31,7 @@ test('proposed score-batch RPC enforces owner, unique IDs, versions and closed r
   assert.deepEqual(await as(B, ['R', 'b:1', 'bbbbbbbb', 0, ev]), { status: 'applied', version: 1 });
   assert.deepEqual(await as(A, ['R', 'b:3', 'dddddddd', 1, JSON.stringify([{ type: 'RecordResult', hole: 19, strokes: 5 }])]), { status: 'rejected', reason: 'bad_events' });
   assert.deepEqual(await as(A, ['R', 'b:3', 'dddddddd', 1, JSON.stringify([{ type: 'Teleport', hole: 3 }])]), { status: 'rejected', reason: 'bad_events' });
-  assert.deepEqual(await as(A, ['R', 'b:3', 'dddddddd', 1, JSON.stringify([{ type: 'Navigate', from: 5, to: 9 }])]), { status: 'rejected', reason: 'bad_events' });
+  assert.deepEqual(await as(A, ['R', 'b:3', 'dddddddd', 1, JSON.stringify([{ type: 'WriteActs', hole: 5, acts: 3 }])]), { status: 'rejected', reason: 'bad_events' });
   await db.exec(`insert into public.scratch_round_sessions values ('${A}', 'R', now())`);
   assert.deepEqual(await as(A, ['R', 'b:4', 'eeeeeeee', 1, ev]), { status: 'rejected', reason: 'closed' });
   await assert.rejects(as('', ['R', 'b:5', 'ffffffff', 0, ev]), /not authenticated/);

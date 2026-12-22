@@ -132,8 +132,13 @@
   const PRACTICE = ['practice', 'practise', 'practicing', 'practising', 'rehearsal', 'warmup', 'warm up', 'warming up', 'simulator', 'driving range'];
   const EMBED = ['wish', 'wished', 'think', 'thought', 'guess', 'believe', 'hope', 'hoping', 'hoped', 'know', 'knew', 'say', 'said', 'mean', 'i mean', 'bet', 'remember', 'imagine', 'imagined', 'pretend', 'suppose',
     'if', 'when', 'whenever', 'that', 'because', 'since', 'where', 'which', 'who', 'time', 'times', 'day', 'year', 'hole', 'one', 'as', 'than', 'before', 'after', 'until', 'unless', 'only', 'maybe', 'probably', 'sure', 'pretty sure', 'not sure', 'what', 'how', 'like', 'forgot', 'say'];
-  const EVERYDAY_SOUNDS = ['pear', 'pears', 'pair', 'pairs', 'peer', 'pour', 'poor', 'pore', 'bar', 'bird', 'birds', 'bert',
-    'buggy', 'buggies', 'baggy', 'boggy', 'boogie', 'bogus', 'buddy', 'beagle', 'eager', 'equal', 'iran', 'aaron', 'diver', 'drover', 'potter', 'potters', 'wedgie', 'wedgies', 'pot', 'pit', 'bit', 'buttered', 'ship', 'cheap', 'sheep', 'flap', 'patch', 'pouch'];
+  // Generated: every common word of the open word list wordlist-english (MIT, from SCOWL, sizes 10-20) that the sound match
+  // in analyze.js turns into a golf word. To refresh it: node tests/voice-engine/everyday-sounds.cjs
+  const EVERYDAY_SOUNDS = ('aaron baggy beagle bert bird birds bog boggy bogus boogie buggies buggy buttered cat chap chaps cheap chop chops comprised contour crashed ' +
+    'cute dare dig dire diver dog draw drover dry fair fairy firing fitted flashed flip flipped floppy freeway frying grain groan grown iran ' +
+    'jacket joked naked nicked noted padding pain pair pan pat patch patched patches paths pear pears pen per pet petty pit pity poet poets pore ' +
+    'pot potter potters pouch pudding pun pushes puts quit rested scaled scrolled skilled sneaked stepped stopped stripped tuned typed wage ' +
+    'wedgie wedgies').split(' ');
   const MULLIGAN_WORDS = ['mulligan', 'mulligans', 'mully', 'breakfast ball', 'do over', 'do-over', 'redo', 'freebie', 'free one', 'free shot', 'reload'];
   /** Sides of a target ("on the left", "short side"): a direction, not a place that names another hole. */
   const DIRECTIONS = ['face', 'left', 'right', 'middle', 'center', 'centre', 'side', 'edge', 'lip', 'collar', 'top', 'bottom', 'far side', 'short side', 'long side'];

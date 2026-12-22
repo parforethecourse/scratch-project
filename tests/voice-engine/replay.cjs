@@ -18,9 +18,9 @@ async function replay(conv) {
     t += 1500;
     if (o.promptId) engine.armPrompt(o.promptId, t);
   }
-  const fresh = turns.filter(x => !x.answering);
-  const questions = fresh.filter(x => x.kind === 'confirm' || /^ask/.test(x.kind));
-  return { card: await store.load('tester', 'R'), turns, rate: questions.length / fresh.length, questions };
+  // Every spoken question counts, including a second one asked in reply to an answer (QA-009, measurement).
+  const questions = turns.filter(x => x.kind === 'confirm' || /^ask/.test(x.kind));
+  return { card: await store.load('tester', 'R'), turns, rate: questions.length / turns.length, questions };
 }
 
 module.exports = { replay };

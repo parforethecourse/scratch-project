@@ -41,9 +41,13 @@
     if (theirs.size) for (const k of ['holes', 'futures', 'history', 'locations', 'unexplained', 'hedges', 'times', 'aggregate', 'correction']) f[k] = (frame[k] || []).filter(x => !theirs.has(statementOf(frame, x)));
     if (theirs.size) f.requiresTarget = !!(f.history.length || f.locations.length || f.times.length || f.deictic === 'ambiguous' || f.correction.length || f.unexplained.length);
     drop(['shots'], s => s.verb === 'possession', 'possession');
-    // A golf word guessed from the sound of an everyday word ("I got a pear") is not evidence. On its own ("Boogie.") it is.
-    const slips = (frame.soundAlike || []).filter(s => s.everyday && s.cls !== 'club_kind');
-    if (slips.length && words(frame).filter(t => !L.INTERJECTIONS.has(t.t)).length > 1) drop(FACTS, x => x.quote && slips.some(s => s.outAt >= x.quote.s && s.outAt < x.quote.e), 'sound_only');
+    // A golf word guessed from the sound of an everyday word ("I got a pear", "two pots") is not evidence. It counts when
+    // it is all that was said ("Boogie."), or, for a stroke word, when something else in the words is plainly golf.
+    const slips = (frame.soundAlike || []).filter(s => s.everyday && s.cls !== 'club_kind'), inside = (x, s) => x.quote && s.outAt >= x.quote.s && s.outAt < x.quote.e;
+    if (slips.length && words(frame).filter(t => !L.INTERJECTIONS.has(t.t)).length > 1) {
+      const heard = (x) => !slips.some(s => inside(x, s)), sure = f.shots.some(x => x.club && x.club !== 'Putter' && (x.total != null || !slips.some(s => s.cls === 'club' && inside(x, s)))) || ['results', 'putts', 'chips', 'chipMentions', 'penalties'].some(k => f[k].some(heard));
+      drop(FACTS, x => slips.some(s => (s.cls === 'result' || !sure) && inside(x, s)), 'sound_only');
+    }
     return f;
   }
 

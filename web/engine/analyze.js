@@ -173,6 +173,8 @@
     text = text
       .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
       .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
+      // "putts" heard as "puts": nothing else can follow a small number.
+      .replace(/\b(one|two|three|four|five|[1-5])[ -]puts?\b/gi, (_, n) => `${n} putts`)
       // "wood" heard as "would" (the silent L defeats phonetic codes): only right after a club number.
       .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b(?!\s+(?:you|i|he|she|we|they|it|be|have|like|love|do|rather|that|not|never|ya|y'all)\b)/gi, (_, n) => `${n} wood`);
     return soundAlikes(text, soundAlike);
@@ -325,6 +327,10 @@
         if (next && next.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
         if (next && ['consecutive', 'different', 'straight', 'more', 'other', 'separate', 'whole'].includes(next.t) && next2 && next2.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 2) }); continue; }
         // A number that counts something golf has no word for ("two weddings") counts that, whatever comes near it.
+        // So does a number of everyday things that only sound like golf ("two pans").
+        if (next && !next.p && soundAlike.some(x => x.everyday && x.outAt === next.s) && !L.PUTT_WORDS.has(next.t)) { role(i, 'quantity'); next.used = true; continue; }
+        // "I had two birdies" counts birdies over a round. It is not a score of two.
+        if (next && !next.p && n !== 1 && /s$/.test(next.t) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] != null) { role(i, 'aggregate'); next.used = true; next.role = 'modifier'; frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
         if (next && !next.p && /^[a-z]{3,}s$/.test(next.t) && !KNOWN.has(next.t) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] == null) { role(i, 'quantity'); next.used = true; continue; }
         if (next && (next.t === 'over' || next.t === 'under' || next.t === 'over par' || next.t === 'under par')) {
           role(i, 'relative'); const sign = next.t.startsWith('under') ? -1 : 1;

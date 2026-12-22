@@ -507,7 +507,7 @@
       if (strict) return read('cancelled', { say: 'Okay, not saved.' });
       const rest = EV.withoutLead(frame);
       if (!EV.hasFacts(rest)) return read('cancelled', { say: 'Okay, not saved.' });
-      const value = !rest.holes.length && !rest.shots.length;
+      const value = !rest.holes.length && !rest.shots.length && rest.results.length > 0;
       if (!value) return { fresh: rest };
       const d = decide(rest, card, { ...o, forced: change.hole, answering: 'confirm', saveFirst: false });
       if (!['commit', 'confirm', 'pending_par'].includes(d.kind) || !d.changes.length) return d;
@@ -597,6 +597,10 @@
     const frame = EV.withoutLead(resultOnly(raw));
     if (!EV.hasFacts(frame) || frame.question) return null;
     const own = ownFacts(frame); if (!any(own)) return null;
+    // They said they are on the next hole, then gave its score: the shot that was waiting belongs there.
+    const next = R.nextOpen(card, q.hole), named = frame.holes.map(h => h.hole);
+    if (q.why === 'close_previous' && named.length && next != null && named.every(h => h === next) && H.unresolved(H.actsOf(card.holeData[q.hole])).some(a => a.why === 'next'))
+      return placeWaiting({ candidates: [q.hole, next] }, next, { ...frame, holes: [] }, card, { ...o, forced: next, answering: 'target', auth: { kind: 'spoken_hole', quote: frame.holes.map(h => h.quote.text).join(' ') } });
     if (frame.holes.some(h => h.hole !== q.hole)) return null;
     if (!own.results.length && own.shots.length) return null; // playing on
     const opt = { ...o, forced: q.hole, answering: 'result', auth: { kind: 'answer' } };
