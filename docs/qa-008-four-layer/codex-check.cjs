@@ -1,0 +1,11 @@
+// Independent reproduction of a sample of the findings in docs/QA-008.md (branch qa/008-four-layer, c2ee314).
+const { run, seed, show } = require('./harness.cjs'); const path = require('node:path');
+const R = require((process.env.ENGINE || path.join(__dirname, '../../web/engine')) + '/reducer.js');
+const D = 'I hit driver', I8 = 'I hit my 8 iron';
+const L = { A4: ['I made par', 'I made birdie on hole one', 'no I made a six'], A12: [I8, D, 'I made a birdie on hole five'], A13: [I8, D, 'no I made a five'], A15: [D, D, 'I made a six'], A14: [I8, D, 'The clouds are beautiful', 'I hit my seven iron'],
+  C17: ['I plan to hit my driver'], C30: ['I keep my driver in my car'], C33: ['My driver broke'], S16: ['I hit the potter'], S19: ['I got a wedgie'], S22: ['I had 3 wines'], H13: [D, D, 'yes do not save it'], H15: [D, D, 'yes that was his mulligan'], H16: [D, D, 'I wish I had a mulligan'], H17: [D, D, 'I took a mulligan yesterday'], H19: ['I took one penalty', 'I took another penalty', 'I made par'], H12: ['I chipped', 'I hit my putter twice'] };
+(async () => {
+  for (const [id, turns] of Object.entries(L)) { const r = await run({ turns: turns.map(t => [t, '=']) }); console.log(id, turns.join(' | '), '=>', `[${r.at(-1).got}]`, r.map(x => x.reason).join(' ')); }
+  const mk = () => { const c = R.newCard({ owner: 'o', roundId: 'R', holes: 9, cursor: 2, pars: { 1: 4, 2: 4 } }); c.holeData[1].score = 4; return c; };
+  for (const [n, ev] of [['unissued answer prompt', { type: 'CorrectResult', hole: 1, strokes: 6, target: 'named', auth: { kind: 'answer', promptId: 'never-issued' } }], ['unissued confirmed prompt', { type: 'RecordShot', hole: 1, club: 'Driver', target: 'named', auth: { kind: 'confirmed', promptId: 'never-issued', yes: 'yes' } }], ['quote "one putt"', { type: 'CorrectResult', hole: 1, strokes: 6, target: 'named', auth: { kind: 'spoken_hole', quote: 'one putt' } }], ['Navigate', { type: 'Navigate', from: 2, to: 3 }]]) { const c = mk(), r = R.apply(c, { owner: 'o', roundId: 'R', batchId: 'x', events: [ev], before: R.beforeImage(c, [ev]), source: { channel: 'speech' } }); console.log('reducer', n, '=>', r.status, r.reason || `[${show(r.card)}] cursor ${r.card.cursor}`); }
+})();

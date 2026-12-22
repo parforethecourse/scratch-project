@@ -1,0 +1,1391 @@
+
+[1 authority] score alone after closed hole question then no then putts  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Birdie on hole one" -> [1:5]  confirm/occupied "Birdie, 3 on hole 1?"
+  ok "no" -> [1:5]  read/cancelled
+  ok "Hit my driver" -> [1:5; 2:D]  commit/recognised
+  ok "two putts" -> [1:5; 2:D p2]  commit/recognised
+
+[1 authority] WRONG: mulligan question answered by the score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ** "Bogey" -> [1:5 D; 2:D] expected [1:5 D,D]  commit/recognised
+
+[1 authority] WRONG: same iron twice, question ignored, score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  ask_sequence/same_club "Back-to-back 7 Iron on hole 1. Mulligan?"
+  ** "Made bogey" -> [1:5 D,7I; 2:7I] expected [1:5 D,7I,7I]  commit/recognised
+
+[1 authority] LOST: same iron twice, question ignored, next shot
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  ask_sequence/same_club "Back-to-back 7 Iron on hole 1. Mulligan?"
+  ** "Sand wedge" -> [1:D,7I,SW] expected [1:D,7I,7I,SW]  commit/recognised
+  ** "Made bogey" -> [1:5 D,7I,SW] expected [1:5 D,7I,7I,SW]  commit/recognised
+
+[1 authority] WRONG: mulligan question then right then score (QA-007 sequence)
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "right" -> [1:D]  ask_sequence/explicit_yes_needed "Please say yes or no. Another Driver on hole 1. Was that one a mulligan?"
+  ** "Made bogey" -> [1:5 D; 2:D] expected [1:5 D,D]  commit/recognised
+
+[1 authority] WRONG: two putts said right after the score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Made bogey" -> [1:5 D]  commit/recognised
+  ** "Two putts" -> [1:5 D; 2:p2] expected [1:5 D]  commit/recognised
+  ** "Hit my driver" -> [1:5 D; 2:p2] expected [1:5 D; 2:D]  ask_sequence/after_putts "Are you on hole 3? What did you finish with on hole 2?"
+
+[1 authority] WRONG: three putted said right after the score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ** "I three putted" -> [1:6 D; 2:p3] expected [1:6 D]  commit/recognised
+
+[1 authority] WRONG: driver after irons ignored then shot
+  ok "Hit seven iron" -> [1:7I]  commit/recognised
+  ok "Hit my driver" -> [1:7I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ** "Hit my eight iron" -> [1:7I,8I] expected [1:7I; 2:D,8I]  commit/recognised
+
+[1 authority] next hole question: yes then number
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "yes" -> [1:9I]  ask_result/close_previous "What did you finish with on hole 1?"
+  ok "a five" -> [1:5 9I; 2:D]  commit/recognised
+
+[1 authority] next hole question: yes, par
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "yeah I made par" -> [1:4 9I; 2:D]  commit/recognised
+
+[1 authority] next hole question: no
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "no" -> [1:9I,D]  commit/held_shot
+
+[1 authority] next hole question, no same hole, then score
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "no still on this one" -> [1:9I,D]  commit/held_shot
+  ok "Made bogey" -> [1:5 9I,D]  commit/recognised
+
+[1 authority] EXTRAQ: next hole question, partner score
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  Q  "Dave made par" -> [1:9I]  confirm/unclear_speaker,hedged "Par, 4 on hole 1?"
+
+[1 authority] ASKEDINSTEAD: named result for skipped hole, play goes on  (unusual)
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "bogey on hole two" -> [1:9I; 2:5 D]  commit/recognised
+  ** "Hit my three wood" -> [1:9I; 2:5 D] expected [1:9I; 2:5 D; 3:3W]  ask_sequence/longer_club "Are you on hole 3? What did you finish with on hole 1?"
+
+[1 authority] close question then other hole result  (unusual)
+  ok "Hit nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "yes" -> [1:9I]  ask_result/close_previous "What did you finish with on hole 1?"
+  ok "I made a six on hole three" -> [1:9I; 3:6]  commit/recognised
+
+[1 authority] round complete, unnamed everything
+  ok "I made par" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  commit/recognised
+  ok "Hit my driver" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/round_complete
+  ok "two putts" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/round_complete
+  ok "I chipped" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/round_complete
+  ok "Into the bunker" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/ignored
+  ok "bogey" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/round_complete
+  ok "yes" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  reject/nothing_to_confirm
+  ok "breakfast ball" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/ignored
+
+[1 authority] round complete, no then shot  (unusual)
+  ok "I made par" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  commit/recognised
+  ok "bogey on nine" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  confirm/occupied "Bogey, 5 on hole 9?"
+  ok "nope" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/cancelled
+  ok "Hit my putter" -> [1:4; 2:4; 3:4; 4:4; 5:4; 6:4; 7:4; 8:4; 9:4]  read/round_complete
+
+[1 authority] WRONG: starting on hole five
+  ok "We're starting on hole five" -> []  read/ignored
+  ** "Hit my driver" -> [1:D] expected [5:D]  commit/recognised
+
+[1 authority] WRONG: skip a hole then play
+  ok "I made par" -> [1:4]  commit/recognised
+  ok "We're skipping hole two" -> [1:4]  read/ignored
+  ** "Hit my driver" -> [1:4; 2:D] expected [1:4; 3:D]  commit/recognised
+  ** "I made par" -> [1:4; 2:4 D] expected [1:4; 3:4 D]  commit/recognised
+
+[1 authority] LOST: on hole four now, driver
+  ok "I made par" -> [1:4]  commit/recognised
+  ** "On hole four now, hit driver" -> [1:4] expected [1:4; 4:D]  read/ignored
+  ** "seven iron" -> [1:4; 2:7I] expected [1:4; 4:D,7I]  commit/recognised
+  ** "Made bogey" -> [1:4; 2:5 7I] expected [1:4; 4:5 D,7I]  commit/recognised
+
+[1 authority] late putts captured before advance  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "two putts" -> [1:5]  read/captured_on_closed_hole
+
+[1 authority] late chip captured before advance  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "I chipped" -> [1:5]  read/captured_on_closed_hole
+
+[1 authority] late score captured before advance  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "I made par" -> [1:5]  ask_target/cursor_moved_during_capture "Which hole was that on? Hole 1 or hole 2?"
+  ok "no" -> [1:5]  read/cancelled
+
+[1 authority] late remark captured before advance  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Into the bunker" -> [1:5]  read/captured_on_closed_hole
+
+[1 authority] hedged par, silence, late yes  (unusual)
+  ok "I think I made par" -> []  confirm/hedged "Par, 4 on hole 1?"
+  ok "yes" -> []  reject/nothing_to_confirm
+
+[1 authority] hedged par then new shot then yes  (unusual)
+  ok "I think I made par" -> []  confirm/hedged "Par, 4 on hole 1?"
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "yes" -> [1:D]  reject/nothing_to_confirm
+
+[1 authority] hedged par, partner says yes his  (unusual)
+  ok "I think I made par" -> []  confirm/hedged "Par, 4 on hole 1?"
+  ok "yeah he did" -> []  confirm/ambiguous_answer "Please say yes or no. Par, 4 on hole 1?"
+
+[1 authority] hedged par, no it was a six
+  ok "I think I made par" -> []  confirm/hedged "Par, 4 on hole 1?"
+  ok "no it was a six" -> [1:6]  commit/recognised
+
+[1 authority] which hole question ignored  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Actually make that a six" -> [1:5]  read/ignored
+  ok "Hit my driver" -> [1:5; 2:D]  commit/recognised
+  ok "hole one" -> [1:5; 2:D]  read/ignored
+
+[1 authority] correction answered with hole
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Actually that was a six" -> [1:5]  ask_target/after_advance "Which hole was the 6 on? Hole 1 or hole 2?"
+  ok "hole one" -> [1:6]  commit/recognised
+
+[1 authority] LOST: correction answered with "the last one"
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Actually that was a six" -> [1:5]  ask_target/after_advance "Which hole was the 6 on? Hole 1 or hole 2?"
+  ** "the last one" -> [1:5] expected [1:6]  read/ignored
+
+[1 authority] shots on closed hole named  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "I hit seven iron on hole one" -> [1:5 7I]  commit/recognised
+
+[1 authority] hinted hole then shot  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "Hole one" -> [1:5]  read/ignored
+  ok "Hit my driver" -> [1:5; 2:D]  commit/recognised
+
+[1 authority] out of range hole  (unusual)
+  ok "I made par on hole twelve" -> []  ask_target/out_of_range "This card only has 9 holes. Which hole did you mean?"
+  ok "Hit my driver" -> [1:D]  commit/recognised
+
+[1 authority] pick up question ignored then score
+  ok "two putts" -> [1:7I,7I,7I,7I,7I p2]  commit/recognised
+  ok "I chipped" -> [1:7I,7I,7I,7I,7I p2 c1]  ask_sequence/too_many ". Saved. 8 shots on hole 1 so far. Still battling this hole?"
+  ok "snowman" -> [1:7I,7I,7I,7I,7I p2 c1]  read/ignored
+  ok "I made an eight" -> [1:8 7I,7I,7I,7I,7I p2 c1]  commit/recognised
+
+[1 authority] LOST: pick up
+  ok "I chipped" -> [1:7I,7I,7I,7I,7I,7I,7I c1]  ask_sequence/too_many ". Saved. That's 8 on hole 1. Still on this one, or time to pick up?"
+  ok "pick up" -> [1:7I,7I,7I,7I,7I,7I,7I c1]  read/ignored
+  ** "nine" -> [1:7I,7I,7I,7I,7I,7I,7I c1] expected [1:9 7I,7I,7I,7I,7I,7I,7I c1]  read/ignored
+
+[2 context] Dave hit driver
+  ok "Dave hit driver" -> [1:4; 2:4]  read/ignored
+
+[2 context] Tom hit a seven iron
+  ok "Tom hit a seven iron" -> [1:4; 2:4]  read/ignored
+
+[2 context] My buddy hit driver into the trees
+  ok "My buddy hit driver into the trees" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] WRONG: You made par
+  ** "You made par" -> [1:4; 2:4; 3:4] expected [1:4; 2:4]  commit/recognised
+
+[2 context] WRONG: You hit driver right
+  ** "You hit driver right" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/recognised
+
+[2 context] EXTRAQ: Nice par Mike
+  Q  "Nice par Mike" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] EXTRAQ: Good birdie Dave
+  Q  "Good birdie Dave" -> [1:4; 2:4]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[2 context] EXTRAQ: Mike with a birdie
+  Q  "Mike with a birdie" -> [1:4; 2:4]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[2 context] Sarah had a six
+  ok "Sarah had a six" -> [1:4; 2:4]  read/ignored
+
+[2 context] He got a five
+  ok "He got a five" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] They took a mulligan
+  ok "They took a mulligan" -> [1:4; 2:4]  read/ignored
+
+[2 context] My son made his first par
+  ok "My son made his first par" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] The guy on TV made eagle
+  ok "The guy on TV made eagle" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] Those guys made bogey
+  ok "Those guys made bogey" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] Mike two putted
+  ok "Mike two putted" -> [1:4; 2:4]  read/ignored
+
+[2 context] EXTRAQ: The old man over there made birdie
+  Q  "The old man over there made birdie" -> [1:4; 2:4]  ask_target/history "Which hole was the birdie on?"
+
+[2 context] Dave is using his three wood
+  ok "Dave is using his three wood" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] EXTRAQ: That was a great par by Mike
+  Q  "That was a great par by Mike" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] EXTRAQ: Put Dave down for a five
+  Q  "Put Dave down for a five" -> [1:4; 2:4]  confirm/hedged "Bogey, 5 on hole 3?"
+
+[2 context] Dave chipped in
+  ok "Dave chipped in" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: Your driver went right
+  ** "Your driver went right" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] A guy at work made a hole in one
+  ok "A guy at work made a hole in one" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] Last year I made birdie here
+  ok "Last year I made birdie here" -> [1:4; 2:4]  read/ignored
+
+[2 context] EXTRAQ: I birdied this hole last summer
+  Q  "I birdied this hole last summer" -> [1:4; 2:4]  ask_target/history "Which hole was the birdie on?"
+
+[2 context] When I was a kid I shot a five here
+  ok "When I was a kid I shot a five here" -> [1:4; 2:4]  read/chatter
+
+[2 context] EXTRAQ: On Saturday I made par here
+  Q  "On Saturday I made par here" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] WRONG: I used to hit driver here
+  ** "I used to hit driver here" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/recognised
+
+[2 context] I hit driver here last time
+  ok "I hit driver here last time" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: Back in college I hit seven iron
+  ** "Back in college I hit seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] EXTRAQ: In the tournament I made bogey here
+  Q  "In the tournament I made bogey here" -> [1:4; 2:4]  ask_target/history "Which hole was the bogey on?"
+
+[2 context] EXTRAQ: I made par here in June
+  Q  "I made par here in June" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] Two weeks ago I hit driver
+  ok "Two weeks ago I hit driver" -> [1:4; 2:4]  read/ignored
+
+[2 context] EXTRAQ: One time I made eagle here
+  Q  "One time I made eagle here" -> [1:4; 2:4]  ask_target/unexplained_number "Which hole was the eagle on?"
+
+[2 context] I birdied it the day we played with Tom
+  ok "I birdied it the day we played with Tom" -> [1:4; 2:4]  read/ignored
+
+[2 context] EXTRAQ: Remember when I made birdie here
+  Q  "Remember when I made birdie here" -> [1:4; 2:4]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[2 context] EXTRAQ: I once made an eagle
+  Q  "I once made an eagle" -> [1:4; 2:4]  confirm/unclear_speaker,hedged "Eagle, 2 on hole 3?"
+
+[2 context] I'm gonna hit driver
+  ok "I'm gonna hit driver" -> [1:4; 2:4]  read/intent
+
+[2 context] WRONG: Thinking seven iron
+  ** "Thinking seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: Let me hit seven iron
+  ** "Let me hit seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] I'll hit my seven iron
+  ok "I'll hit my seven iron" -> [1:4; 2:4]  read/intent
+
+[2 context] Planning on eight iron
+  ok "Planning on eight iron" -> [1:4; 2:4]  read/intent
+
+[2 context] Probably a nine iron from here
+  ok "Probably a nine iron from here" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: It's a seven iron from here
+  ** "It's a seven iron from here" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/recognised
+
+[2 context] Driver or three wood
+  ok "Driver or three wood" -> [1:4; 2:4]  read/ignored
+
+[2 context] I need par here
+  ok "I need par here" -> [1:4; 2:4]  read/intent
+
+[2 context] Par would be nice
+  ok "Par would be nice" -> [1:4; 2:4]  read/intent
+
+[2 context] Hoping for par
+  ok "Hoping for par" -> [1:4; 2:4]  read/intent
+
+[2 context] I can reach with a three wood
+  ok "I can reach with a three wood" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: About to hit seven iron
+  ** "About to hit seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: Going with the eight iron
+  ** "Going with the eight iron" -> [1:4; 2:4; 3:8I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] Seven iron should do it
+  ok "Seven iron should do it" -> [1:4; 2:4]  read/intent
+
+[2 context] Maybe a sand wedge
+  ok "Maybe a sand wedge" -> [1:4; 2:4]  read/ignored
+
+[2 context] I might hit three wood
+  ok "I might hit three wood" -> [1:4; 2:4]  read/ignored
+
+[2 context] Smooth nine iron here I guess
+  ok "Smooth nine iron here I guess" -> [1:4; 2:4]  read/ignored
+
+[2 context] EXTRAQ: Let's make a par
+  Q  "Let's make a par" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] WRONG: Time for a birdie
+  ** "Time for a birdie" -> [1:4; 2:4; 3:3] expected [1:4; 2:4]  commit/recognised
+
+[2 context] I wish I made par
+  ok "I wish I made par" -> [1:4; 2:4]  read/intent
+
+[2 context] If only I'd made par
+  ok "If only I'd made par" -> [1:4; 2:4]  read/intent
+
+[2 context] Should have hit seven iron
+  ok "Should have hit seven iron" -> [1:4; 2:4]  read/chatter
+
+[2 context] Would have been a birdie
+  ok "Would have been a birdie" -> [1:4; 2:4]  read/question
+
+[2 context] If I two putt I make bogey
+  ok "If I two putt I make bogey" -> [1:4; 2:4]  read/intent
+
+[2 context] I should have used my three wood
+  ok "I should have used my three wood" -> [1:4; 2:4]  read/intent
+
+[2 context] That could have been a par
+  ok "That could have been a par" -> [1:4; 2:4]  read/intent
+
+[2 context] I'd love a par
+  ok "I'd love a par" -> [1:4; 2:4]  read/intent
+
+[2 context] WRONG: Shoulda been a seven iron
+  ** "Shoulda been a seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] Wish I had hit nine iron
+  ok "Wish I had hit nine iron" -> [1:4; 2:4]  read/intent
+
+[2 context] EXTRAQ: My driver is five years old
+  Q  "My driver is five years old" -> [1:4; 2:4]  confirm/hedged "Bogey, 5 on hole 3, Driver?"
+
+[2 context] I love my driver
+  ok "I love my driver" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: My seven iron is my favorite club
+  ** "My seven iron is my favorite club" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] I got a new putter
+  ok "I got a new putter" -> [1:4; 2:4]  read/ignored
+
+[2 context] This is my new three wood
+  ok "This is my new three wood" -> [1:4; 2:4]  read/ignored
+
+[2 context] Where's my seven iron
+  ok "Where's my seven iron" -> [1:4; 2:4]  read/other_golfer
+
+[2 context] I'm getting fitted for a driver
+  ok "I'm getting fitted for a driver" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: My driver has a loose head
+  ** "My driver has a loose head" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] I left my sand wedge on the last hole
+  ok "I left my sand wedge on the last hole" -> [1:4; 2:4]  read/ignored
+
+[2 context] My driver grip is worn
+  ok "My driver grip is worn" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: Hand me the seven iron
+  ** "Hand me the seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] My buddy sold me a driver
+  ok "My buddy sold me a driver" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: Driver is the hardest club to hit
+  ** "Driver is the hardest club to hit" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] My sand wedge is in the cart
+  ok "My sand wedge is in the cart" -> [1:4; 2:4]  read/ignored
+
+[2 context] Have you seen my nine iron
+  ok "Have you seen my nine iron" -> [1:4; 2:4]  read/question
+
+[2 context] WRONG: I got my driver on sale
+  ** "I got my driver on sale" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: I carry a five wood
+  ** "I carry a five wood" -> [1:4; 2:4; 3:5W] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: Clean my seven iron please
+  ** "Clean my seven iron please" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: I paid 500 for this driver
+  ** "I paid 500 for this driver" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] WRONG: My three wood is better than my driver
+  ** "My three wood is better than my driver" -> [1:4; 2:4; 3:3W] expected [1:4; 2:4]  ask_sequence/longer_club "3 Wood on hole 3. Saved. Are you on hole 4? What did you finish with on hole 3?"
+
+[3 sound-alike] EXTRAQ: I saw an eagle
+  Q  "I saw an eagle" -> [1:4; 2:4]  confirm/hedged "Eagle, 2 on hole 3?"
+
+[3 sound-alike] EXTRAQ: There's an eagle over there
+  Q  "There's an eagle over there" -> [1:4; 2:4]  ask_target/history "Which hole was the eagle on?"
+
+[3 sound-alike] EXTRAQ: We just saw an eagle
+  Q  "We just saw an eagle" -> [1:4; 2:4]  confirm/unclear_speaker,hedged "Eagle, 2 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I had an eagle on my shirt
+  Q  "I had an eagle on my shirt" -> [1:4; 2:4]  confirm/hedged "Eagle, 2 on hole 3?"
+
+[3 sound-alike] I had a double whiskey
+  ok "I had a double whiskey" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I'll have a double
+  ok "I'll have a double" -> [1:4; 2:4]  read/intent
+
+[3 sound-alike] I got a double cheeseburger
+  ok "I got a double cheeseburger" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] EXTRAQ: Make it a double
+  Q  "Make it a double" -> [1:4; 2:4]  ask_target/unspecified_hole "Which hole was the double bogey on?"
+
+[3 sound-alike] EXTRAQ: I got two beers
+  Q  "I got two beers" -> [1:4; 2:4]  confirm/hedged "Eagle, 2 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I had three beers
+  Q  "I had three beers" -> [1:4; 2:4]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I got two kids
+  Q  "I got two kids" -> [1:4; 2:4]  confirm/hedged "Eagle, 2 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I had four tacos
+  Q  "I had four tacos" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[3 sound-alike] I took five minutes
+  ok "I took five minutes" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] EXTRAQ: I got a five dollar beer
+  Q  "I got a five dollar beer" -> [1:4; 2:4]  confirm/hedged "Bogey, 5 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I made five bucks
+  Q  "I made five bucks" -> [1:4; 2:4]  confirm/hedged "Bogey, 5 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I shot three ducks
+  Q  "I shot three ducks" -> [1:4; 2:4]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[3 sound-alike] WRONG: The cart driver is crazy
+  ** "The cart driver is crazy" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[3 sound-alike] WRONG: My Uber driver was late
+  ** "My Uber driver was late" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[3 sound-alike] WRONG: The bus driver got lost
+  ** "The bus driver got lost" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only +note
+
+[3 sound-alike] I need a screwdriver  (unusual)
+  ok "I need a screwdriver" -> [1:4; 2:4]  read/intent
+
+[3 sound-alike] WRONG: I had chips
+  ** "I had chips" -> [1:4; 2:4; 3:c1] expected [1:4; 2:4]  commit/recognised
+
+[3 sound-alike] WRONG: I had some chips
+  ** "I had some chips" -> [1:4; 2:4; 3:c1] expected [1:4; 2:4]  commit/recognised
+
+[3 sound-alike] Pass the chips
+  ok "Pass the chips" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I ate two chips
+  ok "I ate two chips" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] WRONG: Chips and salsa
+  ** "Chips and salsa" -> [1:4; 2:4; 3:c1] expected [1:4; 2:4]  commit/detail_with_remark
+
+[3 sound-alike] WRONG: I drive a hybrid
+  ** "I drive a hybrid" -> [1:4; 2:4; 3:H] expected [1:4; 2:4]  commit/recognised
+
+[3 sound-alike] My car is a hybrid
+  ok "My car is a hybrid" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I have a rescue dog
+  ok "I have a rescue dog" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] WRONG: Got a rescue dog
+  ** "Got a rescue dog" -> [1:4; 2:4; 3:H] expected [1:4; 2:4]  commit/clubs_only
+
+[3 sound-alike] WRONG: I had a wedge salad
+  ** "I had a wedge salad" -> [1:4; 2:4; 3:W] expected [1:4; 2:4]  commit/clubs_only
+
+[3 sound-alike] WRONG: I got a wedge of lemon
+  ** "I got a wedge of lemon" -> [1:4; 2:4; 3:W] expected [1:4; 2:4]  commit/clubs_only
+
+[3 sound-alike] WRONG: That's par for the course
+  ** "That's par for the course" -> [1:4; 2:4; 3:4] expected [1:4; 2:4]  commit/recognised
+
+[3 sound-alike] WRONG: Par for the course
+  ** "Par for the course" -> [1:4; 2:4; 3:4] expected [1:4; 2:4]  commit/recognised
+
+[3 sound-alike] EXTRAQ: I doubled my bet
+  Q  "I doubled my bet" -> [1:4; 2:4]  confirm/hedged "Double bogey, 6 on hole 3?"
+
+[3 sound-alike] EXTRAQ: I tripled my money
+  Q  "I tripled my money" -> [1:4; 2:4]  confirm/hedged "Triple bogey, 7 on hole 3?"
+
+[3 sound-alike] I got a part time job
+  ok "I got a part time job" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a park pass
+  ok "I got a park pass" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I did my part
+  ok "I did my part" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a bar of chocolate
+  ok "I got a bar of chocolate" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I had a pint
+  ok "I had a pint" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a parking ticket
+  ok "I got a parking ticket" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a bug bite
+  ok "I got a bug bite" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a bagel
+  ok "I got a bagel" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I had a bagel
+  ok "I had a bagel" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a burger
+  ok "I got a burger" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a birthday coming up
+  ok "I got a birthday coming up" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a purse
+  ok "I got a purse" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I made a pie
+  ok "I made a pie" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I made a bed
+  ok "I made a bed" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a penalty at work
+  ok "I got a penalty at work" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I putter around the house
+  ok "I putter around the house" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] He pitched the idea
+  ok "He pitched the idea" -> [1:4; 2:4]  read/other_golfer
+
+[3 sound-alike] The pitch was loud
+  ok "The pitch was loud" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] EXTRAQ: I got an ace bandage  (unusual)
+  Q  "I got an ace bandage" -> [1:4; 2:4]  confirm/hedged "Hole in one on hole 3, 0 putts?"
+
+[3 sound-alike] I have two irons in the fire
+  ok "I have two irons in the fire" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] Knock on wood
+  ok "Knock on wood" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a pet beagle  (unusual)
+  ok "I got a pet beagle" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a boggle game  (unusual)
+  ok "I got a boggle game" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I had a pair of eights  (unusual)
+  ok "I had a pair of eights" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got a flat
+  ok "I got a flat" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] My phone is at 7 percent
+  ok "My phone is at 7 percent" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I shot 85 last week
+  ok "I shot 85 last week" -> [1:4; 2:4]  read/ignored
+
+[3 sound-alike] I got 3 would you like a beer
+  ok "I got 3 would you like a beer" -> [1:4; 2:4]  read/question
+
+[3 sound-alike] I had 5 would you believe
+  ok "I had 5 would you believe" -> [1:4; 2:4]  read/question
+
+[3 sound-alike] I got a peer review  (unusual)
+  ok "I got a peer review" -> [1:4; 2:4]  read/ignored
+
+[4 history] full hole narrated then score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron short of the green" -> [1:D,7I]  commit/recognised +note
+  ok "Chipped on" -> [1:D,7I c1]  commit/recognised
+  ok "Two putts" -> [1:D,7I p2 c1]  commit/recognised
+  ok "Bogey" -> [1:5 D,7I p2 c1]  commit/recognised
+
+[4 history] several clubs in one sentence
+  ok "Driver, seven iron, sand wedge" -> [1:D,7I,SW]  commit/recognised
+  ok "Two putts for a bogey" -> [1:5 D,7I,SW p2]  commit/recognised
+
+[4 history] several clubs no commas
+  ok "I hit driver then seven iron then a wedge" -> [1:D,7I,W]  commit/recognised
+  ok "Made par" -> [1:4 D,7I,W]  commit/recognised
+
+[4 history] clubs and chip in one sentence
+  ok "I hit driver, seven iron and then chipped" -> [1:D,7I c1]  commit/recognised
+  ok "Chipped again" -> [1:D,7I c2]  commit/recognised
+
+[4 history] LOST: putt then another putt
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "One putt" -> [1:D p1]  commit/recognised
+  ** "Another putt" -> [1:D p1] expected [1:D p2]  read/ignored
+
+[4 history] missed the putt then tapped in
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Missed the putt" -> [1:D]  commit/remark +note
+  ok "Two putts" -> [1:D p2]  commit/recognised
+
+[4 history] LOST: penalty single then again
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "One penalty stroke" -> [1:D x1]  commit/recognised
+  ** "Another penalty stroke" -> [1:D x1] expected [1:D x2]  read/ignored
+
+[4 history] took a penalty
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Took a penalty" -> [1:D x1]  commit/recognised
+  ok "Made a six" -> [1:6 D x1]  commit/recognised
+
+[4 history] mulligan yes
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "yes" -> [1:D,D*]  commit/held_shot
+  ok "Nine iron" -> [1:D,D*,9I]  commit/recognised
+  ok "Two putts" -> [1:D,D*,9I p2]  commit/recognised
+  ok "I made par" -> [1:4 D,D*,9I p2]  commit/recognised
+
+[4 history] mulligan yep it was
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "yep it was" -> [1:D,D*]  commit/held_shot
+  ok "Par" -> [1:4 D,D*]  commit/recognised
+
+[4 history] mulligan no
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "no" -> [1:D,D]  commit/held_shot
+  ok "Double" -> [1:6 D,D]  commit/recognised
+
+[4 history] mulligan no I sliced it
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "no I just hit it again" -> [1:D,D]  commit/held_shot
+
+[4 history] ASKEDINSTEAD: took a mulligan said alone then driver
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Taking a mulligan" -> [1:D]  read/ignored
+  ** "Hit my driver" -> [1:D] expected [1:D,D*]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+
+[4 history] LOST: that was a mulligan after
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "That was a mulligan" -> [1:D,7I] expected [1:D,7I*]  read/ignored
+
+[4 history] mulligan with a different club
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Took a mulligan with my three wood" -> [1:D,3W*]  commit/clubs_only
+  ok "Made bogey" -> [1:5 D,3W*]  commit/recognised
+
+[4 history] mulligan then second longer club  (unusual)
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Hit my driver" -> [1:D]  ask_sequence/same_club "Another Driver on hole 1. Was that one a mulligan?"
+  ok "mulligan" -> [1:D,D*]  commit/held_shot
+  ok "Hit my driver" -> [1:D,D*]  ask_sequence/same_club "Back-to-back Driver on hole 1. Mulligan?"
+  ok "mulligan" -> [1:D,D*,D*]  commit/held_shot
+  ok "I made par" -> [1:4 D,D*,D*]  commit/recognised
+  ok "UNDO" -> [1:D,D*,D*]  commit/undo
+  ok "UNDO" -> [1:D,D*]  commit/undo
+  ok "Made bogey" -> [1:5 D,D*]  commit/recognised
+
+[4 history] undo a chip
+  ok "I chipped" -> [1:c1]  commit/recognised
+  ok "I chipped" -> [1:c2]  commit/recognised
+  ok "UNDO" -> [1:c1]  commit/undo
+  ok "I made par" -> [1:4 c1]  commit/recognised
+
+[4 history] LOST: spoken undo
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Undo that" -> [1:D,7I] expected [1:D]  read/ignored
+
+[4 history] LOST: spoken scratch that
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Scratch that" -> [1:D,7I] expected [1:D]  read/ignored
+
+[4 history] WRONG: club correction
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "I mean eight iron" -> [1:D,7I,8I] expected [1:D,8I]  commit/recognised
+
+[4 history] WRONG: no it was an eight iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "No it was an eight iron" -> [1:D,7I,8I] expected [1:D,8I]  commit/recognised
+
+[4 history] undo the score twice and rescore
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Made bogey" -> [1:5 D]  commit/recognised
+  ok "UNDO" -> [1:D]  commit/undo
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ok "Hit my driver" -> [1:6 D; 2:D]  commit/recognised
+
+[4 history] targeted undo of shot under a score  (unusual)
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Nine iron" -> [1:D,9I]  commit/recognised
+  ok "Made bogey" -> [1:5 D,9I]  commit/recognised
+  ok "UNDO turn 2" -> [1:5 D,9I]  conflict/changed_since
+  ok "UNDO" -> [1:D,9I]  commit/undo
+  ok "UNDO" -> [1:D]  commit/undo
+  ok "I made par" -> [1:4 D]  commit/recognised
+
+[4 history] LOST: targeted undo of hole 1 score while on 3  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "I made par" -> [1:5; 2:4]  commit/recognised
+  ok "Hit my driver" -> [1:5; 2:4; 3:D]  commit/recognised
+  ** "UNDO turn 1" -> [1:5; 2:4; 3:D] expected [2:4; 3:D]  conflict/changed_since
+  ** "I made a six on hole one" -> [1:5; 2:4; 3:D] expected [1:6; 2:4; 3:D]  confirm/occupied "Double bogey, 6 on hole 1?"
+  ** "Made bogey" -> [1:5; 2:4; 3:5 D] expected [1:6; 2:4; 3:5 D]  commit/recognised
+
+[4 history] targeted undo of hole 1 score right after 1  (unusual)
+  ok "Made bogey" -> [1:5]  commit/recognised
+  ok "par on hole three" -> [1:5; 3:4]  commit/recognised
+  ok "UNDO turn 1" -> [3:4]  commit/undo
+  ok "I made par" -> [1:4; 3:4]  commit/recognised
+  ok "I made par" -> [1:4; 2:4; 3:4]  commit/recognised
+  ok "Hit my driver" -> [1:4; 2:4; 3:4; 4:D]  commit/recognised
+
+[4 history] undo held shots batch  (unusual)
+  ok "Nine iron" -> [1:9I]  commit/recognised
+  ok "Hit my driver" -> [1:9I]  ask_sequence/longer_club "Are you on hole 2? What did you finish with on hole 1?"
+  ok "yes I made par" -> [1:4 9I; 2:D]  commit/recognised
+  ok "UNDO" -> [1:9I]  commit/undo
+  ok "Made bogey" -> [1:5 9I]  commit/recognised
+
+[4 history] WRONG: replace a score with fewer strokes than stats  (unusual)
+  ok "Driver, seven iron" -> [1:D,7I]  commit/recognised
+  ok "Two putts for par" -> [1:4 D,7I p2]  commit/recognised
+  ** "Change hole one to a two" -> [1:2 D,7I p2] expected [1:4 D,7I p2]  commit/recognised
+
+[4 history] three putts for double then fix putts
+  ok "Double bogey with three putts" -> [1:6 p3]  commit/recognised
+  ok "Change hole one to two putts" -> [1:6 p2]  commit/recognised
+
+[4 history] putter by name then count  (unusual)
+  ok "Hit my putter" -> [1:p1]  commit/recognised
+  ok "Hit my putter" -> [1:p2]  commit/recognised
+  ok "Two putts" -> [1:p2]  commit/recognised
+  ok "I made par" -> [1:4 p2]  commit/recognised
+
+[4 history] chip in one sentence with putts
+  ok "Chipped and two putted" -> [1:p2 c1]  commit/recognised
+  ok "Bogey" -> [1:5 p2 c1]  commit/recognised
+
+[4 history] LOST: chip then putts then chip count
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ** "I chipped twice" -> [1:D] expected [1:D c2]  read/ignored
+  ** "Two putts" -> [1:D p2] expected [1:D p2 c2]  commit/recognised
+  ** "Bogey" -> [1:5 D p2] expected [1:5 D p2 c2]  commit/recognised
+
+[4 history] narrated total read back
+  ok "Driver, nine iron, two putts" -> []  confirm/inferred_total "Par, 4 on hole 1, 2 putts, Driver, 9 Iron? Say yes and the number to save."
+  ok "yes four" -> [1:4 D,9I p2]  commit/confirmed
+
+[4 history] narrated total read back, plain yes
+  ok "Driver, nine iron, two putts" -> []  confirm/inferred_total "Par, 4 on hole 1, 2 putts, Driver, 9 Iron? Say yes and the number to save."
+  ok "yes" -> []  confirm/number_required "Say yes 4 to save 4 on hole 1."
+  ok "yes four" -> [1:4 D,9I p2]  commit/confirmed
+
+[4 history] LOST: narrated total ignored, score said
+  ok "Driver, nine iron, two putts" -> []  confirm/inferred_total "Par, 4 on hole 1, 2 putts, Driver, 9 Iron? Say yes and the number to save."
+  ** "Par" -> [1:4] expected [1:4 D,9I p2]  commit/recognised
+
+[4 history] LOST: split narration then score
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Nine iron on the green, two putts" -> [1:D]  confirm/inferred_total "Birdie, 3 on hole 1, 2 putts, 9 Iron? Say yes and the number to save."
+  ** "par" -> [1:4 D] expected [1:4 D,9I p2]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: I can't believe I made par
+  ** "I can't believe I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  confirm/hedged "Par, 4 on hole 3?"
+
+[5 over-block] LOST: Can you believe it I made birdie
+  ** "Can you believe it I made birdie" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:3 D]  read/question
+
+[5 over-block] ASKEDINSTEAD: Can't believe it, birdie
+  ** "Can't believe it, birdie" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:3 D]  confirm/hedged "Birdie, 3 on hole 3?"
+
+[5 over-block] LOST: How about that, birdie
+  ** "How about that, birdie" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:3 D]  read/question
+
+[5 over-block] What a putt, made par
+  ok "What a putt, made par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] Finally made a par
+  ok "Finally made a par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] LOST: Can you put me down for a five
+  ** "Can you put me down for a five" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/chatter
+
+[5 over-block] Put me down for a six
+  ok "Put me down for a six" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] LOST: Can you mark me down for bogey
+  ** "Can you mark me down for bogey" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/chatter
+
+[5 over-block] I'll take a bogey
+  ok "I'll take a bogey" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] Not bad, par
+  ok "Not bad, par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] LOST: Same as last time, bogey
+  ** "Same as last time, bogey" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/ignored
+
+[5 over-block] LOST: Better than last time, I made par
+  ** "Better than last time, I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  read/ignored
+
+[5 over-block] LOST: Unlike yesterday I made par
+  ** "Unlike yesterday I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  read/ignored
+
+[5 over-block] LOST: I usually bogey this one but I made par
+  ** "I usually bogey this one but I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  read/ignored
+
+[5 over-block] LOST: I always struggle here but I made par
+  ** "I always struggle here but I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  read/ignored
+
+[5 over-block] ASKEDINSTEAD: Dave made bogey and I made par
+  ** "Dave made bogey and I made par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  ask_result/conflicting_results "What did you make on hole 3?"
+
+[5 over-block] ASKEDINSTEAD: Dave made par. I made bogey
+  ** "Dave made par. I made bogey" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  ask_result/conflicting_results "What did you make on hole 3?"
+
+[5 over-block] The group ahead was slow but I made par
+  ok "The group ahead was slow but I made par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] LOST: He got a six I got a five
+  ** "He got a six I got a five" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/other_golfer
+
+[5 over-block] Dave beat me, I had a six
+  ok "Dave beat me, I had a six" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] My buddy made par, I made double
+  ok "My buddy made par, I made double" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] That's a bogey for me
+  ok "That's a bogey for me" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: Bogey for me, par for Dave
+  ** "Bogey for me, par for Dave" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  ask_result/conflicting_results "What did you make on hole 3?"
+
+[5 over-block] Tapped in for par
+  ok "Tapped in for par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] Lipped out, bogey
+  ok "Lipped out, bogey" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] Missed the putt, bogey
+  ok "Missed the putt, bogey" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: Just missed birdie, tapped in for par
+  ** "Just missed birdie, tapped in for par" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  ask_target/unspecified_hole "Which hole was the par on?"
+
+[5 over-block] Lost my ball, made double
+  ok "Lost my ball, made double" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] Lost a ball and made a seven
+  ok "Lost a ball and made a seven" -> [1:4; 2:4; 3:7 D]  commit/recognised
+
+[5 over-block] Went in the water, made a six
+  ok "Went in the water, made a six" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] Boogie
+  ok "Boogie" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] I got a boogie
+  ok "I got a boogie" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] Got a birdy
+  ok "Got a birdy" -> [1:4; 2:4; 3:3 D]  commit/recognised
+
+[5 over-block] I made a bogie
+  ok "I made a bogie" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] LOST: Hit my new seven iron
+  ** "Hit my new seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] LOST: Hit my old nine iron
+  ** "Hit my old nine iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,9I]  read/ignored
+
+[5 over-block] LOST: I love this seven iron, hit it great
+  ** "I love this seven iron, hit it great" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] Found the green with my nine iron
+  ok "Found the green with my nine iron" -> [1:4; 2:4; 3:D,9I]  commit/recognised +note
+
+[5 over-block] Found the bunker with a seven iron
+  ok "Found the bunker with a seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised +note
+
+[5 over-block] Left it short with the eight iron
+  ok "Left it short with the eight iron" -> [1:4; 2:4; 3:D,8I]  commit/recognised +note
+
+[5 over-block] LOST: I left my seven iron short
+  ** "I left my seven iron short" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] LOST: Lost my seven iron right
+  ** "Lost my seven iron right" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] Lost it right with the five iron
+  ok "Lost it right with the five iron" -> [1:4; 2:4; 3:D,5I]  commit/recognised +note
+
+[5 over-block] LOST: Forgot to tell you I hit seven iron
+  ** "Forgot to tell you I hit seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] ASKEDINSTEAD: I had 150 left so I hit seven iron
+  ** "I had 150 left so I hit seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  ask_result/strokes_range "What did you make on hole 3?"
+
+[5 over-block] LOST: Like always I hit seven iron
+  ** "Like always I hit seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] The group ahead is slow, I hit seven iron
+  ok "The group ahead is slow, I hit seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] LOST: Dave hit eight iron and I hit nine iron
+  ** "Dave hit eight iron and I hit nine iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,9I]  read/ignored
+
+[5 over-block] LOST: Dave hit driver, I hit seven iron
+  ** "Dave hit driver, I hit seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/ignored
+
+[5 over-block] Had to hit seven iron
+  ok "Had to hit seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] LOST: I wanted a draw but hit a seven iron
+  ** "I wanted a draw but hit a seven iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/intent
+
+[5 over-block] LOST: Supposed to be a nine iron but I hit eight iron
+  ** "Supposed to be a nine iron but I hit eight iron" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,8I]  read/ignored
+
+[5 over-block] Seven iron, pured it
+  ok "Seven iron, pured it" -> [1:4; 2:4; 3:D,7I]  commit/detail_with_remark +note
+
+[5 over-block] Chunked my seven iron
+  ok "Chunked my seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised +note
+
+[5 over-block] Seven iron left of the green
+  ok "Seven iron left of the green" -> [1:4; 2:4; 3:D,7I]  commit/recognised +note
+
+[5 over-block] Seven iron to the back of the green
+  ok "Seven iron to the back of the green" -> [1:4; 2:4; 3:D,7I]  commit/recognised +note
+
+[5 over-block] Seven iron over the green
+  ok "Seven iron over the green" -> [1:4; 2:4; 3:D,7I]  commit/recognised +note
+
+[5 over-block] Took seven iron
+  ok "Took seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] Went with the seven iron
+  ok "Went with the seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] That was a seven iron
+  ok "That was a seven iron" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] Used the sand wedge from the bunker
+  ok "Used the sand wedge from the bunker" -> [1:4; 2:4; 3:D,SW]  commit/recognised +note
+
+[5 over-block] Punched out with a five iron
+  ok "Punched out with a five iron" -> [1:4; 2:4; 3:D,5I]  commit/recognised
+
+[5 over-block] Seven iron from 150
+  ok "Seven iron from 150" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] Seven iron 150
+  ok "Seven iron 150" -> [1:4; 2:4; 3:D,7I]  commit/recognised
+
+[5 over-block] Seven iron again
+  ok "Seven iron again" -> [1:4; 2:4; 3:D,7I]  commit/clubs_only
+
+[5 over-block] LOST: Hit seven iron, want another beer
+  ** "Hit seven iron, want another beer" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D,7I]  read/intent
+
+[5 over-block] Two putted
+  ok "Two putted" -> [1:4; 2:4; 3:D p2]  commit/recognised
+
+[5 over-block] Three putts, brutal
+  ok "Three putts, brutal" -> [1:4; 2:4; 3:D p3]  commit/detail_with_remark
+
+[5 over-block] LOST: I two putted like always
+  ** "I two putted like always" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D p2]  read/ignored
+
+[5 over-block] LOST: Chipped it close
+  ** "Chipped it close" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D c1]  read/ignored
+
+[5 over-block] Chipped onto the green
+  ok "Chipped onto the green" -> [1:4; 2:4; 3:D c1]  commit/recognised +note
+
+[5 over-block] Pitched it to ten feet
+  ok "Pitched it to ten feet" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[6 rounds] round A: short talker
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ok "Two putts" -> [1:D,7I p2]  commit/recognised
+  ok "Par" -> [1:4 D,7I p2]  commit/recognised
+  ok "Three wood" -> [1:4 D,7I p2; 2:3W]  commit/recognised
+  ok "Nine iron" -> [1:4 D,7I p2; 2:3W,9I]  commit/recognised
+  ok "Chip" -> [1:4 D,7I p2; 2:3W,9I c1]  commit/recognised
+  ok "Two putts" -> [1:4 D,7I p2; 2:3W,9I p2 c1]  commit/recognised
+  ok "Bogey" -> [1:4 D,7I p2; 2:5 3W,9I p2 c1]  commit/recognised
+  ok "Eight iron" -> [1:4 D,7I p2; 2:5 3W,9I p2 c1; 3:8I]  commit/recognised
+  ok "Three putts" -> [1:4 D,7I p2; 2:5 3W,9I p2 c1; 3:8I p3]  commit/recognised
+  ok "Bogey" -> [1:4 D,7I p2; 2:5 3W,9I p2 c1; 3:4 8I p3]  commit/recognised
+
+[6 rounds] LOST: round B: storyteller
+  ok "Alright first tee, hit driver down the middle" -> [1:D]  commit/clubs_only
+  ok "Man it is hot today" -> [1:D]  read/ignored
+  ok "Hit a seven iron just short of the green" -> [1:D,7I]  commit/recognised +note
+  ** "Chipped up to about six feet" -> [1:D,7I] expected [1:D,7I c1]  read/ignored
+  ok "Dave is in the water again" -> [1:D,7I]  commit/remark +note
+  ** "Made the putt for par" -> [1:4 D,7I] expected [1:4 D,7I c1]  commit/recognised
+  ** "Pulled my driver left into the trees" -> [1:4 D,7I; 2:D] expected [1:4 D,7I c1; 2:D]  commit/recognised +note
+  ** "Punched out with a five iron" -> [1:4 D,7I; 2:D,5I] expected [1:4 D,7I c1; 2:D,5I]  commit/recognised
+  ** "Hit wedge onto the green" -> [1:4 D,7I; 2:D,5I,W] expected [1:4 D,7I c1; 2:D,5I,W]  commit/recognised +note
+  ** "Two putted for bogey" -> [1:4 D,7I; 2:5 D,5I,W p2] expected [1:4 D,7I c1; 2:5 D,5I,W p2]  commit/recognised
+  ok "You want a beer" -> [1:4 D,7I; 2:5 D,5I,W p2]  read/intent
+  ** "Hit six iron on the par three, found the bunker" -> [1:4 D,7I; 2:5 D,5I,W p2; 3:6I] expected [1:4 D,7I c1; 2:5 D,5I,W p2; 3:6I]  commit/detail_with_remark +note
+  ** "Blasted out with the sand wedge" -> [1:4 D,7I; 2:5 D,5I,W p2; 3:6I,SW] expected [1:4 D,7I c1; 2:5 D,5I,W p2; 3:6I,SW]  commit/clubs_only
+  ** "Two putts for a bogey" -> [1:4 D,7I; 2:5 D,5I,W p2; 3:4 6I,SW p2] expected [1:4 D,7I c1; 2:5 D,5I,W p2; 3:4 6I,SW p2]  commit/recognised
+
+[6 rounds] ASKEDINSTEAD: round C: score only with chatter
+  ok "I made a five on the first" -> [1:5]  commit/recognised
+  ok "Dave had a six" -> [1:5]  read/ignored
+  ok "These greens are slow" -> [1:5]  read/ignored
+  ok "Got a par" -> [1:5; 2:4]  commit/recognised
+  ok "What time is it" -> [1:5; 2:4]  read/chatter
+  ** "I shot a four on that one" -> [1:5; 2:4] expected [1:5; 2:4; 3:4]  ask_target/after_advance "Which hole was the 4 on? Hole 2 or hole 3?"
+  ** "Six for me" -> [1:5; 2:4] expected [1:5; 2:4; 3:4; 4:6]  ask_target/missing_target "Which hole was the 4 on? Hole 2 or hole 3?"
+  ok "Nice shot Mike" -> [1:5; 2:4]  read/ignored
+  ** "Ended up with a five" -> [1:5; 2:4; 3:5] expected [1:5; 2:4; 3:4; 4:6; 5:5]  commit/recognised
+  ** "Par again" -> [1:5; 2:4; 3:5] expected [1:5; 2:4; 3:4; 4:6; 5:5; 6:4]  ask_target/history "Which hole was the par on?"
+
+[6 rounds] round D: struggling
+  ok "Topped my driver" -> [1:D]  commit/recognised +note
+  ok "Hit three wood" -> [1:D,3W]  commit/recognised
+  ok "Seven iron into the bunker" -> [1:D,3W,7I]  commit/recognised +note
+  ok "Sand wedge still in the bunker" -> [1:D,3W,7I,SW]  commit/recognised +note
+  ok "Sand wedge out" -> [1:D,3W,7I,SW]  ask_sequence/same_club "Another Sand Wedge on hole 1. Was that one a mulligan?"
+  ok "no" -> [1:D,3W,7I,SW,SW]  commit/held_shot
+  ok "Two putts" -> [1:D,3W,7I,SW,SW p2]  commit/recognised
+  ok "Triple" -> [1:7 D,3W,7I,SW,SW p2]  commit/recognised
+  ok "Driver out of bounds" -> [1:7 D,3W,7I,SW,SW p2; 2:D]  commit/recognised
+  ok "Hit another driver" -> [1:7 D,3W,7I,SW,SW p2; 2:D]  ask_sequence/same_club "Back-to-back Driver on hole 2. Mulligan?"
+  ok "no that one counts" -> [1:7 D,3W,7I,SW,SW p2; 2:D,D]  commit/held_shot
+  ok "Hybrid up the fairway" -> [1:7 D,3W,7I,SW,SW p2; 2:D,D,H]  commit/recognised +note
+  ok "Pitching wedge on" -> [1:7 D,3W,7I,SW,SW p2; 2:D,D,H,PW]  commit/recognised
+  ok "Made a seven" -> [1:7 D,3W,7I,SW,SW p2; 2:7 D,D,H,PW]  commit/recognised
+
+[6 rounds] LOST: round E: score then detail
+  ok "Par on one" -> [1:4]  commit/recognised
+  ok "Hit my driver about 250" -> [1:4; 2:D]  commit/clubs_only
+  ok "Eight iron to ten feet" -> [1:4; 2:D,8I]  commit/recognised
+  ok "Rolled it in for birdie" -> [1:4; 2:3 D,8I]  commit/recognised
+  ok "Heck yeah" -> [1:4; 2:3 D,8I]  read/ignored
+  ok "Five wood off the tee" -> [1:4; 2:3 D,8I; 3:5W]  commit/recognised
+  ok "Gap wedge to the fringe" -> [1:4; 2:3 D,8I; 3:5W,GW]  commit/recognised +note
+  ** "Putted from the fringe" -> [1:4; 2:3 D,8I; 3:5W,GW] expected [1:4; 2:3 D,8I; 3:5W,GW p1]  commit/remark +note
+  ** "Then two more putts" -> [1:4; 2:3 D,8I; 3:5W,GW] expected [1:4; 2:3 D,8I; 3:5W,GW p3]  read/ignored
+  ** "So a bogey" -> [1:4; 2:3 D,8I; 3:5W,GW] expected [1:4; 2:3 D,8I; 3:5 5W,GW p3]  ask_target/earlier_reference "Which hole was that on?"
+
+[2 context] WRONG: You got a birdie
+  ** "You got a birdie" -> [1:4; 2:4; 3:3] expected [1:4; 2:4]  commit/recognised
+
+[2 context] WRONG: Nice you made par
+  ** "Nice you made par" -> [1:4; 2:4; 3:4] expected [1:4; 2:4]  commit/recognised
+
+[2 context] WRONG: You two putted
+  ** "You two putted" -> [1:4; 2:4; 3:p2] expected [1:4; 2:4]  commit/recognised
+
+[2 context] You chipped it close
+  ok "You chipped it close" -> [1:4; 2:4]  read/ignored
+
+[2 context] You hit seven iron there
+  ok "You hit seven iron there" -> [1:4; 2:4]  read/ignored
+
+[2 context] WRONG: You had a five
+  ** "You had a five" -> [1:4; 2:4; 3:5] expected [1:4; 2:4]  commit/recognised
+
+[2 context] EXTRAQ: Looks like you made bogey
+  Q  "Looks like you made bogey" -> [1:4; 2:4]  confirm/hedged "Bogey, 5 on hole 3?"
+
+[2 context] WRONG: Grab my seven iron
+  ** "Grab my seven iron" -> [1:4; 2:4; 3:7I] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] Give me the nine iron
+  ok "Give me the nine iron" -> [1:4; 2:4]  read/question
+
+[2 context] WRONG: Pull the driver
+  ** "Pull the driver" -> [1:4; 2:4; 3:D] expected [1:4; 2:4]  commit/clubs_only
+
+[2 context] Can I borrow your sand wedge
+  ok "Can I borrow your sand wedge" -> [1:4; 2:4]  read/chatter
+
+[2 context] What about a seven iron
+  ok "What about a seven iron" -> [1:4; 2:4]  read/chatter
+
+[2 context] Looks like a nine iron to me
+  ok "Looks like a nine iron to me" -> [1:4; 2:4]  read/ignored
+
+[2 context] Feels like a seven iron
+  ok "Feels like a seven iron" -> [1:4; 2:4]  read/ignored
+
+[2 context] Going for birdie
+  ok "Going for birdie" -> [1:4; 2:4]  read/intent
+
+[2 context] Putting for birdie
+  ok "Putting for birdie" -> [1:4; 2:4]  read/intent
+
+[2 context] EXTRAQ: Gotta make par
+  Q  "Gotta make par" -> [1:4; 2:4]  confirm/hedged "Par, 4 on hole 3?"
+
+[2 context] Trying to save par
+  ok "Trying to save par" -> [1:4; 2:4]  read/intent
+
+[1 authority] WRONG: moving: I am on hole four, then driver
+  ok "I made par" -> [1:4]  commit/recognised
+  ok "I'm on hole four" -> [1:4]  read/ignored
+  ** "Hit my driver" -> [1:4; 2:D] expected [1:4; 4:D]  commit/recognised
+  ** "I made par" -> [1:4; 2:4 D] expected [1:4; 4:4 D]  commit/recognised
+
+[1 authority] WRONG: moving: driver on hole four
+  ok "I made par" -> [1:4]  commit/recognised
+  ok "Hit my driver on hole four" -> [1:4; 4:D]  commit/recognised
+  ** "Seven iron" -> [1:4; 2:7I; 4:D] expected [1:4; 4:D,7I]  commit/recognised
+  ** "I made par" -> [1:4; 2:4 7I; 4:D] expected [1:4; 4:4 D,7I]  commit/recognised
+
+[1 authority] WRONG: moving: back nine style start
+  ok "Starting on number six today" -> []  read/ignored
+  ** "Driver" -> [1:D] expected [6:D]  commit/recognised
+  ** "Par" -> [1:4 D] expected [6:4 D]  commit/recognised
+
+[1 authority] WRONG: moving: did not play hole two
+  ok "I made par" -> [1:4]  commit/recognised
+  ok "We didn't play hole two" -> [1:4]  read/ignored
+  ** "Par" -> [1:4; 2:4] expected [1:4; 3:4]  commit/recognised
+
+[1 authority] WRONG: moving: score hole three, then drive
+  ok "I made par" -> [1:4]  commit/recognised
+  ok "Bogey on hole three" -> [1:4; 3:5]  commit/recognised
+  ** "Hit my driver" -> [1:4; 2:D; 3:5] expected [1:4; 3:5; 4:D]  commit/recognised
+
+[4 history] WRONG: club correction: Actually it was a six iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Actually it was a six iron" -> [1:D,7I,6I] expected [1:D,6I]  commit/recognised
+
+[4 history] WRONG: club correction: Sorry, six iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Sorry, six iron" -> [1:D,7I,6I] expected [1:D,6I]  commit/recognised
+
+[4 history] WRONG: club correction: Make that a six iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Make that a six iron" -> [1:D,7I,6I] expected [1:D,6I]  commit/recognised
+
+[4 history] ASKEDINSTEAD: club correction: Not seven iron, six iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Not seven iron, six iron" -> [1:D,7I] expected [1:D,6I]  ask_sequence/same_club "Back-to-back 7 Iron on hole 1. Mulligan?"
+
+[4 history] WRONG: club correction: Change that to a six iron
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Change that to a six iron" -> [1:D,7I,6I] expected [1:D,6I]  commit/recognised
+
+[4 history] LOST: spoken undo: Take that off
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Take that off" -> [1:D,7I] expected [1:D]  read/ignored
+
+[4 history] LOST: spoken undo: Undo
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Undo" -> [1:D,7I] expected [1:D]  read/ignored
+
+[4 history] LOST: spoken undo: Delete that last shot
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Delete that last shot" -> [1:D,7I] expected [1:D]  read/ignored
+
+[4 history] LOST: spoken undo: Cancel that
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Seven iron" -> [1:D,7I]  commit/recognised
+  ** "Cancel that" -> [1:D,7I] expected [1:D]  read/ignored
+
+[1 authority] WRONG: detail right after the score: With two putts
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ** "With two putts" -> [1:6 D; 2:p2] expected [1:6 D]  commit/recognised
+
+[1 authority] WRONG: detail right after the score: That was three putts
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ** "That was three putts" -> [1:6 D; 2:p3] expected [1:6 D]  commit/recognised
+
+[1 authority] detail right after the score: I had two putts there
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ok "I had two putts there" -> [1:6 D]  read/ignored
+
+[1 authority] WRONG: detail right after the score: And a penalty
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ** "And a penalty" -> [1:6 D; 2:x1] expected [1:6 D]  commit/recognised
+
+[1 authority] WRONG: detail right after the score: I chipped in
+  ok "Hit my driver" -> [1:D]  commit/recognised
+  ok "Double bogey" -> [1:6 D]  commit/recognised
+  ** "I chipped in" -> [1:6 D; 2:c1] expected [1:6 D]  commit/recognised
+
+[5 over-block] Chipped it to three feet
+  ok "Chipped it to three feet" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[5 over-block] Chipped it up there
+  ok "Chipped it up there" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[5 over-block] LOST: Nice little chip
+  ** "Nice little chip" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D c1]  read/ignored
+
+[5 over-block] Hit a chip shot
+  ok "Hit a chip shot" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[5 over-block] Chipped over the bunker
+  ok "Chipped over the bunker" -> [1:4; 2:4; 3:D c1]  commit/recognised +note
+
+[5 over-block] Pitched on
+  ok "Pitched on" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[5 over-block] Flopped it over the bunker
+  ok "Flopped it over the bunker" -> [1:4; 2:4; 3:D c1]  commit/recognised +note
+
+[5 over-block] Bladed the chip
+  ok "Bladed the chip" -> [1:4; 2:4; 3:D c1]  commit/recognised
+
+[5 over-block] Two chips
+  ok "Two chips" -> [1:4; 2:4; 3:D c2]  commit/recognised
+
+[5 over-block] LOST: Putted it close
+  ** "Putted it close" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D p1]  read/ignored
+
+[5 over-block] LOST: Lagged my putt
+  ** "Lagged my putt" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D p1]  commit/remark +note
+
+[5 over-block] LOST: Tapped it in
+  ** "Tapped it in" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D p1]  read/ignored
+
+[5 over-block] One putted
+  ok "One putted" -> [1:4; 2:4; 3:D p1]  commit/recognised
+
+[5 over-block] LOST: Drained the putt
+  ** "Drained the putt" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:D p1]  commit/remark +note
+
+[5 over-block] Three putt
+  ok "Three putt" -> [1:4; 2:4; 3:D p3]  commit/recognised
+
+[5 over-block] Had to take a drop, one penalty
+  ok "Had to take a drop, one penalty" -> [1:4; 2:4; 3:D x1]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: Par again
+  ** "Par again" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  ask_target/history "Which hole was the par on?"
+
+[5 over-block] Another par
+  ok "Another par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] Another bogey
+  ok "Another bogey" -> [1:4; 2:4; 3:5 D]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: Bogey again
+  ** "Bogey again" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  ask_target/history "Which hole was the bogey on?"
+
+[5 over-block] LOST: Back to back pars
+  ** "Back to back pars" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  read/ignored
+
+[5 over-block] Great par
+  ok "Great par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] Easy par
+  ok "Easy par" -> [1:4; 2:4; 3:4 D]  commit/recognised
+
+[5 over-block] Ugly double
+  ok "Ugly double" -> [1:4; 2:4; 3:6 D]  commit/recognised
+
+[5 over-block] ASKEDINSTEAD: Par, thank god
+  ** "Par, thank god" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  confirm/qualifying_remark "Par, 4 on hole 3?"
+
+[5 over-block] ASKEDINSTEAD: Bogey, I suck
+  ** "Bogey, I suck" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  confirm/qualifying_remark "Bogey, 5 on hole 3?"
+
+[5 over-block] ASKEDINSTEAD: Made par, let us go
+  ** "Made par, let us go" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:4 D]  confirm/qualifying_remark "Par, 4 on hole 3?"
+
+[5 over-block] LOST: Snowman
+  ** "Snowman" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:8 D]  read/ignored
+
+[5 over-block] I got an eight
+  ok "I got an eight" -> [1:4; 2:4; 3:8 D]  commit/recognised
+
+[5 over-block] LOST: Just a five
+  ** "Just a five" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/ignored
+
+[5 over-block] LOST: Five
+  ** "Five" -> [1:4; 2:4; 3:D] expected [1:4; 2:4; 3:5 D]  read/ignored
+
+[5 over-block] Took a seven
+  ok "Took a seven" -> [1:4; 2:4; 3:7 D]  commit/recognised
+
+┌───────────────┬───────────┬───────┬─────────────────┬───────────┬────────────────┬───────┬──────┬──────────────┬────────┬──────────────┐
+│ (index)       │ sequences │ turns │ failedSequences │ questions │ extraQuestions │ wrong │ lost │ askedInstead │ extraQ │ totalsBroken │
+├───────────────┼───────────┼───────┼─────────────────┼───────────┼────────────────┼───────┼──────┼──────────────┼────────┼──────────────┤
+│ 1 authority   │ 46        │ 152   │ 23              │ 31        │ 2              │ 17    │ 4    │ 1            │ 1      │ 0            │
+│ 2 context     │ 104       │ 104   │ 44              │ 18        │ 18             │ 27    │ 0    │ 0            │ 17     │ 0            │
+│ 3 sound-alike │ 65        │ 65    │ 27              │ 15        │ 15             │ 12    │ 0    │ 0            │ 15     │ 0            │
+│ 4 history     │ 44        │ 155   │ 22              │ 15        │ 1              │ 7     │ 13   │ 2            │ 0      │ 0            │
+│ 5 over-block  │ 105       │ 105   │ 45              │ 12        │ 12             │ 0     │ 33   │ 12           │ 0      │ 0            │
+│ 6 rounds      │ 5         │ 60    │ 3               │ 6         │ 3              │ 0     │ 2    │ 1            │ 0      │ 0            │
+└───────────────┴───────────┴───────┴─────────────────┴───────────┴────────────────┴───────┴──────┴──────────────┴────────┴──────────────┘
+sequences 369 turns 641 failed sequences needing unusual wording or timing 4
