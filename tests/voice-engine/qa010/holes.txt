@@ -1,0 +1,43 @@
+QA010 v1. Hole 1 fresh. Columns par, score, putts, chips, penalties; expected ordered shots; speech. D driver, H hybrid, I iron, W wood, PW/SW/GW wedges, A unnamed. # pin feet, @ putt starts, % chip finish feet, chip lie or holed if spoken also required. All counted. R join with spaces; even IDs use period-space and final period; multiples of 3 move last score to front. T split |. M first shot then R (IDs divisible by 4 first two then R). No answers. Zero questions allowed on explicit totals. Fully right requires correct score, cursor 2, ordered clubs, counts, stated details, no other hole, no unresolved or extra strokes, no questions. Wrong means wrong populated score, destination, extra or substituted action/club or replay, separate detail errors. Lost = missing actions at end, separate held-on-question.
+34210 6I167,pulled,rough %5|I tugged my 6 iron 167 yards into rough|I chipped to five feet|I two putted|I made four
+33110 9I119,short %2|nine iron 119 came up short of the green|chipped to two feet|one putt|par for me
+33200 7I154,green,#26 @26,4|my seven iron went 154 yards onto the green 26 feet from the pin|I missed a putt from 26 feet|I made the four footer|that was par
+32100 8I137,green,#7|eight iron went 137 on the green seven feet away|one putt for me|made birdie
+34210 5H179,bunker|hit my five hybrid 179 into a greenside bunker|chipped onto the green|two putts today|I got a bogey
+34101 6I161,water SW53,green|my 6 iron went 161 in the water|I took a penalty stroke there|sand wedge 53 onto the green|holed my putt|bogey for me
+34300 8I133,green|eight iron 133 hit the green|I took three putts|I got a four
+33200 PW108,green,#13|I flew my pitching wedge 108 yards onto the green 13 feet from the flag|two putts from there|made a three
+34110 7I148,pulled,bunker A,bunker|pulled my seven iron 148 into the bunker|splashed out into the next bunker|chipped it on the green|one putt to finish|I made four
+32010 9I126,short|nine iron went 126 short of the green|chipped it straight in|I made a two
+34200 4H188,rough SW39,green|hit four hybrid 188 into heavy rough|my sand wedge went 39 yards onto the green|took two putts|bogey
+33200 5I176,green,#32 @32,2|I knocked my five iron 176 yards on the green 32 feet from the cup|missed the first putt from 32 feet|holed the second from two feet|par
+44200 D257,fairway 9I128,green|driver went 257 yards and found the fairway|nine iron went 128 onto the green|two putts on that one|made par
+45210 D236,rough 7I151,short %9|my drive with the driver went 236 in the rough|seven iron 151 landed short of the green|I chipped it to nine feet|took two putts there|I shot five
+43100 3W218,fairway PW96,green,#6|I sent my three wood 218 down the middle|pitching wedge 96 on the green six feet from the pin|one putt was enough|I made birdie
+44300 D271,pure,green|crushed driver 271 onto the green|I needed three putts|that's a par
+45201 D244,water 8I134,green|driver 244 found water|one penalty stroke for that|eight iron 134 onto the green|two putts for me|bogey
+44110 D251,fairway GW92,short %3|I split the fairway with driver 251 yards|gap wedge 92 finished short of the green|chipped to three feet|sank the putt|made four
+45200 D229,trees 5I81,fairway PW114,green|driver 229 in the trees|punched a five iron 81 yards back to the fairway|pitching wedge 114 onto the green|two putts after that|I had five
+44200 5W204,rough 6I159,green,#19 @19,1|five wood 204 yards in the first cut|six iron 159 green 19 feet from the pin|my putt from 19 feet missed|tapped in from a foot|par
+45120 3H201,fairway 7I149,rough|I hit a three hybrid 201 up the fairway|seven iron 149 into the rough|I chipped into the fringe|I chipped onto the green|I took one putt|I made a five
+44200 D263,pure,fairway SW76,green|smoked the driver 263 yards in the fairway|sand wedge traveled 76 yards ending on the green|I two putted that|par
+45200 D242,bunker 6I122,rough GW63,green|driver 242 in a fairway bunker|six iron got out 122 yards to the rough|gap wedge 63 on the green|two putts total|bogey on one
+43100 4H185,fairway 8I139,green,#11|four hybrid 185 center fairway|eight iron 139 on the green eleven feet from the stick|I made one putt there|I got birdie
+46211 D233,water 7I157,short|driver 233 in the pond|that cost me a penalty stroke|seven iron 157 came up short of the green|chip onto the green|two putts in all|double bogey
+44200 D253,rough 9I124,green|driver ran out to 253 yards in rough|nine iron 124 found the putting surface|two putts on the hole|put me down for par
+45210 3W226,fairway 5H173,rough %12|three wood 226 in the fairway|five hybrid 173 in the rough|I chipped to a dozen feet|I two putted from there|made a bogey
+44110 D246,faded,rough PW105,thin,long|I cut my driver 246 yards into the rough|I bladed my pitching wedge 105 yards past the green|chip to the green|only one putt|a four for me
+44200 5W211,fairway 7I152,green,#17|I took five wood off the tee 211 yards fairway|seven iron 152 on the green 17 feet from the hole|I used two putts|even par on one
+45100 D221,trees 4I75,fairway 8I140,bunker SW18,green|I drove my driver 221 yards into the trees|four iron 75 yards back in play on the fairway|eight iron 140 into sand|sand wedge 18 yards onto the green|made my only putt|five on the first
+55200 D261,fairway 3W209,fairway PW89,green|driver 261 split the fairway|three wood 209 held the fairway|pitching wedge 89 hit the green|two putts to get down|I made par
+54200 D279,pure,fairway 5W215,green|I belted driver 279 yards down the middle|five wood 215 reached the green|two putts for a change|I made four
+56210 D243,rough 4H181,fairway 8I143,short|driver 243 in deep rough|four hybrid 181 to the fairway|eight iron 143 short of the green|I chipped up|I two putted|I made bogey
+55200 3W231,fairway 5I172,rough SW81,green|my three wood went 231 in the fairway|hit a five iron 172 into rough|sand wedge 81 green|I had two putts on this one|five
+56201 D255,fairway 3H193,water GW72,green|driver 255 yards right down the fairway|three hybrid 193 into water|add one penalty|gap wedge 72 landed on the green|two putts to end it|I got six
+55110 D266,rough 5W199,fairway PW98,short %4|I hit my driver 266 in the rough|five wood 199 up the fairway|pitching wedge 98 came up short of the green|I chipped to four feet|I made my putt|that's five
+56300 D250,rough 6I164,fairway 9I121,green|driver 250 finished in the rough|six iron 164 finished in the fairway|nine iron 121 finished on the green|I three putted this one|a bogey
+55200 D268,fairway 4H190,bunker SW48,green|driver 268 yards fairway|four hybrid 190 in the sand|sand wedge out 48 yards on the green|two putts and done|par on the first
+54100 D273,fairway 3W217,rough GW59,green,#5|driver 273 yards center of the fairway|three wood 217 through the fairway into the rough|gap wedge 59 on the green five feet from the cup|one putt there|birdie on one
+56210 D238,rough 5H178,fairway 7I150,long|driver went 238 into rough|five hybrid went 178 into the fairway|seven iron went 150 over the green|I chipped onto the putting surface|two putts after the chip|I made six
+55200 5W212,fairway 4H186,fairway 8I144,green|my five wood went 212 on the fairway|my four hybrid went 186 on the fairway|my eight iron went 144 on the green|two putts all told|I made five
+56200 D247,trees 6I91,fairway 5W203,rough SW68,green|driver 247 into trees|six iron 91 back onto the fairway|five wood 203 into rough|sand wedge 68 up on the green|I had two putts there|bogey on the first

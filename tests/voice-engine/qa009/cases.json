@@ -13,7 +13,7 @@
 {"id":"U12","turns":[["I chunked it short of the green","1 – strike=fat miss=short @1",0]]},
 {"id":"U13","turns":[["I hit my driver 244 yards","1 Driver 244 @1",0],["it landed in the right rough","1 Driver 244 lie=rough side=right @1",0]]},
 {"id":"U14","turns":[["I made five with a 7 iron 155 yards on the green","1 7 Iron 155 lie=green, score 5 @2",0]]},
-{"id":"U15","turns":[["driver 244 yards 9 iron 120 yards two putts birdie","empty @1",1],["yes","empty @1",1]]},
+{"id":"U15","turns":[["driver 244 yards 9 iron 120 yards two putts birdie","1 waiting Driver+9 Iron+putt+putt @1",1],["yes","1 waiting Driver+9 Iron+putt+putt @1",1]]},
 {"id":"U16","turns":[["I made par on hole one driver 221 yards 8 iron 122 yards two putts","1 Driver 221, 8 Iron 122, P2, score 4 @2",0]]},
 {"id":"U17","turns":[["I hit my 5 iron 171 yards","1 5 Iron 171 @1",0],["I hit my 5 iron 112 yards","1 5 Iron 171, waiting 5 Iron @1",1],["no","1 5 Iron 171, 5 Iron 112 @1",0]]},
 {"id":"U18","turns":[["I made one putt","1 P1 @1",0],["I made one putt","1 P1 @1",0]]},

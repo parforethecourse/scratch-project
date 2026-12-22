@@ -206,7 +206,7 @@ test('H003-24 Undo is blocked when a later edit changed the same hole', async ()
 test('H003-25 unclear replacement of an occupied hole is read back first', async () => {
   const r = rig(), o = await r.say(caseOf('H003-25').turn);
   assert.equal(o.kind, 'confirm'); assert.deepEqual(o.decision.changes.map(c => [c.hole, c.strokes]), [[3, 3]]);
-  assert.equal(o.say, 'Birdie, 3 on hole 3?');
+  assert.equal(o.say, 'Birdie, 3 on hole 3 instead of 4?');
   r.tick(1000); await r.say('Yes');
   const c = await r.card();
   assert.equal(c.holeData[3].score, 3); assert.equal(c.cursor, 5);
@@ -242,7 +242,7 @@ test('no, then the real result, saves the real result on the hole that was read 
   const r = rig(); await r.say('I made birdie on three');
   r.tick(800); const o = await r.say('No, it was a six');
   // QA-008 A4/B8: "no" revoked the first read-back, so the new value is read back once more; a yes saves it.
-  assert.equal(o.kind, 'confirm'); assert.equal(o.say, 'Double bogey, 6 on hole 3?');
+  assert.equal(o.kind, 'confirm'); assert.equal(o.say, 'Double bogey, 6 on hole 3 instead of 4?');
   assert.equal((await r.card()).holeData[3].score, 4, 'unchanged until the yes');
   r.tick(800); const y = await r.say('Yes');
   assert.equal(y.kind, 'commit'); assert.equal((await r.card()).holeData[3].score, 6);

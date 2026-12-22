@@ -1,0 +1,41 @@
+Model test holes v1, frozen 2026-12-22 before any prompt was written. Same columns and joining rules as qa010/holes.txt. Hole 1 fresh.
+34210 5I183,short %6|my five iron came down short of the green 183 yards|bumped a little chip up there to six feet|two putted from there|so four on that one
+44200 D248,fairway 8I146,green,#22|big drive with the driver 248 straight down the fairway|knocked an eight iron 146 onto the green about 22 feet away|lagged it close and tapped in, two putts|easy par
+45200 D231,rough 6I170,bunker SW28,green|lost the driver right 231 into the rough|six iron from there 170 and it caught the bunker|got out with the sand wedge 28 yards to the green|two putts for the bogey|five for me
+33200 8I142,green,#30|smooth eight iron 142 found the green 30 feet out|left the first one short and cleaned up the second, two putts|three
+43100 3W235,fairway GW101,green,#4|three wood off the tee 235 in the fairway|gap wedge from 101 to four feet on the green|rolled in the putt|birdie three
+55200 D270,fairway 4H205,rough PW62,green|launched the driver 270 down the fairway|went after it with the four hybrid 205 but it leaked into the rough|little pitching wedge 62 up on the green|two putts and out|par five
+34300 7I158,green|seven iron 158 on the green|putted three times from way back there|that's a four
+46211 D219,water 5I168,rough|driver 219 splashed in the water|dropped with a penalty stroke|five iron 168 out to the rough|chipped it on the green|two putts|six there
+44110 5W209,fairway 7I148,short %3|five wood 209 up the middle in the fairway|seven iron 148 just short of the green|nice chip to three feet|knocked in the putt|saved par
+45210 D255,trees 8I60,fairway|driver 255 but it's in the trees|chopped an eight iron 60 yards out to the fairway|chip and run onto the green|couple of putts|five
+56300 D244,fairway 5W198,fairway 9I125,green|good one off the tee, driver 244 fairway|five wood 198 also in the fairway|nine iron 125 onto the green|three jabs with the putter|bogey six
+32100 6I172,green,#9|six iron 172 pin high on the green nine feet left|drained it, one putt|two on the card
+44200 D262,rough PW110,green|let the big dog eat with the driver 262 but in the rough|pitching wedge 110 onto the green|two putts|four
+45120 4I190,fairway 6I165,rough|four iron off the tee 190 fairway|pulled a six iron 165 into the rough|first chip only got to the fringe|second chip ended up on the green|sunk the putt|scored a five
+55110 D281,fairway 3W224,rough PW71,short|pounded a driver 281 fairway|three wood 224 into the rough by the green|pitching wedge 71 but came up short of the green|pitched on with a chip|one putt|par
+33110 7I151,bunker|seven iron 151 plugged in the bunker|then I chipped it out to the green|one putt|three for par
+44200 D240,fairway 7I155,green|driver 240 fairway|seven iron 155 green|two putts|four
+47121 D227,ob D238,rough 6I160,short|driver 227 went out of bounds|one stroke penalty so I reloaded|driver again 238 this time in the rough|six iron 160 short of the green|chipped once and it stayed short, chipped again onto the green|one putt after all that|seven
+54200 D290,fairway 4I202,green,#40|absolutely nuked my driver 290 on the fairway|four iron 202 and I'm on the green 40 feet away|cozy two putt|birdie four
+45300 3H198,rough 8I138,green|three hybrid 198 trickled into the rough|eight iron 138 to the green|needed three to get down with the putter|bogey
+43010 D259,fairway 9I131,short|driver 259 in the fairway|nine iron 131 a touch short of the green|chipped in for birdie|a three
+34110 4H187,rough SW22,short|four hybrid 187 in the rough|sand wedge 22 yards still short of the green|chipped up close|made the putt for bogey|four
+44200 D233,bunker 5H176,green|driver 233 fairway bunker|clean strike with the five hybrid 176 to the green|two putts|walked off with par
+55200 D251,fairway 6I166,fairway 8I141,green,#12|driver 251 fairway|laid up with six iron 166 fairway|eight iron 141 on the green 12 feet|just missed the birdie putt, tap in, so two putts|five
+46310 D236,rough 9I119,rough|driver 236 rough|nine iron 119 from the rough into more rough|chip on to the green|three putts, ugly|double bogey
+33200 9I133,green,#18|ripped nine iron 133 onto the green 18 feet behind the hole|two putts no drama|par three
+45200 5W215,trees PW45,fairway 8I145,green|five wood 215 off into the trees|pitching wedge 45 yards sideways to the fairway|eight iron 145 on the green|couple putts|bogey five
+44110 D247,rough 7I150,long|driver 247 first cut of rough|seven iron flew it 150 and went long over the green|chipped back to the green|one putt|four thank you
+56201 D238,water 3W220,fairway 9I128,green|driver 238 in the hazard, water|penalty drop|three wood 220 fairway|nine iron 128 green|two putts|made six
+32100 PW109,green,#3|stuck a pitching wedge 109 to three feet on the green|one putt|birdie two
+44200 D266,fairway SW84,green|driver 266 middle of the fairway|sand wedge 84 onto the green|two putts from the back edge|par on the card
+45110 D228,rough 4H184,rough GW48,short|driver 228 into rough|four hybrid 184 more rough|gap wedge 48 fell short of the green|chip onto the green|one putt|took a five
+55200 3W238,fairway 3W221,fairway PW94,green|three wood off the tee 238 fairway|same club again three wood 221 fairway|pitching wedge 94 green|two putts|five
+34200 6I168,bunker SW19,green|six iron 168 buried in the bunker|sand wedge 19 yards out onto the green|two putts|four
+44300 D301,green|drove the green with the driver 301 yards|three putted it like a clown|par
+45210 D224,fairway 5I174,rough|driver only 224 but fairway|five iron 174 leaked into rough|chipped it on the green|two putts|bogey
+54110 D276,fairway 5W212,short|driver 276 fairway|five wood 212 finished short of the green|chip to a foot|one putt|birdie
+33200 5H181,green|five hybrid 181 rolled onto the green|two putts|three
+46200 D242,trees 7I70,rough 6I158,rough PW80,green|driver 242 trees|seven iron 70 punched into rough|six iron 158 still in rough|pitching wedge 80 finally on the green|two putts|six
+44200 4W217,fairway 9I127,green,#15|four wood 217 fairway|nine iron 127 green 15 feet|two putts|par

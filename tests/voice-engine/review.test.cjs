@@ -92,7 +92,9 @@ test('review cases through the store, including all holes and negative before-im
     await engine.handle({ id: 'a', owner, roundId, channel: 'speech', text: row.say, startedAt: T0 });
     const after = await store.load(owner, roundId);
     if (row.expect === 'no_write') {
-      if (!require('node:util').isDeepStrictEqual(after, card)) failures.push(row.say);
+      // Strokes that disagree with the score told with them wait on the open hole. Nothing is counted and no score is set.
+      const settled = (c) => Object.values(c.holeData).map(h => [h.score, h.shots, h.putts, h.chips, h.penalties, h.notes]);
+      if (!require('node:util').isDeepStrictEqual(settled(after), settled(card))) failures.push(row.say);
     } else {
       for (let h = 1; h <= card.holes; h++) {
         const expected = h === row.hole ? row.strokes : card.holeData[h].score;
