@@ -36,3 +36,88 @@ One idea was only half built: the card is one list, but three things still keep 
 ## Model test, offline only
 
 Rules alone against rules plus a small model that runs on the phone, on a new set of holes frozen before any prompt is written. The model never saves. Reported: fully right, wrong saves, questions, invented facts, download size, memory and seconds per turn. **There is no pass mark that puts it in the engine.** That is Ben's choice.
+
+---
+
+# Results, 2026-12-23
+
+**Still blocked for testers and live scoring.** The card-safety gaps QA-010 found are closed and hold in random testing. New wording is still far from good enough: on 40 new holes told three ways, the rules alone got 29 of 120 fully right. A small model that runs on the device helped clearly in the offline test, and never saved anything. Whether it goes into the engine is Ben's decision.
+
+| Verdict | What |
+|---|---|
+| **Approved** | Codex review of this branch. Ben's own diagnostic phone test, once he says to publish it. |
+| **Blocked** | Tester rounds and live scoring. |
+| **Deferred** | See the end. |
+
+## Against the targets
+
+| # | Target | Result |
+|---|---|---|
+| 1 | QA-010 probes | **Met.** All are stored-card tests in `card-safety.test.cjs` |
+| 2 | Direct reducer probes, permission table | **Met.** Five of five refused. Seven kinds of change against nine permissions |
+| 3 | Everything that changes is spoken | **Met.** 2,000 random sessions in the suite, 12,000 longer ones run once |
+| 4 | Nothing waits on a closed hole, one place per stroke, exact Undo | **Met.** Same sessions |
+| 5 | No strokes dropped without a word | **Met** for words the engine understands. It cannot know about words it did not hear as strokes |
+| 6 | Nothing else moves | **Met.** 690 engine and 204 app tests. Ben's log 0 of 15. Changes listed below |
+| 7 | QA-010's 42 holes again | M13, M17, M30 and T42 no longer save a wrong stroke or close early. My scorer finds 6 of 126 tellings with a wrong stroke, 8 before. All 6 come from misheard words (T7, M7, T14, M14, T31, T40). M14 is newly on the list: the phantom driver used to stay waiting and is now counted when the golfer talks on. Fully right stays 72 by my scorer, which is looser on details than Codex's 65 |
+
+## What the golfer will notice
+
+* A read-back or receipt says what changes: "a second Driver", "instead of 4", "holding 5 Wood".
+* The same club with the same distance, told twice as two separate memos, now asks "mulligan?" instead of being ignored.
+* "Taking a mulligan" can be called off with "no" or "I changed my mind", and undone.
+* Strokes that disagree with the score stay on the hole, uncounted, until the score is settled. "No" drops the score and says what is kept.
+* If a score closes a hole while shots are waiting, the app places them when only one reading adds up. Otherwise it asks "Was 5 Wood on hole 1 or hole 2?"
+* After Undo, an open question is asked again.
+
+## Changed expectations
+
+| Where | Before → now | Why |
+|---|---|---|
+| QA-009 U15, three review phrases | nothing stored → strokes shown as waiting, not counted | QA-010: held strokes existed only in memory |
+| QA-008 A19 | driver saved on hole 2 → asks which hole | QA-010 |
+| Two read-backs of a scored hole | "3 on hole 3?" → "3 on hole 3 instead of 4?" | The change is the message |
+| Permission tests | answers now carry a card version | Reducer rule |
+
+## Model test
+
+**Set-up.** 40 new holes and 30 lines of ordinary talk, committed before any prompt existed in `tests/voice-engine/model/`. The instructions were worked out on QA-010's holes, committed, then each model was run once. I wrote the holes, so this is not independent evidence. They are messier than earlier sets.
+
+**How it was used.** One reading per hole, at its end, and only when the strokes on the card do not add up to the score. A program throws the reading out unless its quotes, clubs and distances are in the golfer's words and it adds up. What is left would be **read back for a yes**, never saved.
+
+Strokes and score right, out of 80 (40 recaps, 40 shot by shot):
+
+| | Recaps (40) | Shot by shot (40) | Total | Wrong readings read back | Download | Memory | Seconds a hole |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Rules alone | 14 | 18 | **32** | | 0 | | 0 |
+| Rules + Qwen3 0.6B | 19 | 26 | **45** | 3 | 0.40 GB | 1.6 GB | 6.5 |
+| Rules + Qwen3.5 0.8B | 20 | 27 | **47** | 0 | 0.53 GB | 1.7 GB | 5.8 |
+| Rules + Qwen3.5 2B | 22 | 35 | **57** | 0 | 1.28 GB | 3.3 GB | 10.8 |
+
+Memory is the whole test program, model included. The rules alone saved wrong strokes on 9 of the 80 and no wrong score on hole 1, but one wrong score on hole 2 (first item under Known open).
+
+"Right with the model" needs one extra yes on each hole the model repaired. The rules' wrong-but-adds-up holes (R9, T3, T9) are not caught by this check.
+
+**Talk.** The model alone invents strokes from talk ("Mike two putted for par"). It must not listen to every memo. Reading only a finished hole that does not add up avoids most of that, but chatter inside such a hole was not tested.
+
+**On a phone.** Not tried. Speeds above are on a 4-core server.
+
+* A recent study reports that an iPhone Safari tab gets [under 500 MB](https://arxiv.org/html/2605.20706), and that phones ran only models up to 0.40 GB, writing 4 to 17 tokens a second. So the 0.4 GB model is the only one here that may fit the web app. The other two probably need a real iPhone app.
+* One hole needs about 140 tokens, so roughly 8 to 35 seconds on a phone at that speed.
+* WebKit has an [open bug](https://bugs.webkit.org/show_bug.cgi?id=311598) with this kind of work on iOS.
+* The download is once, and free. Safari [may delete it](https://webkit.org/?p=14403) if the site goes unused or the phone is short of space.
+
+**What this says.** The rules hear parts of a hole well. The model is better at the whole. Neither is good enough alone. If Ben wants to go on, the next step is a phone test of the 0.4 GB model's speed and memory on a page that saves nothing.
+
+## Known open
+
+* **New.** "Two putts for the bogey" and then "five for me" saves the bogey on hole 1 and a 5 on hole 2 (T3). A repeated score on an untouched hole needs a question.
+* **New.** "Nice putt" alone counts as a putt.
+* QA-010's wording misses, by instruction not worked on.
+* QA-008 round C: scores after an unanswered "which hole?" can drift.
+* A stroke missing from a scored hole is not mentioned.
+* **Deferred:** real phone and AirPods, personal bag names, editing a middle shot of a finished hole, server-side rules.
+
+## For Codex
+
+`node --test tests/voice-engine/*.test.cjs`, `node tests/voice-engine/qa010/run.cjs -v`. Model runs need `node-llama-cpp` (not a dependency here) and a GGUF file: `ev.mjs` runs one, `score.cjs` scores it. Raw outputs are in `tests/voice-engine/model/runs/`. Most useful: attack the permission table and the waiting strokes, and run the model on holes you wrote.

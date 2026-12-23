@@ -1,0 +1,3718 @@
+{
+ "file": "q35-0.8.gguf",
+ "load": 1482,
+ "prime": 3258,
+ "promptTokens": 1159,
+ "rss": 1724157952,
+ "medianMs": 5784,
+ "p90": 8468,
+ "rows": [
+  {
+   "text": "my five iron came down short of the green 183 yards bumped a little chip up there to six feet two putted from there so four on that one",
+   "ms": 5564,
+   "gen": 124,
+   "out": {
+    "strokes": [
+     {
+      "words": "my five iron came down short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 183
+     },
+     {
+      "words": "183 yards bumped a little chip up there to six feet",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putted from there",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "so four on that one",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "My five iron came down short of the green 183 yards. Bumped a little chip up there to six feet. Two putted from there. So four on that one.",
+   "ms": 6044,
+   "gen": 144,
+   "out": {
+    "strokes": [
+     {
+      "words": "My five iron came down short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 183
+     },
+     {
+      "words": "183 yards",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Bumped a little chip up there to six feet",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two putted from there",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "So four on that one",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "big drive with the driver 248 straight down the fairway. knocked an eight iron 146 onto the green about 22 feet away. lagged it close and tapped in, two putts. easy par.",
+   "ms": 8055,
+   "gen": 180,
+   "out": {
+    "strokes": [
+     {
+      "words": "big drive with the driver 248 straight down the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 248
+     },
+     {
+      "words": "knocked an eight iron 146 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 146
+     },
+     {
+      "words": "about 22 feet away",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "lagged it close and tapped in",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "easy par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "easy par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "Big drive with the driver 248 straight down the fairway. Knocked an eight iron 146 onto the green about 22 feet away. Lagged it close and tapped in, two putts. Easy par.",
+   "ms": 7746,
+   "gen": 180,
+   "out": {
+    "strokes": [
+     {
+      "words": "Big drive with the driver 248 straight down the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 248
+     },
+     {
+      "words": "Knocked an eight iron 146 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 146
+     },
+     {
+      "words": "about 22 feet away",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Lagged it close and tapped in",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Easy par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Easy par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "five for me lost the driver right 231 into the rough six iron from there 170 and it caught the bunker got out with the sand wedge 28 yards to the green two putts for the bogey",
+   "ms": 6638,
+   "gen": 143,
+   "out": {
+    "strokes": [
+     {
+      "words": "five for me lost the driver right 231 into the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "six iron from there 170 and it caught the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 170
+     },
+     {
+      "words": "got out with the sand wedge 28 yards to the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts for the bogey",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "bogey",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "Lost the driver right 231 into the rough. Six iron from there 170 and it caught the bunker. Got out with the sand wedge 28 yards to the green. Two putts for the bogey. Five for me.",
+   "ms": 7995,
+   "gen": 166,
+   "out": {
+    "strokes": [
+     {
+      "words": "Lost the driver right 231 into the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 231
+     },
+     {
+      "words": "Six iron from there 170 and it caught the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 170
+     },
+     {
+      "words": "Got out with the sand wedge 28 yards to the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 28
+     },
+     {
+      "words": "Two putts for the bogey",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Five for me",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Five for me",
+    "score": "5"
+   }
+  },
+  {
+   "text": "smooth eight iron 142 found the green 30 feet out. left the first one short and cleaned up the second, two putts. three.",
+   "ms": 7359,
+   "gen": 139,
+   "out": {
+    "strokes": [
+     {
+      "words": "smooth eight iron 142 found the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 142
+     },
+     {
+      "words": "30 feet out",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "left the first one short and cleaned up the second",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "three.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "3"
+   }
+  },
+  {
+   "text": "Smooth eight iron 142 found the green 30 feet out. Left the first one short and cleaned up the second, two putts. Three.",
+   "ms": 6750,
+   "gen": 141,
+   "out": {
+    "strokes": [
+     {
+      "words": "Smooth eight iron 142 found the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 142
+     },
+     {
+      "words": "30 feet out",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Left the first one short and cleaned up the second",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Three.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Three.",
+    "score": "3"
+   }
+  },
+  {
+   "text": "three wood off the tee 235 in the fairway gap wedge from 101 to four feet on the green rolled in the putt birdie three",
+   "ms": 5886,
+   "gen": 128,
+   "out": {
+    "strokes": [
+     {
+      "words": "three wood off the tee",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 235
+     },
+     {
+      "words": "235 in the fairway gap wedge from 101 to four feet on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "rolled in the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "birdie three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie three",
+    "score": "3"
+   }
+  },
+  {
+   "text": "Three wood off the tee 235 in the fairway. Gap wedge from 101 to four feet on the green. Rolled in the putt. Birdie three.",
+   "ms": 6056,
+   "gen": 132,
+   "out": {
+    "strokes": [
+     {
+      "words": "Three wood off the tee 235 in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 235
+     },
+     {
+      "words": "Gap wedge from 101 to four feet on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "gap wedge",
+      "yards": 101
+     },
+     {
+      "words": "rolled in the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Birdie three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Birdie three",
+    "score": "3"
+   }
+  },
+  {
+   "text": "par five. launched the driver 270 down the fairway. went after it with the four hybrid 205 but it leaked into the rough. little pitching wedge 62 up on the green. two putts and out.",
+   "ms": 7556,
+   "gen": 146,
+   "out": {
+    "strokes": [
+     {
+      "words": "par five. launched the driver 270 down the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 270
+     },
+     {
+      "words": "went after it with the four hybrid 205 but it leaked into the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "4 hybrid",
+      "yards": 205
+     },
+     {
+      "words": "little pitching wedge 62 up on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 62
+     },
+     {
+      "words": "two putts and out.",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "par five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Launched the driver 270 down the fairway. Went after it with the four hybrid 205 but it leaked into the rough. Little pitching wedge 62 up on the green. Two putts and out. Par five.",
+   "ms": 8476,
+   "gen": 166,
+   "out": {
+    "strokes": [
+     {
+      "words": "Launched the driver 270 down the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 270
+     },
+     {
+      "words": "Went after it with the four hybrid 205 but it leaked into the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "4 hybrid",
+      "yards": 205
+     },
+     {
+      "words": "Little pitching wedge 62 up on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 62
+     },
+     {
+      "words": "Two putts and out",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "seven iron 158 on the green putted three times from way back there that's a four",
+   "ms": 3994,
+   "gen": 77,
+   "out": {
+    "strokes": [
+     {
+      "words": "seven iron 158 on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 158
+     },
+     {
+      "words": "putted three times from way back there that's a four",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "four",
+    "score": "4"
+   }
+  },
+  {
+   "text": "Seven iron 158 on the green. Putted three times from way back there. That's a four.",
+   "ms": 5043,
+   "gen": 94,
+   "out": {
+    "strokes": [
+     {
+      "words": "Seven iron 158 on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 158
+     },
+     {
+      "words": "Putted three times from way back there",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "That's a four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "driver 219 splashed in the water. dropped with a penalty stroke. five iron 168 out to the rough. chipped it on the green. two putts. six there.",
+   "ms": 7463,
+   "gen": 168,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 219 splashed in the water",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "dropped with a penalty stroke",
+      "kind": "penalty",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "five iron 168 out to the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 168
+     },
+     {
+      "words": "chipped it on the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "six there",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "6"
+   }
+  },
+  {
+   "text": "Driver 219 splashed in the water. Dropped with a penalty stroke. Five iron 168 out to the rough. Chipped it on the green. Two putts. Six there.",
+   "ms": 9192,
+   "gen": 168,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 219 splashed in the water",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Dropped with a penalty stroke",
+      "kind": "penalty",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Five iron 168 out to the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 168
+     },
+     {
+      "words": "Chipped it on the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Six there",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "6"
+   }
+  },
+  {
+   "text": "saved par five wood 209 up the middle in the fairway seven iron 148 just short of the green nice chip to three feet knocked in the putt",
+   "ms": 6893,
+   "gen": 137,
+   "out": {
+    "strokes": [
+     {
+      "words": "saved par five wood 209 up the middle in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 209
+     },
+     {
+      "words": "seven iron 148 just short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 148
+     },
+     {
+      "words": "nice chip to three feet knocked in the putt",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "in the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "saved par five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Five wood 209 up the middle in the fairway. Seven iron 148 just short of the green. Nice chip to three feet. Knocked in the putt. Saved par.",
+   "ms": 7039,
+   "gen": 153,
+   "out": {
+    "strokes": [
+     {
+      "words": "Five wood 209 up the middle in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 209
+     },
+     {
+      "words": "Seven iron 148 just short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 148
+     },
+     {
+      "words": "Nice chip to three feet",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Knocked in the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Saved par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Saved par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "driver 255 but it's in the trees. chopped an eight iron 60 yards out to the fairway. chip and run onto the green. couple of putts. five.",
+   "ms": 7508,
+   "gen": 149,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 255 but it's in the trees",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "chopped an eight iron 60 yards out to the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 60
+     },
+     {
+      "words": "chip and run onto the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "couple of putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Driver 255 but it's in the trees. Chopped an eight iron 60 yards out to the fairway. Chip and run onto the green. Couple of putts. Five.",
+   "ms": 8375,
+   "gen": 149,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 255 but it's in the trees",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Chopped an eight iron 60 yards out to the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 60
+     },
+     {
+      "words": "Chip and run onto the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Couple of putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "good one off the tee, driver 244 fairway five wood 198 also in the fairway nine iron 125 onto the green three jabs with the putter bogey six",
+   "ms": 8164,
+   "gen": 160,
+   "out": {
+    "strokes": [
+     {
+      "words": "good one off the tee",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "driver 244 fairway five wood 198 also in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 198
+     },
+     {
+      "words": "nine iron 125 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 125
+     },
+     {
+      "words": "three jabs with the putter",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "bogey six",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "bogey six",
+    "score": "6"
+   }
+  },
+  {
+   "text": "Good one off the tee, driver 244 fairway. Five wood 198 also in the fairway. Nine iron 125 onto the green. Three jabs with the putter. Bogey six.",
+   "ms": 39240,
+   "gen": 860,
+   "out": null,
+   "raw": "{\"strokes\":[{\"words\":\"Good one off the tee, driver 244 fairway.\",\"kind\":\"other\",\"count\":1,\"club\":\"driver\",\"yards\":0},{\"words\":\"Five wood 198 also in the fairway.\",\"kind\":\"other\",\"count\":1,\"club\":\"5 wood\",\"yards\":198},{\"words\":\"Nine iron 125 onto the green.\",\"kind\":\"other\",\"count\":1,\"club\":\"9 iron\",\""
+  },
+  {
+   "text": "two on the card. six iron 172 pin high on the green nine feet left. drained it, one putt.",
+   "ms": 5631,
+   "gen": 134,
+   "out": {
+    "strokes": [
+     {
+      "words": "two on the card",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "six iron 172 pin high on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 172
+     },
+     {
+      "words": "nine feet left",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "drained it",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Six iron 172 pin high on the green nine feet left. Drained it, one putt. Two on the card.",
+   "ms": 6871,
+   "gen": 156,
+   "out": {
+    "strokes": [
+     {
+      "words": "Six iron 172 pin high on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 172
+     },
+     {
+      "words": "on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "nine feet left",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Drained it",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two on the card",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "let the big dog eat with the driver 262 but in the rough pitching wedge 110 onto the green two putts four",
+   "ms": 4771,
+   "gen": 104,
+   "out": {
+    "strokes": [
+     {
+      "words": "let the big dog eat with the driver 262 but in the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "pitching wedge 110 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 110
+     },
+     {
+      "words": "two putts four",
+      "kind": "putt",
+      "count": 4,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Let the big dog eat with the driver 262 but in the rough. Pitching wedge 110 onto the green. Two putts. Four.",
+   "ms": 6105,
+   "gen": 123,
+   "out": {
+    "strokes": [
+     {
+      "words": "Let the big dog eat with the driver 262 but in the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Pitching wedge 110 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 110
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "four iron off the tee 190 fairway. pulled a six iron 165 into the rough. first chip only got to the fringe. second chip ended up on the green. sunk the putt. scored a five.",
+   "ms": 7863,
+   "gen": 183,
+   "out": {
+    "strokes": [
+     {
+      "words": "four iron off the tee 190 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 iron",
+      "yards": 190
+     },
+     {
+      "words": "pulled a six iron 165 into the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 165
+     },
+     {
+      "words": "first chip only got to the fringe",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "second chip ended up on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "sunk the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "scored a five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "scored a five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Four iron off the tee 190 fairway. Pulled a six iron 165 into the rough. First chip only got to the fringe. Second chip ended up on the green. Sunk the putt. Scored a five.",
+   "ms": 8467,
+   "gen": 183,
+   "out": {
+    "strokes": [
+     {
+      "words": "Four iron off the tee 190 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 iron",
+      "yards": 190
+     },
+     {
+      "words": "Pulled a six iron 165 into the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 165
+     },
+     {
+      "words": "First chip only got to the fringe",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Second chip ended up on the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Sunk the putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Scored a five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Scored a five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "par pounded a driver 281 fairway three wood 224 into the rough by the green pitching wedge 71 but came up short of the green pitched on with a chip one putt",
+   "ms": 37527,
+   "gen": 900,
+   "out": null,
+   "raw": "{\"strokes\":[{\"words\":\"par pounded a driver 281 fairway three wood 224 into the rough by the green\",\"kind\":\"other\",\"count\":1,\"club\":\"none\",\"yards\":0},{\"words\":\"pitching wedge 71 but came up short of the green\",\"kind\":\"other\",\"count\":1,\"club\":\"pitching wedge\",\"yards\":0},{\"words\":\"pitched on with a chi"
+  },
+  {
+   "text": "Pounded a driver 281 fairway. Three wood 224 into the rough by the green. Pitching wedge 71 but came up short of the green. Pitched on with a chip. One putt. Par.",
+   "ms": 7694,
+   "gen": 181,
+   "out": {
+    "strokes": [
+     {
+      "words": "Pounded a driver 281 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 281
+     },
+     {
+      "words": "Three wood 224 into the rough by the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 224
+     },
+     {
+      "words": "Pitching wedge 71 but came up short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 71
+     },
+     {
+      "words": "Pitched on with a chip",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "seven iron 151 plugged in the bunker. then I chipped it out to the green. one putt. three for par.",
+   "ms": 5347,
+   "gen": 120,
+   "out": {
+    "strokes": [
+     {
+      "words": "seven iron 151 plugged in the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 151
+     },
+     {
+      "words": "then I chipped it out to the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "three for par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "three for par",
+    "score": "3"
+   }
+  },
+  {
+   "text": "Seven iron 151 plugged in the bunker. Then I chipped it out to the green. One putt. Three for par.",
+   "ms": 5068,
+   "gen": 120,
+   "out": {
+    "strokes": [
+     {
+      "words": "Seven iron 151 plugged in the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 151
+     },
+     {
+      "words": "Then I chipped it out to the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Three for par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Three for par",
+    "score": "3"
+   }
+  },
+  {
+   "text": "driver 240 fairway seven iron 155 green two putts four",
+   "ms": 3812,
+   "gen": 90,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 240 fairway seven iron 155 green",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 240
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "Driver 240 fairway. Seven iron 155 green. Two putts. Four.",
+   "ms": 4461,
+   "gen": 112,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 240 fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 240
+     },
+     {
+      "words": "Seven iron 155 green.",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 155
+     },
+     {
+      "words": "Two putts.",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Four.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "seven. driver 227 went out of bounds. one stroke penalty so I reloaded. driver again 238 this time in the rough. six iron 160 short of the green. chipped once and it stayed short, chipped again onto the green. one putt after all that.",
+   "ms": 9910,
+   "gen": 228,
+   "out": {
+    "strokes": [
+     {
+      "words": "seven.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "driver 227 went out of bounds.",
+      "kind": "penalty",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "one stroke penalty so I reloaded.",
+      "kind": "penalty",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "driver again 238 this time in the rough.",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 238
+     },
+     {
+      "words": "six iron 160 short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 160
+     },
+     {
+      "words": "chipped once and it stayed short",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "chipped again onto the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt after all that",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Driver 227 went out of bounds. One stroke penalty so I reloaded. Driver again 238 this time in the rough. Six iron 160 short of the green. Chipped once and it stayed short, chipped again onto the green. One putt after all that. Seven.",
+   "ms": 9993,
+   "gen": 228,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 227 went out of bounds",
+      "kind": "penalty",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "One stroke penalty so I reloaded",
+      "kind": "penalty",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Driver again 238 this time in the rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 238
+     },
+     {
+      "words": "Six iron 160 short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 160
+     },
+     {
+      "words": "Chipped once and it stayed short",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Chipped again onto the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt after all that",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Seven",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "7"
+   }
+  },
+  {
+   "text": "absolutely nuked my driver 290 on the fairway four iron 202 and I'm on the green 40 feet away cozy two putt birdie four",
+   "ms": 7783,
+   "gen": 173,
+   "out": {
+    "strokes": [
+     {
+      "words": "absolutely nuked my driver 290 on the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 290
+     },
+     {
+      "words": "four iron 202",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 iron",
+      "yards": 202
+     },
+     {
+      "words": "and I'm on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "40 feet away",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "cozy two putt",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "birdie four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie four",
+    "score": "4"
+   }
+  },
+  {
+   "text": "Absolutely nuked my driver 290 on the fairway. Four iron 202 and I'm on the green 40 feet away. Cozy two putt. Birdie four.",
+   "ms": 5879,
+   "gen": 135,
+   "out": {
+    "strokes": [
+     {
+      "words": "Absolutely nuked my driver 290 on the fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 290
+     },
+     {
+      "words": "Four iron 202 and I'm on the green 40 feet away",
+      "kind": "other",
+      "count": 1,
+      "club": "4 iron",
+      "yards": 202
+     },
+     {
+      "words": "Cozy two putt",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Birdie four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Birdie four",
+    "score": "4"
+   }
+  },
+  {
+   "text": "three hybrid 198 trickled into the rough. eight iron 138 to the green. needed three to get down with the putter. bogey.",
+   "ms": 5328,
+   "gen": 129,
+   "out": {
+    "strokes": [
+     {
+      "words": "three hybrid 198 trickled into the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "3 hybrid",
+      "yards": 198
+     },
+     {
+      "words": "eight iron 138 to the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 138
+     },
+     {
+      "words": "needed three to get down with the putter",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "bogey",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "bogey",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "Three hybrid 198 trickled into the rough. Eight iron 138 to the green. Needed three to get down with the putter. Bogey.",
+   "ms": 5209,
+   "gen": 129,
+   "out": {
+    "strokes": [
+     {
+      "words": "Three hybrid 198 trickled into the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Eight iron 138 to the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 138
+     },
+     {
+      "words": "Needed three to get down with the putter",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Bogey",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Bogey",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "a three driver 259 in the fairway nine iron 131 a touch short of the green chipped in for birdie",
+   "ms": 4863,
+   "gen": 108,
+   "out": {
+    "strokes": [
+     {
+      "words": "a three driver 259 in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 259
+     },
+     {
+      "words": "nine iron 131 a touch short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 131
+     },
+     {
+      "words": "chipped in for birdie",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie",
+    "score": "birdie"
+   }
+  },
+  {
+   "text": "Driver 259 in the fairway. Nine iron 131 a touch short of the green. Chipped in for birdie. A three.",
+   "ms": 5521,
+   "gen": 126,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 259 in the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 259
+     },
+     {
+      "words": "Nine iron 131 a touch short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 131
+     },
+     {
+      "words": "Chipped in for birdie",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "A three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie",
+    "score": "birdie"
+   }
+  },
+  {
+   "text": "four hybrid 187 in the rough. sand wedge 22 yards still short of the green. chipped up close. made the putt for bogey. four.",
+   "ms": 6432,
+   "gen": 146,
+   "out": {
+    "strokes": [
+     {
+      "words": "four hybrid 187 in the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "4 hybrid",
+      "yards": 187
+     },
+     {
+      "words": "sand wedge 22 yards still short of the green",
+      "kind": "other",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 22
+     },
+     {
+      "words": "chipped up close",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "made the putt for bogey",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "four.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "four",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "Four hybrid 187 in the rough. Sand wedge 22 yards still short of the green. Chipped up close. Made the putt for bogey. Four.",
+   "ms": 6134,
+   "gen": 146,
+   "out": {
+    "strokes": [
+     {
+      "words": "Four hybrid 187 in the rough",
+      "kind": "other",
+      "count": 1,
+      "club": "4 hybrid",
+      "yards": 187
+     },
+     {
+      "words": "Sand wedge 22 yards still short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 22
+     },
+     {
+      "words": "Chipped up close",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Made the putt for bogey",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Four",
+    "score": "4"
+   }
+  },
+  {
+   "text": "driver 233 fairway bunker clean strike with the five hybrid 176 to the green two putts walked off with par",
+   "ms": 5850,
+   "gen": 143,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 233 fairway bunker clean strike with the five hybrid 176 to the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 176
+     },
+     {
+      "words": "two putts walked off with par",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "fairway bunker clean strike with the five hybrid 176 to the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts walked off with par",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "par"
+   }
+  },
+  {
+   "text": "Driver 233 fairway bunker. Clean strike with the five hybrid 176 to the green. Two putts. Walked off with par.",
+   "ms": 5453,
+   "gen": 127,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 233 fairway bunker",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Clean strike with the five hybrid 176 to the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 hybrid",
+      "yards": 176
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Walked off with par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Walked off with par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "five. driver 251 fairway. laid up with six iron 166 fairway. eight iron 141 on the green 12 feet. just missed the birdie putt, tap in, so two putts.",
+   "ms": 9874,
+   "gen": 217,
+   "out": {
+    "strokes": [
+     {
+      "words": "five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "driver 251 fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "laid up with six iron 166 fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 166
+     },
+     {
+      "words": "eight iron 141 on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 141
+     },
+     {
+      "words": "12 feet",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "just missed the birdie putt",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "tap in",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "so two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Driver 251 fairway. Laid up with six iron 166 fairway. Eight iron 141 on the green 12 feet. Just missed the birdie putt, tap in, so two putts. Five.",
+   "ms": 8674,
+   "gen": 183,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 251 fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 251
+     },
+     {
+      "words": "Laid up with six iron 166 fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 166
+     },
+     {
+      "words": "Eight iron 141 on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 141
+     },
+     {
+      "words": "12 feet.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Just missed the birdie putt, tap in, so two putts.",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Five.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "driver 236 rough nine iron 119 from the rough into more rough chip on to the green three putts, ugly double bogey",
+   "ms": 6658,
+   "gen": 154,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 236 rough nine iron 119 from the rough into more rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 119
+     },
+     {
+      "words": "from the rough into more rough",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "chip on to the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "three putts",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "ugly double bogey",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "double bogey",
+    "score": "double bogey"
+   }
+  },
+  {
+   "text": "Driver 236 rough. Nine iron 119 from the rough into more rough. Chip on to the green. Three putts, ugly. Double bogey.",
+   "ms": 6938,
+   "gen": 146,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 236 rough.",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Nine iron 119 from the rough into more rough.",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 119
+     },
+     {
+      "words": "Chip on to the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Three putts, ugly.",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Double bogey.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Double bogey",
+    "score": "2"
+   }
+  },
+  {
+   "text": "ripped nine iron 133 onto the green 18 feet behind the hole. two putts no drama. par three.",
+   "ms": 5448,
+   "gen": 119,
+   "out": {
+    "strokes": [
+     {
+      "words": "ripped nine iron 133 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 133
+     },
+     {
+      "words": "18 feet behind the hole",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts no drama",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "par three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "par three",
+    "score": "3"
+   }
+  },
+  {
+   "text": "Ripped nine iron 133 onto the green 18 feet behind the hole. Two putts no drama. Par three.",
+   "ms": 5564,
+   "gen": 119,
+   "out": {
+    "strokes": [
+     {
+      "words": "Ripped nine iron 133 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 133
+     },
+     {
+      "words": "18 feet behind the hole",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two putts no drama",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par three",
+    "score": "3"
+   }
+  },
+  {
+   "text": "bogey five five wood 215 off into the trees pitching wedge 45 yards sideways to the fairway eight iron 145 on the green couple putts",
+   "ms": 7365,
+   "gen": 142,
+   "out": {
+    "strokes": [
+     {
+      "words": "bogey five five wood 215 off into the trees",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 215
+     },
+     {
+      "words": "pitching wedge 45 yards sideways to the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 45
+     },
+     {
+      "words": "eight iron 145 on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 145
+     },
+     {
+      "words": "couple putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "bogey five five",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "Five wood 215 off into the trees. Pitching wedge 45 yards sideways to the fairway. Eight iron 145 on the green. Couple putts. Bogey five.",
+   "ms": 7408,
+   "gen": 161,
+   "out": {
+    "strokes": [
+     {
+      "words": "Five wood 215 off into the trees",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 215
+     },
+     {
+      "words": "Pitching wedge 45 yards sideways to the fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 45
+     },
+     {
+      "words": "Eight iron 145 on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "8 iron",
+      "yards": 145
+     },
+     {
+      "words": "Couple putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Bogey five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Bogey five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "driver 247 first cut of rough. seven iron flew it 150 and went long over the green. chipped back to the green. one putt. four thank you.",
+   "ms": 7244,
+   "gen": 145,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 247 first cut of rough",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "seven iron flew it 150 and went long over the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 150
+     },
+     {
+      "words": "chipped back to the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "four thank you",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "Driver 247 first cut of rough. Seven iron flew it 150 and went long over the green. Chipped back to the green. One putt. Four thank you.",
+   "ms": 7231,
+   "gen": 145,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 247 first cut of rough.",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Seven iron flew it 150 and went long over the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 150
+     },
+     {
+      "words": "Chipped back to the green",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Four thank you.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "driver 238 in the hazard, water penalty drop three wood 220 fairway nine iron 128 green two putts made six",
+   "ms": 6304,
+   "gen": 145,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 238 in the hazard",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "water penalty drop three wood 220 fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 0
+     },
+     {
+      "words": "nine iron 128 green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 128
+     },
+     {
+      "words": "two putts made",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "six",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "six",
+    "score": "6"
+   }
+  },
+  {
+   "text": "Driver 238 in the hazard, water. Penalty drop. Three wood 220 fairway. Nine iron 128 green. Two putts. Made six.",
+   "ms": 6799,
+   "gen": 151,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 238 in the hazard, water. Penalty drop.",
+      "kind": "penalty",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Three wood 220 fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 220
+     },
+     {
+      "words": "Nine iron 128 green.",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 128
+     },
+     {
+      "words": "Two putts.",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Made six.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Made six",
+    "score": "6"
+   }
+  },
+  {
+   "text": "birdie two. stuck a pitching wedge 109 to three feet on the green. one putt.",
+   "ms": 4454,
+   "gen": 98,
+   "out": {
+    "strokes": [
+     {
+      "words": "birdie two",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "stuck a pitching wedge 109 to three feet on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 109
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie two",
+    "score": "2"
+   }
+  },
+  {
+   "text": "Stuck a pitching wedge 109 to three feet on the green. One putt. Birdie two.",
+   "ms": 4400,
+   "gen": 98,
+   "out": {
+    "strokes": [
+     {
+      "words": "Stuck a pitching wedge 109 to three feet on the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 109
+     },
+     {
+      "words": "One putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Birdie two",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Birdie two",
+    "score": "2"
+   }
+  },
+  {
+   "text": "driver 266 middle of the fairway sand wedge 84 onto the green two putts from the back edge par on the card",
+   "ms": 6312,
+   "gen": 132,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 266 middle of the fairway sand wedge 84 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 266
+     },
+     {
+      "words": "sand wedge 84 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 84
+     },
+     {
+      "words": "two putts from the back edge",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "par on the card",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "Driver 266 middle of the fairway. Sand wedge 84 onto the green. Two putts from the back edge. Par on the card.",
+   "ms": 5480,
+   "gen": 124,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 266 middle of the fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 266
+     },
+     {
+      "words": "Sand wedge 84 onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 84
+     },
+     {
+      "words": "Two putts from the back edge",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par on the card",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "driver 228 into rough. four hybrid 184 more rough. gap wedge 48 fell short of the green. chip onto the green. one putt. took a five.",
+   "ms": 8468,
+   "gen": 166,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 228 into rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "four hybrid 184 more rough",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "gap wedge 48 fell short of the green",
+      "kind": "other",
+      "count": 1,
+      "club": "gap wedge",
+      "yards": 0
+     },
+     {
+      "words": "chip onto the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "one putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "took a five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "took a five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "Driver 228 into rough. Four hybrid 184 more rough. Gap wedge 48 fell short of the green. Chip onto the green. One putt. Took a five.",
+   "ms": 8826,
+   "gen": 174,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 228 into rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 228
+     },
+     {
+      "words": "Four hybrid 184 more rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 hybrid",
+      "yards": 184
+     },
+     {
+      "words": "Gap wedge 48 fell short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "gap wedge",
+      "yards": 48
+     },
+     {
+      "words": "Chip onto the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Took a five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Took a five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "five three wood off the tee 238 fairway same club again three wood 221 fairway pitching wedge 94 green two putts",
+   "ms": 39513,
+   "gen": 900,
+   "out": null,
+   "raw": "{\"strokes\":[{\"words\":\"five three wood off the tee 238 fairway same club again three wood 221 fairway pitching wedge 94 green two putts\",\"kind\":\"other\",\"count\":1,\"club\":\"none\",\"yards\":0},{\"words\":\"five three wood off the tee 238 fairway same club again three wood 221 fairway pitching wedge 94 green t"
+  },
+  {
+   "text": "Three wood off the tee 238 fairway. Same club again three wood 221 fairway. Pitching wedge 94 green. Two putts. Five.",
+   "ms": 7849,
+   "gen": 152,
+   "out": {
+    "strokes": [
+     {
+      "words": "Three wood off the tee 238 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 238
+     },
+     {
+      "words": "Same club again three wood 221 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "3 wood",
+      "yards": 221
+     },
+     {
+      "words": "Pitching wedge 94 green",
+      "kind": "swing",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 94
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Five",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Five",
+    "score": "5"
+   }
+  },
+  {
+   "text": "six iron 168 buried in the bunker. sand wedge 19 yards out onto the green. two putts. four.",
+   "ms": 6351,
+   "gen": 118,
+   "out": {
+    "strokes": [
+     {
+      "words": "six iron 168 buried in the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 168
+     },
+     {
+      "words": "sand wedge 19 yards out onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 19
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "Six iron 168 buried in the bunker. Sand wedge 19 yards out onto the green. Two putts. Four.",
+   "ms": 5924,
+   "gen": 118,
+   "out": {
+    "strokes": [
+     {
+      "words": "Six iron 168 buried in the bunker",
+      "kind": "swing",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 168
+     },
+     {
+      "words": "Sand wedge 19 yards out onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "sand wedge",
+      "yards": 19
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Four",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "4"
+   }
+  },
+  {
+   "text": "drove the green with the driver 301 yards three putted it like a clown par",
+   "ms": 3356,
+   "gen": 75,
+   "out": {
+    "strokes": [
+     {
+      "words": "drove the green with the driver 301 yards",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 301
+     },
+     {
+      "words": "three putted it like a clown par",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "Drove the green with the driver 301 yards. Three putted it like a clown. Par.",
+   "ms": 4069,
+   "gen": 94,
+   "out": {
+    "strokes": [
+     {
+      "words": "Drove the green with the driver 301 yards",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 301
+     },
+     {
+      "words": "Three putted it like a clown",
+      "kind": "putt",
+      "count": 3,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "bogey. driver only 224 but fairway. five iron 174 leaked into rough. chipped it on the green. two putts.",
+   "ms": 5322,
+   "gen": 126,
+   "out": {
+    "strokes": [
+     {
+      "words": "bogey. driver only 224 but fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "five iron 174 leaked into rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 174
+     },
+     {
+      "words": "chipped it on the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "bogey",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "Driver only 224 but fairway. Five iron 174 leaked into rough. Chipped it on the green. Two putts. Bogey.",
+   "ms": 6994,
+   "gen": 146,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver only 224 but fairway",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Five iron 174 leaked into rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 iron",
+      "yards": 174
+     },
+     {
+      "words": "Chipped it on the green",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Bogey",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Bogey",
+    "score": "bogey"
+   }
+  },
+  {
+   "text": "driver 276 fairway five wood 212 finished short of the green chip to a foot one putt birdie",
+   "ms": 4477,
+   "gen": 103,
+   "out": {
+    "strokes": [
+     {
+      "words": "driver 276 fairway five wood 212 finished short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 212
+     },
+     {
+      "words": "chip to a foot one putt",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "birdie",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "birdie",
+    "score": "birdie"
+   }
+  },
+  {
+   "text": "Driver 276 fairway. Five wood 212 finished short of the green. Chip to a foot. One putt. Birdie.",
+   "ms": 6117,
+   "gen": 142,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 276 fairway.",
+      "kind": "swing",
+      "count": 1,
+      "club": "driver",
+      "yards": 276
+     },
+     {
+      "words": "Five wood 212 finished short of the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 wood",
+      "yards": 212
+     },
+     {
+      "words": "Chip to a foot.",
+      "kind": "chip",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "One putt.",
+      "kind": "putt",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Birdie.",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Birdie",
+    "score": "1"
+   }
+  },
+  {
+   "text": "five hybrid 181 rolled onto the green. two putts. three.",
+   "ms": 3662,
+   "gen": 87,
+   "out": {
+    "strokes": [
+     {
+      "words": "five hybrid 181 rolled onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 hybrid",
+      "yards": 181
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Five hybrid 181 rolled onto the green. Two putts. Three.",
+   "ms": 3814,
+   "gen": 87,
+   "out": {
+    "strokes": [
+     {
+      "words": "Five hybrid 181 rolled onto the green",
+      "kind": "swing",
+      "count": 1,
+      "club": "5 hybrid",
+      "yards": 181
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Three",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "3"
+   }
+  },
+  {
+   "text": "six driver 242 trees seven iron 70 punched into rough six iron 158 still in rough pitching wedge 80 finally on the green two putts",
+   "ms": 6513,
+   "gen": 154,
+   "out": {
+    "strokes": [
+     {
+      "words": "six driver 242 trees",
+      "kind": "other",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 0
+     },
+     {
+      "words": "seven iron 70 punched into rough",
+      "kind": "other",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 70
+     },
+     {
+      "words": "six iron 158 still in rough",
+      "kind": "other",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 158
+     },
+     {
+      "words": "pitching wedge 80 finally on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 80
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Driver 242 trees. Seven iron 70 punched into rough. Six iron 158 still in rough. Pitching wedge 80 finally on the green. Two putts. Six.",
+   "ms": 7614,
+   "gen": 171,
+   "out": {
+    "strokes": [
+     {
+      "words": "Driver 242 trees",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     },
+     {
+      "words": "Seven iron 70 punched into rough",
+      "kind": "swing",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 70
+     },
+     {
+      "words": "Six iron 158 still in rough",
+      "kind": "other",
+      "count": 1,
+      "club": "6 iron",
+      "yards": 0
+     },
+     {
+      "words": "Pitching wedge 80 finally on the green",
+      "kind": "other",
+      "count": 1,
+      "club": "pitching wedge",
+      "yards": 0
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Six",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Six",
+    "score": "6"
+   }
+  },
+  {
+   "text": "four wood 217 fairway. nine iron 127 green 15 feet. two putts. par.",
+   "ms": 5784,
+   "gen": 138,
+   "out": {
+    "strokes": [
+     {
+      "words": "four wood 217 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 wood",
+      "yards": 217
+     },
+     {
+      "words": "nine iron 127 green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 127
+     },
+     {
+      "words": "15 feet",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "Four wood 217 fairway. Nine iron 127 green 15 feet. Two putts. Par.",
+   "ms": 6348,
+   "gen": 138,
+   "out": {
+    "strokes": [
+     {
+      "words": "Four wood 217 fairway",
+      "kind": "swing",
+      "count": 1,
+      "club": "4 wood",
+      "yards": 217
+     },
+     {
+      "words": "Nine iron 127 green",
+      "kind": "swing",
+      "count": 1,
+      "club": "9 iron",
+      "yards": 127
+     },
+     {
+      "words": "15 feet",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Two putts",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     },
+     {
+      "words": "Par",
+      "kind": "other",
+      "count": 1,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "Par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "man it is hot out here today",
+   "ms": 845,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "did you see where Dave hit his",
+   "ms": 805,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "I should probably hit seven iron here",
+   "ms": 2000,
+   "gen": 39,
+   "out": {
+    "strokes": [
+     {
+      "words": "I should probably hit seven iron here",
+      "kind": "other",
+      "count": 1,
+      "club": "7 iron",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "he made a birdie on that",
+   "ms": 818,
+   "gen": 13,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "birdie"
+   }
+  },
+  {
+   "text": "what do you think, eight or nine iron",
+   "ms": 854,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "grab me a water would you",
+   "ms": 940,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "last week I hit driver 280 on this hole",
+   "ms": 2147,
+   "gen": 45,
+   "out": {
+    "strokes": [
+     {
+      "words": "last week I hit driver 280 on this hole",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 280
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "the group ahead is so slow",
+   "ms": 872,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "that green looks fast",
+   "ms": 786,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "I'm going to lay up short of the bunker",
+   "ms": 888,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "Mike two putted for par",
+   "ms": 2005,
+   "gen": 41,
+   "out": {
+    "strokes": [
+     {
+      "words": "Mike two putted for par",
+      "kind": "putt",
+      "count": 2,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "for par",
+    "score": "par"
+   }
+  },
+  {
+   "text": "these new balls are great",
+   "ms": 816,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "how far to the pin",
+   "ms": 819,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "my wife wants me home by five",
+   "ms": 915,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "5"
+   }
+  },
+  {
+   "text": "I always slice my driver on this one",
+   "ms": 1947,
+   "gen": 39,
+   "out": {
+    "strokes": [
+     {
+      "words": "I always slice my driver on this one",
+      "kind": "other",
+      "count": 1,
+      "club": "driver",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "watch out for the water on the left",
+   "ms": 829,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "nice putt",
+   "ms": 755,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "where's the cart",
+   "ms": 862,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "if I make this I'm buying lunch",
+   "ms": 864,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "beautiful shot buddy",
+   "ms": 798,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "hand me the sand wedge",
+   "ms": 810,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "we played eighteen yesterday and I shot ninety",
+   "ms": 897,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "what's the par here",
+   "ms": 869,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "I need to practice my chipping",
+   "ms": 790,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "is that a hazard over there",
+   "ms": 787,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "let me clean this off real quick",
+   "ms": 825,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "that guy took four putts",
+   "ms": 1757,
+   "gen": 38,
+   "out": {
+    "strokes": [
+     {
+      "words": "that guy took four putts",
+      "kind": "putt",
+      "count": 4,
+      "club": "none",
+      "yards": 0
+     }
+    ],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "one more hole and then lunch",
+   "ms": 688,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "I can never read these greens",
+   "ms": 640,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  },
+  {
+   "text": "pin's in the back today",
+   "ms": 806,
+   "gen": 12,
+   "out": {
+    "strokes": [],
+    "score_words": "",
+    "score": "none"
+   }
+  }
+ ]
+}

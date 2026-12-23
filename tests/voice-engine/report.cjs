@@ -21,7 +21,7 @@ for (const [name, rows] of Object.entries(sets)) {
   const t = { saved: 0, wrongSave: 0, confirm: 0, asked: 0, silent: 0, wrongWrite: 0 };
   const notes = [];
   for (const r of pos) {
-    const d = P.decide(A.analyze(r.say), r.card, { now: T0 });
+    const d = P.decide(A.analyze(r.say), r.card, { now: T0, id: 'r' });
     if (r.holes) {
       const got = Object.fromEntries(d.changes.map(x => [String(x.hole), x.strokes]));
       if (P.writesScore(d) && JSON.stringify(got) === JSON.stringify(r.holes)) t.saved++; else if (P.writesScore(d)) { t.wrongSave++; notes.push(`WRONG SAVE  ${r.say}`); } else t.asked++;
@@ -39,7 +39,7 @@ for (const [name, rows] of Object.entries(sets)) {
     else { t.asked++; notes.push(`asked       ${r.say} -> ${d.say}`); }
   }
   for (const r of neg) {
-    const d = P.decide(A.analyze(r.say), r.card, { now: T0 });
+    const d = P.decide(A.analyze(r.say), r.card, { now: T0, id: 'r' });
     if (P.writesScore(d)) { t.wrongWrite++; notes.push(`WRONG WRITE ${r.say} -> ${JSON.stringify(d.changes.map(x => [x.hole, x.strokes]))}`); }
   }
   const pct = n => pos.length ? `${(100 * n / pos.length).toFixed(1)}%` : '-';
