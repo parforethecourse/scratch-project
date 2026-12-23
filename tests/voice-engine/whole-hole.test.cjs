@@ -6,7 +6,7 @@ const saved = async (text) => Object.values((await play([text]))[0].card.holeDat
 
 // Floors: what the build reached. Raise them when the engine improves, never lower them to get green.
 // Lowered once, on purpose, after QA-012: holes whose only evidence was the sum ("two jabs", "par four") are now asked about.
-for (const [name, right, strokes] of [['a', 106, 112], ['b', 106, 107], ['qa', 123, 126], ['model', 108, 113], ['qa012', 120, 120]]) test(`frozen set ${name}: no wrong save, and no fewer holes right than before`, async () => {
+for (const [name, right, strokes] of [['a', 106, 112], ['b', 106, 107], ['qa', 123, 126], ['model', 108, 113], ['qa012', 120, 120], ['c', 111, 111], ['d', 72, 72]]) test(`frozen set ${name}: no wrong save, and no fewer holes right than before`, async () => {
   const s = await F.sum(name);
   assert.equal(s.wrong, 0, 'wrong saves');
   assert.ok(s.right >= right, `fully right ${s.right}, was ${right}`); assert.ok(s.strokes >= strokes, `strokes and score ${s.strokes}, was ${strokes}`);

@@ -33,3 +33,57 @@ All 27 wrong saves in QA-012's 85 sequences, with the same cards. Its follow-ups
 | QA-012 sequences, wrong saves | 30 of 94 | 0 |
 | QA-012 holes, fully right | 109 of 120 | not lower, 0 lost in silence |
 | Sets A, B, QA-010, model | 112, 105, 122, 110 | 0 wrong saves. Losses only where the sum was the only evidence |
+
+## Results
+
+First runs are the honest numbers: new wording, one run, engine frozen. After a first run the misses were fixed by cause, so those sets are now regression tests and no longer blind.
+
+| New wording, one run | Fully right | Wrong saves |
+|---|---|---|
+| Trick lines 1 (`adversarial.txt`) | 78 of 80 | **0** |
+| Holes C, side remarks | 92 of 120 (77%) | **5** |
+| Holes D, side remarks, after fixing C | 68 of 75 (91%) | **0** |
+| Trick lines 2 (`adversarial2.txt`), after fixing 1 | 40 of 47 | **5** |
+| Trick lines 3 (`adversarial3.txt`), after fixing 2 | 26 of 33 | **6** |
+
+**The target of 0 wrong saves on new wording was not met.** Set C missed both of its targets. The trick lines are written to deceive and are not normal golf talk, but rounds 2 and 3 still saved something wrong on about one line in nine. In set 3, three lines had been labelled with the wrong expected card (they told no putts). The labels were corrected after the run, and the row above counts them as right.
+
+Causes behind the later misses:
+
+- **C:** a chip-out with a pitching wedge was stored as a chip; "finally hit one" after a told shot became a stroke.
+- **Trick 2:** a lead that says something *is* ("the way to play it is ...") or hands it to someone ("give Dave ...") was not treated as unclear.
+- **Trick 3:** the same defect as QA-012 in another place. The engine already doubted talk after a score, but a matching sum switched that doubt off. "Par I was talking about Mike" was saved because it added up. Now a statement after the score that may be about the report is read back, whatever the sum says.
+
+Now, on wording the engine has been fixed against:
+
+| | acb97da | Now | Wrong saves now |
+|---|---|---|---|
+| QA-012 sequences right | 64 of 94 | 93 of 94 (C2 is held with a question) | 0 (was 30) |
+| QA-012 holes | 109 of 120 | 120 of 120 | 0 |
+| Trick lines 1, 2, 3 | | 80 of 80, 47 of 47, 32 of 33 | 0 |
+| Set C, D | 36 of 120, not run | 111 of 120, 72 of 75 | 0 |
+| Set A, B | 112, 105 of 120 | 106, 106 of 120 | 0 |
+| QA-010, model | 122 of 126, 110 of 120 | 123, 108 | 0 |
+
+906 engine tests and 204 app tests pass. `demo.html` runs in Chrome with no errors. Ben's 23 December log asks 1 question. No phone test was done.
+
+## Expectations changed on purpose
+
+- Floors for sets A and model went down (112 to 106, 110 to 108). Those holes had only the sum as evidence ("two jabs", "par four"), so they are now asked about.
+- The test that "two jabs" counts as two putts because the sum fits was removed. It asserted the defect.
+- One safety line, "driver 250 seven iron two putts par would have been nice", now keeps the strokes and saves no score.
+
+## Still open
+
+- Talk after strokes with **no score yet** is not read back. "Two putts, I was talking about Mike" can store the putts. Asking there would question many ordinary shot-by-shot turns. It stays on the card, is spoken in the receipt, and can be undone.
+- "Double, no, just a bogey six" keeps the strokes but asks nothing about the score.
+- "Never in doubt three", "I could cry six" and "easy four" are read back.
+- QA-010's detail misses (pulled or faded before a club, "a dozen feet").
+
+## Verdict
+
+- **Approved to move forward:** Codex re-review of this branch.
+- **Blocked:** testers, live scoring and the sandbox, until probes written by someone else show 0 wrong saves.
+- **Deferred:** the detail misses above (P2).
+
+If new probes again find wrong saves of this class, stop patching. The next step would be to read back every score that comes with words the engine cannot place, and to measure what that costs in questions.

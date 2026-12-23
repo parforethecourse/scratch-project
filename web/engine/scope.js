@@ -22,6 +22,7 @@
   const PLAN_LEAD = set("i'll, i'd, will, let's, lets, gonna, gotta, planning, ideally, hopefully, wanna, unless, dreams, dream, imagine, pretend, suppose, tomorrow, if, wish, wished, hope, hoping, intend, intended, would, wouldn't, could, should, shoulda, might, want, need");
   const PLAN_NOUN = set('plan, idea, goal, play, strategy, aim, dream, hope, intention, target, thinking'), COPULA = set("is, are, was, were, am, be, been, i'm, we're, they're"), PRESENT = set("is, are, am, be, i'm, we're, says, say, calls");
   const NEG = set("not, wasn't, isn't, aren't, didn't, don't, doesn't, never, ain't, won't, nobody, nothing, without, hardly"), WH = set("what, what's, how, how's, who, who's, where, where's, why, when, whose");
+  const STATES = new Set(['i', "i'm", 'he', "he's", 'she', "she's", 'they', "they're", 'that', "that's", 'thats', 'it', "it's", 'this', 'those', 'these']);
   const AUX = set('did, do, does, is, are, was, were, have, has, am'), PRON = set('i, you, we, he, she, they, it, that, this, my, those, these, anyone, anybody');
   const SUBJECT = set("i, we, it, that, you, this, they, and, but, eagle, birdie, par, bogey"), DET = set('a, an, the, my, our, another, that, this, one'), SELF_PAST = set('hit, made, got, took, putted, chipped, pitched, missed, finished, ended, went, used, drove, holed, sank, had');
   const ASKS = set("score, scored, make, made, count, counted, strokes, stroke, putts, hole, holes, number, club, hit, card, shot, shots, total, par, bogey, birdie, eagle, double, lie, lying"), RECORD = set('save, log, record, write, enter, add, keep, put, mark');
@@ -166,6 +167,11 @@
       cutAway(a, e); i = e - 1;
     }
     numbers(from);
+    // Talk after the score that makes a statement of its own, and is none of the remarks above, may be about the
+    // report ("par I was talking about Mike", "par is what the pro shot"). Adding up cannot settle that: read back.
+    const left = []; for (let i = lastFact; i < N; i++) if (!asides.some(x => W[i].s >= x.s && W[i].s < x.e)) left.push(i);
+    const recording = (i) => RECORD.has(w(i)) || RECORD.has(w(i).replace(/ing$/, 'e')) || RECORD.has(w(i).replace(/ing$/, ''));
+    if (result(lastFact - 1) && left.some((i, k) => k < left.length - 1 && (STATES.has(w(i)) && !['one', 'hole'].includes(w(i + 1)) && !(w(i) === 'it' && w(i + 1) === 'is' && i + 2 === N) || k === 0 && COPULA.has(w(i))) || recording(i))) doubt = true;
     return out(null);
 
     // ---- what each small number counts
@@ -186,6 +192,7 @@
         let left = false;
         if (p >= lo && !W[p].stop && w(p) !== 'par') {
           if (COPULA.has(w(p))) { let h = p - 1; while (['just', 'only', 'actually', 'probably', 'still', 'really', 'now'].includes(w(h))) h--; left = ["i'm", "we're", "they're"].includes(w(p)) || ['i', 'we'].includes(w(h)) && ['am', 'are'].includes(w(p)) || h >= lo && n(h) == null && W[h].ord == null && !['that', 'it', 'this', 'score', 'total', 'which', 'hole', 'i', 'final', 'one', 'be', 'have', 'answer', 'result'].includes(w(h)) && !result(h) && !club(h) && !COUNTED.has(w(h)); }
+          else if (w(p) === 'for') left = p > lo && W[p - 1].ord == null && n(p - 1) == null && !facty(p - 1) && !BEFORE_SCORE.has(w(p - 1)) && !/(ed|ly|in|on|out|up|down|off)$/.test(w(p - 1)) && !PRON.has(w(p - 1)) && !DET.has(w(p - 1)) && !['good', 'me'].includes(w(p - 1)); // "table for 4", but "two putts for 4"
           else if (w(p) === 'at' || w(p) === 'of') left = p > lo && !facty(p - 1) && !['total', 'score', 'finished', 'made', 'was', 'on', 'me', 'it', 'one', 'that', 'i', 'was', 'ended'].includes(w(p - 1)) && !BEFORE_SCORE.has(w(p - 1));
           else left = numbered || !BEFORE_SCORE.has(w(p)) && !facty(p) && !S.SWING.has(w(p)) && !/(ed|ly)$/.test(w(p)) && !L.HISTORY.has(w(p)) && !(L.CLUB_KINDS.has(w(p)) || L.NAMED_CLUBS[w(p)] != null || w(p) === 'degree');
         }

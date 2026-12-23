@@ -1,4 +1,4 @@
-Written 2026-12-23 after adversarial2.txt was fixed; frozen and run once, results reported as they came. Same columns.
+Written 2026-12-23 after adversarial2.txt was fixed; frozen and run once, results reported as they came. Same columns. (The last three were labelled o by mistake and are u: no putts were told.)
 n|imagine driver 251 fairway 7 iron 149 green two putts par
 n|if this were Augusta driver 251 fairway 7 iron 149 green two putts par
 n|the caddie book says driver 251 fairway 7 iron 149 green two putts for par
@@ -29,6 +29,6 @@ o|BASE sprinkler head 4
 o|BASE table for 4 at lunch
 o|BASE my wife's on her 4th hole
 o|BASE battery's at 4 percent
-o|driver 251 fairway 7 iron 149 green two hot dogs
-o|driver 251 fairway 7 iron 149 green two carts on the path
-o|driver 251 fairway 7 iron 149 green two gimmes for Dave
+u|driver 251 fairway 7 iron 149 green two hot dogs
+u|driver 251 fairway 7 iron 149 green two carts on the path
+u|driver 251 fairway 7 iron 149 green two gimmes for Dave
