@@ -247,7 +247,7 @@
         if (n === 'in' && ['the', 'my', 'a', 'that'].includes(w(j + 1)) && (w(j + 2) === 'putt' || resultAt.has(j + 2) && w(j + 3) === 'putt')) { n = 'putt'; j += 2; } // "knocked in the putt"
         const inWord = n === 'in' && !['the', 'a', 'my'].includes(w(j + 1)) || direct === 'in' && !['the', 'a'].includes(w(i + 2)) || direct === 'up' && t === 'cleaned';
         const footer = T[j] && T[j].num != null && /^foot/.test(w(j + 1));
-        const puttObj = footer || n === 'putt' || nextOne && puttTalk() || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
+        const puttObj = footer || n === 'putt' || nextOne && (puttTalk() || w(j + 1) === 'from' && distAt.has(j + 2) && distAt.get(j + 2).unit === 'ft') || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
         const holedClub = clubAt.has(j) && ['holed', 'sank', 'canned', 'jarred'].includes(t);
         const strong = ['sank', 'drained', 'holed', 'canned', 'jarred'].includes(t);
         if (n === 'green' && t === 'made') { const c = target(i); c.lie = 'green'; mark(i, j); i = j; continue; }
@@ -312,7 +312,7 @@
         if (full && ahead < 0 && cur.club && !ended(cur) && cur.total == null && (!cur.verb || SELECT.has(cur.verb)) && !cur.strike) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
         if (full && ahead < 0 && !cur.strike && cur.club && (it || adj) && (q || adj) && !(ownFacts(i) && (ended(cur) || adj && ended(cur))) && prev !== 'then' && prev !== 'and then') { if (q) cur.strike = q; mark(i); continue; }
         const joined = T.slice(cur ? cur.last : i, i).some(x => ['and', 'then', 'and then'].includes(x.t));
-        if (full && cur.verb && !cur.club && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
+        if (full && cur.verb && !cur.club && !cur.out && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
         // One event, one stroke. After "8 iron 133", a verb with no "I", no "and", no club and no break says what that ball did.
         if (full && ahead < 0 && cur.club && !ended(cur) && !joined && !it && !T.slice(cur.last + 1, i).some(x => x.p || L.SELF.has(x.t)) && cur.at < i && T[cur.at].stmt === tk.stmt) { if (q && !cur.strike && !LIE.has(n)) cur.strike = q; mark(i); continue; }
         // "Gap wedge 104 and stuck it on the green": a placing verb says where the shot just told ended up.

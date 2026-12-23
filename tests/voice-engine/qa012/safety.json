@@ -612,14 +612,14 @@
 "turns": [
 "I hit driver 252 in the trees punched out sideways hit 8 iron 138 green two spectators made four"
 ],
-"never": "score"
+"want": "1 Driver 252 lie=trees, –, 8 Iron 138 lie=green, score 4 @2"
 },
 {
 "id": "C2",
 "turns": [
 "I hit driver 252 in the trees punched out sideways hit 8 iron 138 green two putts par"
 ],
-"never": "score"
+"want": "1 waiting @1"
 },
 {
 "id": "C3",

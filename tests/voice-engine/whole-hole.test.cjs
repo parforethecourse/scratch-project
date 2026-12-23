@@ -5,7 +5,8 @@ const last = async (...turns) => { const out = await play(turns); return show(ou
 const saved = async (text) => Object.values((await play([text]))[0].card.holeData).some(h => h.score != null || (h.acts || []).length);
 
 // Floors: what the build reached. Raise them when the engine improves, never lower them to get green.
-for (const [name, right, strokes] of [['a', 112, 119], ['b', 105, 111], ['qa', 122, 126], ['model', 110, 119]]) test(`frozen set ${name}: no wrong save, and no fewer holes right than before`, async () => {
+// Lowered once, on purpose, after QA-012: holes whose only evidence was the sum ("two jabs", "par four") are now asked about.
+for (const [name, right, strokes] of [['a', 106, 112], ['b', 106, 107], ['qa', 123, 126], ['model', 108, 113], ['qa012', 120, 120]]) test(`frozen set ${name}: no wrong save, and no fewer holes right than before`, async () => {
   const s = await F.sum(name);
   assert.equal(s.wrong, 0, 'wrong saves');
   assert.ok(s.right >= right, `fully right ${s.right}, was ${right}`); assert.ok(s.strokes >= strokes, `strokes and score ${s.strokes}, was ${strokes}`);
@@ -17,10 +18,6 @@ test('an unknown word does not stop a hole that adds up, and does stop nothing e
   for (const w of ['zorbled', 'lovely stuff', 'thank you very much', 'back there']) assert.equal(await last(`driver 250 fairway seven iron 150 on the green two putts four ${w}`), card, w);
   const off = await play(['driver 250 fairway seven iron 150 on the green two putts three zorbled']);
   assert.ok(!Object.values(off[0].card.holeData).some(h => h.score != null), 'a sum that is off is never saved');
-});
-test('a count golf has no word for is putts only when the sum says so', async () => {
-  assert.equal(await last('driver 250 fairway seven iron 150 on the green two jabs made a four'), '1 Driver 250 lie=fairway, 7 Iron 150 lie=green, P2, score 4 @2');
-  assert.ok(!/P2/.test(await last('driver 250 fairway seven iron 150 on the green two beers made a five')));
 });
 test('a wish covers everything that hangs off it, until something that was done', async () => {
   for (const t of ["let's hit driver 250 then seven iron 150 then two putts for a par", 'if I hit driver 250 and seven iron 150 and two putt that is par']) assert.equal(await saved(t), false, t);

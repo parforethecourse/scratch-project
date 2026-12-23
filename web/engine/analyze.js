@@ -13,10 +13,11 @@
   const shots = node ? require('./shots.js') : root.ScratchVoice.shots;
   const st = node ? require('./statements.js') : root.ScratchVoice.statements;
   const dm = node ? require('./vendor/double-metaphone.js').doubleMetaphone : root.ScratchVoice.doubleMetaphone;
-  const api = factory(lex, dm, shots, st);
+  const sc = node ? require('./scope.js') : root.ScratchVoice.scope;
+  const api = factory(lex, dm, shots, st, sc);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.analyze = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH, ST) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH, ST, SC) {
   'use strict';
 
   /**
@@ -279,6 +280,8 @@
   function analyze(text) {
     const soundAlike = [];
     text = fixSpeech(String(text || '').normalize('NFC'), soundAlike);
+    // What the words govern, before what they say: remarks beside the report come out, a plan or a "cancel that" stops it.
+    const heard = text, scope = SC.read(text, tokenize(text)); text = scope.text;
     const T = segment(tokenize(text));
     const W = (i) => (i >= 0 && i < T.length ? T[i] : null);
     const isWord = (tk, ...ws) => !!tk && !tk.p && ws.includes(tk.t);
@@ -287,7 +290,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, tokens: T, soundAlike,
+      text, heard, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, told: scope.told, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
@@ -382,7 +385,7 @@
         if (next && !next.p && soundAlike.some(x => x.everyday && x.outAt === next.s) && !L.PUTT_WORDS.has(next.t)) { role(i, 'quantity'); next.used = true; continue; }
         // "I had two birdies" counts birdies over a round. It is not a score of two.
         if (next && !next.p && n !== 1 && /s$/.test(next.t) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] != null) { role(i, 'aggregate'); next.used = true; next.role = 'modifier'; frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
-        if (next && !next.p && /^[a-z]{3,}s$/.test(next.t) && (!KNOWN.has(next.t) || L.PERSON_NOUNS.has(next.t)) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] == null || next && !next.p && strange(next) && next2 && !next2.p && /^[a-z]{3,}s$/.test(next2.t) && strange(next2)) { role(i, 'quantity'); next.used = true; if (!L.PERSON_NOUNS.has(next.t)) frame.tallied = [...(frame.tallied || []), { seg: tk.seg, value: n, quote: q(i, i + 1), at: i }]; continue; }
+        if (next && !next.p && /^[a-z]{3,}s$/.test(next.t) && (!KNOWN.has(next.t) || L.PERSON_NOUNS.has(next.t)) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] == null || next && !next.p && strange(next) && next2 && !next2.p && /^[a-z]{3,}s$/.test(next2.t) && strange(next2)) { role(i, 'quantity'); next.used = true; continue; }
         if (next && (next.t === 'over' || next.t === 'under') && n > 15) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; } // "150 over the green"
         if (next && (next.t === 'over' || next.t === 'under' || next.t === 'over par' || next.t === 'under par')) {
           role(i, 'relative'); const sign = next.t.startsWith('under') ? -1 : 1;
@@ -409,6 +412,7 @@
         // "bogey five": the number repeats the score word. A different number is a conflict and gets asked about.
         if (prev && L.RESULT_NOUNS[prev.t] != null && prev.t !== 'par' && n <= 15) { role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i - 1, i), via: 'count', at: i }); continue; }
         if (n > 20 && next && next.t === 'in') { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', left: true, quote: q(i), at: i }); continue; } // "had 155 in"
+        if (n > 20 && prev && ['had', 'have', 'got', 'was'].includes(prev.t) && next && isWord(next, 'to', 'from', 'out', 'yards', 'left')) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; } // "had 135 to the pin"
         const verbAt = prev && ARTICLES.has(prev.t) ? i - 2 : i - 1;
         const verb = W(verbAt);
         const arrow = verb && !verb.p && ((hasReplaceVerb && (verb.t === 'to' || verb.t === 'as')) || (verbAt === i - 2 && ['so', 'equals', 'total', 'totals'].includes(verb.t)));
@@ -491,7 +495,7 @@
       }
       if (L.CHIP_WORDS.has(t)) { frame.chipMentions.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if (L.PENALTY_WORDS.has(t)) { // "a penalty", "took another penalty", "plus penalty": one more event
-        if (!prev || prev.p || !['no', 'the', 'without', 'any', 'zero', 'that', 'my', 'his', 'her', 'their', 'avoid', 'avoided'].includes(prev.t) && !frame.negations?.length) frame.penalties.push({ seg: tk.seg, value: 1, event: true, quote: prev && !prev.p ? q(i - 1, i) : q(i), at: i });
+        if (!prev || prev.p || prev.t === 'my' && isWord(W(i - 2), 'took', 'take', 'taking', 'with') || !['no', 'the', 'without', 'any', 'zero', 'that', 'my', 'his', 'her', 'their', 'avoid', 'avoided'].includes(prev.t) && !frame.negations?.length) frame.penalties.push({ seg: tk.seg, value: 1, event: true, quote: prev && !prev.p ? q(i - 1, i) : q(i), at: i });
         continue;
       }
       // "Took a drop": a penalty only if the score says so (decide.js); a free drop costs nothing.

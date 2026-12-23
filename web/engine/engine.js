@@ -97,7 +97,18 @@
       // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
       const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
       if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
-      return fresh(frame, text, c, card);
+      return owned(await fresh(frame, text, c, card), frame, card);
+    }
+
+    /** Nothing heard is dropped in silence: a club said with its distance is on the card, or the golfer is told it is not. */
+    function owned(r, frame, card) {
+      if (!(frame.told || []).length || frame.scope || frame.wish || frame.moods.length || frame.question || frame.othersNamed || Object.values(frame.subjects).some(s => s === 'other' || s === 'group')) return r;
+      if (r.kind !== 'commit' && !(r.kind === 'read' && !r.say)) return r;
+      const on = Object.values((r.card || card).holeData).flatMap(h => H.actsOf(h)).filter(a => a.type === 'swing' || a.type === 'chip');
+      const lost = frame.told.filter(t => !on.some(a => [a.total, a.fromYd, a.pinYd, a.aboutYd].includes(t.total)));
+      if (!lost.length) return r;
+      const names = [...new Set(lost.map(t => `the ${frame.heard.slice(t.s, t.e)} ${t.total}`))].join(' and ');
+      return { ...r, say: `${r.say ? r.say + ' ' : ''}I didn't get ${names}. Please say it again.`, dropped: lost };
     }
 
     // ---------------------------------------------------------------- words said while a question is open

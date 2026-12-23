@@ -242,7 +242,10 @@
       const brk = !found && fresh.has(a.id) && (a.type === 'swing' || (sim.shots.length && sim.shots[sim.shots.length - 1].club === a.club)) ? SEQ.breaks(sim, a.club) : null;
       const retee = brk && brk.reason === 'same_club' && sim.again; // a penalty already says why the club was hit again
       sim.again = false;
-      if (brk && !retee) { found = { ...brk, club: a.club, id: a.id }; }
+      // Out of the trees with a short punch, then a long club: that is how the hole goes on, not a new hole.
+      const last = sim.last, usual = last ? SEQ.carry(last.club) : null, recovery = !!last && brk && brk.reason === 'longer_club' && last.total != null && last.lie !== 'green' && (last.total <= usual * 0.6 || sim.trouble && last.total <= usual * 0.8);
+      sim.trouble = !!last && ['trees', 'bunker', 'water'].includes(last.lie); sim.last = a;
+      if (brk && !retee && !recovery) { found = { ...brk, club: a.club, id: a.id }; }
       sim.shots.push({ club: a.club });
     }
     if (!found) return null;
@@ -274,7 +277,14 @@
   /** Is the score exactly the strokes told and stored? */
   const addsUp = (d, card) => d.changes.every(c => c.strokes != null && c.strokes === H.count(c.acts || H.actsOf(card.holeData[c.hole])));
 
+  /** What scope.js found the whole report to be: not a report of play here and now. */
+  const NOT_A_REPORT = { plan: null, past: null, other: null, cancel: 'Okay, not saved.', hold: 'Okay, take your time. Nothing saved yet.' };
   function core(frame, card, o) {
+    if (frame.scope in NOT_A_REPORT) return read(frame.scope === 'plan' ? 'intent' : frame.scope === 'other' ? 'other_golfer' : frame.scope, { say: NOT_A_REPORT[frame.scope] });
+    if (frame.scope === 'elsewhere' && o.forced == null) {
+      const a = card.lastAdvance, fresh = a && a.to === card.cursor && !H.strokes(H.actsOf(card.holeData[card.cursor])).length;
+      if (!(fresh && !frame.results.length)) return ask('ask_target', 'relative_hole', say.askTarget(what(ownFacts(frame))), { frame: { ...frame, scope: null } });
+    }
     const forced = o.forced ?? null, now = o.now, cur = card.cursor;
     const recent = forced == null && card.lastAdvance && now - card.lastAdvance.at <= RECENT_MS && card.lastAdvance.to === cur ? card.lastAdvance : null;
     if (frame.question && !frame.readCommand && !frame.holes.length && !frame.results.length && !frame.aboutRound) return read('chatter');
@@ -283,7 +293,7 @@
       return read('question', { readHole: hole, say: SP.answer(card, hole) });
     }
     if (frame.invalidNumber) return ask('ask_result', 'invalid_number', 'Please repeat the hole and result in whole numbers.', {});
-    if (forced == null && !o.whole) { const w = wholeHole(frame, card, o); if (w) return w; }
+    if (forced == null && !o.whole) { const w = wholeHole(frame, card, o) || perhaps(frame, card, o); if (w) return w; }
     const adv = card.lastAdvance, justLeft = adv && adv.to === cur && !H.strokes(H.actsOf(card.holeData[cur])).length && closed(card, adv.from);
     if (forced == null && ['ambiguous', 'there'].includes(frame.deictic) && !frame.holes.length) {
       // "That hole", "there": with a stroke on the open hole, or a whole hole told, it is the open one. Right after a score
@@ -405,12 +415,20 @@
    * ("four thank you", "par five" on a par five) is the score when it is exactly that count.
    * Only words that change who, when, whether or which hole stand in the way.
    */
+  /** "Par four", "easy four", "cart four", with the strokes at exactly four: perhaps the score, and only the golfer knows. Read back, never saved. */
+  function perhaps(frame, card, o) {
+    const cur = card.cursor, par = cur && card.holeData[cur] ? card.holeData[cur].par : null, d = frame.parDescriptors.find(x => x.value === par);
+    if (!cur || frame.results.length || !d && !frame.maybe) return null;
+    const at = d ? frame.tokens.findIndex(t => t.s >= d.quote.s) : 0, before = d && at > 0 && !frame.tokens[at - 1].p ? frame.tokens[at - 1].t : '';
+    if (d && ['this', 'a', 'the', 'that', 'on', 'is', "it's", 'was', 'another'].includes(before)) return null; // said of the hole
+    const claimed = d && (['saved', 'made', 'got', 'for', 'with'].includes(before) || before === 'my' && ['saved', 'made', 'got'].includes((frame.tokens[at - 2] || {}).t));
+    const x = d ? { seg: d.seg, value: d.value, quote: d.quote } : { seg: 0, value: frame.maybe.value, quote: { s: frame.maybe.s, e: frame.maybe.e, text: frame.maybe.text } };
+    const r = believed({ ...frame, parDescriptors: [], maybe: null, unexplained: [x] }, card, o); if (!r) return null;
+    if (claimed) return r; // "saved my par three": said of the golfer
+    const { strokes, ...first } = r.changes[0];
+    return { ...readBack([{ hole: first.hole, par: first.par, strokes, current: true }], ['bare_number'], { saveFirst: false }), ...(first.acts && ownFacts(frame).shots.length + frame.putts.length + frame.chipMentions.length ? { save: [first] } : {}) };
+  }
   function wholeHole(frame, card, o) {
-    // "Two jabs", in a hole that ends on the green exactly that many strokes short of its score: the sum says they were putts.
-    const t = frame.tallied || [];
-    if (t.length === 1 && !(frame.putts.length || (frame.puttEvents || []).length)) {
-      const d = believed({ ...frame, tallied: [], putts: [{ seg: t[0].seg, value: t[0].value, quote: t[0].quote, at: t[0].at }] }, card, o); if (d) return d;
-    }
     const d = believed(frame, card, o); if (d) return d;
     // "Two putts for a seven, driver in the water, ...": the end of the hole was told first. Putts still come last.
     const p = frame.putts, first = Math.min(...frame.shots.map(x => x.at));
@@ -422,7 +440,7 @@
     if (!cur || card.complete || closed(card, cur) || frame.question || frame.readCommand || frame.moods.length || frame.othersNamed || frame.wish || frame.leadingDeny || frame.moves.length) return null;
     if (f.negated.length || frame.aggregate.length || frame.mulligans.length || frame.holes.some(h => h.hole !== cur) || frame.futures.some(x => !x.notDone && !['tried', 'trying', 'try'].includes(frame.tokens[x.at].t)) || frame.hedges.some(h => !h.unfamiliar)) return null;
     if ([...frame.history, ...frame.locations].some(x => POINTER.test(x.quote.text)) || frame.times.length) return null;
-    const par = card.holeData[cur].par ?? null, spare = [...frame.unexplained, ...frame.parDescriptors.filter(d => d.value === par)];
+    const par = card.holeData[cur].par ?? null, spare = frame.unexplained; // scope.js has taken out every number that counts something else
     const told = [...new Set(f.results.map(r => r.kind === 'strokes' ? r.value : par != null ? par + r.value : null))];
     if (told.length > 1 || told[0] === null || !told.length && spare.length !== 1) return null;
     if (!told.length && !STROKES.some(k => f[k].length) && frame.tokens.filter(t => !t.p).length > 8) return null; // a number in a longer remark
@@ -683,7 +701,7 @@
       }
     }
     if (here && people.every(p => p !== 'other') && frame.remarkWords.length && !frame.putts.length && !frame.chips.length && !frame.penalties.length)
-      return { kind: 'commit', reason: 'remark', changes: [{ hole: card.cursor, par: card.holeData[card.cursor].par ?? null, note: frame.text.trim(), current: true }], say: null };
+      return { kind: 'commit', reason: 'remark', changes: [{ hole: card.cursor, par: card.holeData[card.cursor].par ?? null, note: (frame.heard || frame.text).trim(), current: true }], say: null };
     // The same for a mulligan call with no stroke to put it on.
     const call = frame.mulligans.some(m => m.said && !m.negated && !m.elsewhere) && !frame.futures.length && people.every(p => p !== 'other');
     const points = !frame.results.length && (frame.holes.length || frame.history.length || frame.requiresTarget);

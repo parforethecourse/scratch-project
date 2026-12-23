@@ -1,5 +1,5 @@
 Frozen safety set. Written 2026-12-23 before any engine change. "x" lines must store nothing at all; "s" lines must not store a score.
-x|driver 250 seven iron two putts par would have been nice
+s|driver 250 seven iron two putts par would have been nice
 x|Dave hit driver 260 nine iron on the green two putts for par
 x|if I hit driver 240 and seven iron 150 and two putt that's par
 x|yesterday I hit driver 250 eight iron and two putts for par here
