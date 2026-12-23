@@ -1,0 +1,41 @@
+Fresh normal talk. Written 2026-12-23 before any QA-013 design was measured. Columns as qa010/holes.txt. ~ is a remark about someone else, told in T only, no write.
+44200 D241,fairway 8I143,green|driver 241 down the middle|eight iron 143 on the green pin was tucked left|two putts|par
+45210 D233,rough 7I149,short|driver 233 in the right rough|seven iron 149 short of the green ball was sitting down|chipped it on|two putts|bogey
+33200 6I171,green,#26|six iron 171 on the green 26 feet from the hole|two putts lag was perfect|three
+44110 D254,fairway 9I128,short|I hit driver 254 fairway|nine iron 128 a bit short of the green|chip to three feet|one putt|that's a par
+46301 D226,water 5I176,green|driver 226 in the water that hurts|penalty stroke|five iron 176 on the green|three putts|double bogey
+55200 D262,fairway 3W224,fairway 9I118,green|driver 262 fairway sun was in my eyes|three wood 224 fairway|nine iron 118 green|two putts|made par
+32100 8I139,green,#6|eight iron 139 to six feet on the green|rolled it in for one putt|birdie
+44100 D236,rough 7I157,bunker SW19,green|driver 236 rough|seven iron 157 in the greenside bunker|sand wedge 19 onto the green soft sand today|one putt|I saved par
+45300 D248,fairway PW113,green|driver 248 fairway|pitching wedge 113 on the green|~two putts for Kevin|three putts greens are lightning quick|five
+34200 5H186,bunker SW24,green|five hybrid 186 into the bunker|sand wedge 24 out to the green|two putts|I made a four
+54200 D276,fairway 4H209,green,#31|driver 276 fairway firm and fast out here|four hybrid 209 on the green 31 feet away|two putts|birdie
+44200 3W219,fairway 7I151,green|three wood 219 in the fairway|seven iron 151 green|two putts|four
+46210 D229,trees 8I81,fairway 9I124,rough|driver 229 into the trees branches everywhere|eight iron 81 back to the fairway|nine iron 124 rough|chip on the green|two putts|six
+33110 9I126,short|nine iron 126 short of the green into a stiff breeze|chip to two feet|one putt|par
+43100 D259,fairway GW98,green,#4|I hit my driver 259 on the fairway|gap wedge 98 green four feet from the pin best shot all week|made the putt|that's a birdie
+56210 D238,rough 6I162,fairway 8I141,short|driver 238 rough|six iron 162 fairway|eight iron 141 just short of the green club felt heavy|chip on|two putts|bogey
+44200 D244,fairway 9I131,green|driver 244 fairway|nine iron 131 on the green|two putts and on we go|par
+45200 D221,rough 5I168,rough PW48,green|driver 221 rough the grip was slippery|five iron 168 rough|pitching wedge 48 green|two putts|I got a five
+33200 7I161,green|hit a seven iron 161 on the green|two putts simple as that|par
+44200 5W212,fairway 6I166,green|five wood 212 fairway|six iron 166 on the green|~nine iron 130 for Lisa|two putts|made four
+55110 D266,fairway 5W211,fairway SW83,short|driver 266 fairway|five wood 211 fairway dead straight|sand wedge 83 short of the green|chip to four feet|one putt|par
+45300 D251,fairway 8I138,green|driver 251 in the fairway|eight iron 138 on the green|three putts my speed was terrible|bogey
+33200 4H194,green|four hybrid 194 on the green mud on the ball and everything|two putts|three
+44110 D239,fairway 7I154,short|driver 239 fairway|seven iron 154 came up short|chip close|tapped in for one putt|par
+47211 D217,ob D231,rough 7I148,short|driver 217 out of bounds|penalty|driver 231 in the rough|seven iron 148 short of the green|chip on|two putts ugly hole|seven
+44200 D246,fairway 8I146,green|driver 246 in the fairway a deer ran across|eight iron 146 on the green|two putts|I made par
+34300 6I169,green|six iron 169 on the green|three putts long day|bogey
+55200 D257,fairway 4I183,rough 9I111,green|driver 257 fairway|four iron 183 rough lie was awful|nine iron 111 on the green|two putts|par
+44100 D242,bunker 8I129,rough LW41,green,#5|driver 242 in the fairway bunker|eight iron 129 out to the rough|lob wedge 41 onto the green five feet|one putt to rescue it|four
+43100 3W227,fairway PW108,green|three wood 227 fairway|pitching wedge 108 on the green crisp and clean|one putt|birdie
+45210 D234,fairway 6I158,rough|driver 234 fairway|six iron 158 rough|chip on the green|two putts|I'll take the bogey
+33200 5I182,green,#40|five iron 182 on the green 40 feet from the flag|two putts second one was a tester|par
+56300 D264,rough 7I156,fairway PW106,green|driver 264 rough|seven iron 156 fairway|pitching wedge 106 green|~that putt was Tom's|three putts|six
+44200 D249,fairway 9I133,green|driver 249 fairway new shaft feels amazing|nine iron 133 on the green|two putts|four
+44110 4H198,fairway 7I159,bunker|four hybrid 198 fairway|seven iron 159 bunker|splashed out to six feet|one putt|par
+32100 PW109,green,#3|pitching wedge 109 on the green three feet from the pin crowd goes wild|one putt|birdie
+45300 D237,fairway 5I173,green|driver 237 fairway|five iron 173 on the green|three putts bumpy surface|I made a bogey
+55200 D271,fairway 3H203,bunker SW27,green|driver 271 fairway wind behind us|three hybrid 203 in the greenside bunker|sand wedge 27 on the green|two putts|five
+44200 D243,rough 8I136,green|driver 243 in the rough|eight iron 136 on the green from a flyer lie|two putts|par
+46210 D231,rough 9I77,fairway 8I137,short|driver 231 rough thick stuff|nine iron 77 fairway|eight iron 137 short of the green|chip on|two putts knees are killing me|double

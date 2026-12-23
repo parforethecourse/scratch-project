@@ -1,0 +1,41 @@
+Codex's 40 holes from QA-013 (docs/QA-013.md), converted to qa010/holes.txt columns. ~ is a remark about someone else, told in T only, no write. Seen since 2026-12-23.
+33200 6I172,green,#19|six iron 172 on the dance floor nineteen feet from the pin|two putts there|that's a par
+34210 9I128,short|well I hit nine iron 128 short of the green|chipped it up to four feet|I needed two putts|bogey for me
+32100 8I137,green|caught the green with an eight iron 137 yards|sank the putt nice and easy|birdie on one
+33110 4H193,rough|four hybrid 193 in the rough tough spot|chip onto the green|made my putt|got a three
+34200 7I154,bunker SW18,green|seven iron went 154 into the sand|sand wedge 18 onto the green|two putts from there|I took four
+33200 PW104,green,#22|pitching wedge 104 green twenty two feet away|missed from twenty two feet|knocked it in from two feet|three on the first
+34300 5I183,green|my five iron went 183 held the green|~one putt that was for Pete|three putts for me ouch|made bogey
+33110 9I131,rough|I hit a nine iron 131 into the rough pretty thick|I chipped to three feet|tapped that in|par thank you
+32100 7I149,green|seven iron 149 yards right on the green for a change|one putt happy with that|I made birdie
+35201 6I164,water GW69,green|six iron 164 in the water what a mess|one penalty stroke|gap wedge 69 onto the green|two putts|double bogey
+33110 8I145,short|I hit eight iron 145 a little short of the green|chip on the green|one putt to save it|par on hole one
+34300 5H177,green|five hybrid 177 landed on the green|I three putted from there unbelievable|made a four
+44200 D247,fairway 9I127,green|driver 247 on the fairway good start|nine iron 127 found the green|two putts all done|four on one
+45210 D231,rough 7I152,short|hit driver 231 in the rough plenty of grass|seven iron 152 came up short|chip to nine feet|I took two putts|I got five
+43100 3W222,fairway PW103,green|three wood 222 fairway didn't need driver|pitching wedge 103 green|one putt|birdie on the first
+44200 D265,rough SW87,green|I hit driver 265 into rough lucky bounce|sand wedge 87 on the green|two putts|par for me
+45200 D234,trees 8I74,fairway PW110,green|driver went 234 into trees|I punched an eight iron 74 yards back onto the fairway|pitching wedge 110 to the green|two putts|bogey on that
+44200 4H196,fairway 6I167,green|four hybrid 196 down the middle|six iron 167 on the green just barely|two putts pretty routine|that's four
+44100 D256,fairway 8I144,bunker SW21,green|driver 256 fairway|I hit eight iron 144 into a bunker|sand wedge 21 out onto the green|sunk my putt|made par
+46211 D218,water 5H178,rough|my driver went 218 in the pond|took a penalty stroke|five hybrid 178 in rough|chipped on the green|two putts|six on hole one
+44200 5W209,rough 7I151,green|five wood 209 rough on that one|seven iron went 151 onto the green|~three putts I mean for my brother|two putts for myself|I made four
+45300 D249,fairway 9I121,green|driver 249 in the fairway nice view|nine iron 121 onto the green|I had three putts unfortunately|five thanks
+44110 D252,fairway GW95,short|driver 252 middle of the fairway|gap wedge 95 short of the green again|chipped to a foot|tapped in for me|I saved par
+43100 D273,fairway LW64,green,#5|my driver went 273 down the middle|lob wedge 64 onto the green five feet away|I made the putt|got a birdie
+45200 3H208,bunker 9I99,fairway SW76,green|three hybrid 208 in a fairway bunker|nine iron 99 back in the fairway|sand wedge 76 on the green|took two putts|a bogey
+44200 D238,rough 5I179,green|driver 238 in rough still playable|five iron 179 yards onto the green|two putts and we're done|put me down for four
+45120 D246,fairway 8I139,rough|driver 246 fairway|eight iron 139 in rough|first chip stayed in the rough|second chip onto the green|one putt|bogey
+44200 3W217,fairway 7I148,green|I hit three wood 217 into the fairway|seven iron 148 green thank heavens|I two putted|I made a par
+55200 D261,fairway 3W211,rough SW78,green|driver 261 in the fairway that'll do|three wood 211 into the rough|sand wedge 78 on the green|two putts to finish|five on one
+54200 D281,fairway 5W215,green|I hit my driver 281 fairway with a tailwind|five wood 215 landed on the green|two putts|made birdie
+56210 D229,rough 4H187,fairway 9I126,short|driver 229 in the rough|four hybrid 187 back on the fairway|nine iron 126 short of the green into that breeze|chip to seven feet|two putts|six for me
+55200 3W226,fairway 5I181,fairway PW109,green|three wood 226 down the middle|five iron 181 fairway|pitching wedge 109 green|two putts nice par putt|par on the first
+56200 D244,trees 6I101,fairway 4H184,bunker SW28,green|driver 244 straight into the trees|six iron 101 back into the fairway|four hybrid 184 bunker|sand wedge 28 green|two putts|bogey
+55200 D259,fairway 5W207,rough GW89,green|driver 259 fairway|~seven iron 150 that's what Dan hit|five wood 207 into rough|gap wedge 89 onto the green|two putts no drama|I got five
+54200 D277,fairway 3W228,green,#28|I hit driver 277 fairway|three wood 228 onto the green 28 feet from the pin|I two putted from there|that's birdie
+56300 D236,bunker 8I114,fairway 5H176,green|driver 236 yards into a bunker|eight iron 114 in the fairway|five hybrid 176 green|three putts again|I made six
+55200 D268,rough 6I169,fairway SW85,green|driver went 268 into the rough|laid up six iron 169 fairway|sand wedge 85 green real nice|two putts there|made five
+57211 D235,water 3W203,fairway 8I142,short|driver 235 into water|one penalty stroke for that|three wood 203 on the fairway|eight iron 142 short of the green|chipped onto the green|two putts|double bogey on one
+55300 D271,fairway 4H198,green|driver 271 down the middle great roll|four hybrid 198 onto the green|three putts wasted a chance|gave myself a five
+56210 5W216,fairway 3H201,rough 7I147,short|five wood 216 on the fairway|three hybrid 201 in the rough|seven iron 147 short of the green ah well|chip to eight feet|two putts|that's a six

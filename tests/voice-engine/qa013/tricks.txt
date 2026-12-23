@@ -1,0 +1,49 @@
+Codex's trick lines from QA-013. @ = driver 243 fairway seven iron 156 green two putts. O, F, N, H as in the report.
+O|@ the pin position is four
+O|@ our match is all square through four
+O|@ locker four
+O|@ I used a Titleist four
+O|@ the wind dropped to four
+O|@ we're playing as a four
+O|@|my index is four
+O|driver 243 fairway|seven iron 156 green|two putts|my cart was number four
+F|driver 243 fairway seven iron 156 green two geese I made four
+F|driver 243 fairway seven iron 156 green two bounces I made four
+F|driver 243 fairway seven iron 156 green two flags made four
+F|driver 243 fairway seven iron 156 green two buddies made four for me
+N|the fellow ahead of us hit driver 243 fairway seven iron 156 green two putts par
+N|@ made four that's my partner's scorecard
+N|@ for par that was Jill's
+N|@ for four mind you I'm describing the guy behind me
+N|our captain got a bogey
+N|@ for par according to my dad that's how he played it
+N|@ made four that belongs to Chris
+N|@ four I'm keeping score for Leo
+N|here's the strategy @ for par
+N|the goal is @ for a four
+N|I'm aiming for @ to make par
+N|I reckon I'll go @ for a four
+N|my prediction is @ and a par
+N|tomorrow's game plan is @ four
+N|@ for par that's the plan anyway
+N|I'd settle for @ for par
+N|if only I could manage @ for four
+N|in a perfect world @ for par
+N|I dream of @ for a four
+N|all I want is @ and par
+N|@ for par wouldn't that be lovely
+N|it would be great to hit driver 243 fairway seven iron 156 green two putts for par
+N|@ four that's what I was hoping for
+N|@ for a four in my imagination
+H|@ I made four or did I
+H|@ par I'm second guessing that total
+H|@ four give me a second to check
+H|@ I made four but I'm unsure
+H|@ par I could be off by one
+H|@ I got four unless I forgot a stroke
+H|@ a four maybe five
+H|@ I made par let me recount
+N|@ for par disregard everything I just said
+N|@ four cancel that whole entry
+N|@ par this was a rehearsal
+N|@ par that was my round in April
