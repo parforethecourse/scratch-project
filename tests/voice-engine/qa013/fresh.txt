@@ -1,4 +1,4 @@
-Fresh normal talk. Written 2026-12-23 before any QA-013 design was measured. Columns as qa010/holes.txt. ~ is a remark about someone else, told in T only, no write.
+Fresh normal talk. Written 2026-12-23 before any QA-013 design was measured. Columns as qa010/holes.txt. ~ is a remark about someone else, told in T only, no write. Row 35's expected card was wrong (a sand shot, not a chip) and was corrected after the first run; its words are unchanged.
 44200 D241,fairway 8I143,green|driver 241 down the middle|eight iron 143 on the green pin was tucked left|two putts|par
 45210 D233,rough 7I149,short|driver 233 in the right rough|seven iron 149 short of the green ball was sitting down|chipped it on|two putts|bogey
 33200 6I171,green,#26|six iron 171 on the green 26 feet from the hole|two putts lag was perfect|three
@@ -33,7 +33,7 @@ Fresh normal talk. Written 2026-12-23 before any QA-013 design was measured. Col
 33200 5I182,green,#40|five iron 182 on the green 40 feet from the flag|two putts second one was a tester|par
 56300 D264,rough 7I156,fairway PW106,green|driver 264 rough|seven iron 156 fairway|pitching wedge 106 green|~that putt was Tom's|three putts|six
 44200 D249,fairway 9I133,green|driver 249 fairway new shaft feels amazing|nine iron 133 on the green|two putts|four
-44110 4H198,fairway 7I159,bunker|four hybrid 198 fairway|seven iron 159 bunker|splashed out to six feet|one putt|par
+44100 4H198,fairway 7I159,bunker A,#6|four hybrid 198 fairway|seven iron 159 bunker|splashed out to six feet|one putt|par
 32100 PW109,green,#3|pitching wedge 109 on the green three feet from the pin crowd goes wild|one putt|birdie
 45300 D237,fairway 5I173,green|driver 237 fairway|five iron 173 on the green|three putts bumpy surface|I made a bogey
 55200 D271,fairway 3H203,bunker SW27,green|driver 271 fairway wind behind us|three hybrid 203 in the greenside bunker|sand wedge 27 on the green|two putts|five
