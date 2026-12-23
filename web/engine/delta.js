@@ -65,7 +65,8 @@
     return out;
   }
   function altered(a, was, c) {
-    if (a.type === 'swing') return [a.club !== was.club ? `${SP.describeShot(swing(a))}, not ${was.club || 'a shot'}` : `${a.club || 'last shot'} now${SP.describeShot({ ...swing(a), club: ' ', kind: undefined }).replace(/\s+/g, ' ').replace(/\s$/, '') || ' plain'}`];
+    if (a.type === 'swing' && a.pinYd !== was.pinYd && a.pinYd != null && ['club', 'total', 'lie', 'miss', 'pinFt', 'strike'].every(k => a[k] === was[k])) return [`${a.pinYd} left after ${a.club || 'that shot'}`];
+    if (a.type === 'swing') return [a.club && !was.club ? `that shot was ${SP.describeShot(swing(a))}` : a.club !== was.club ? `${SP.describeShot(swing(a))}, not ${was.club || 'a shot'}` : `${a.club || 'last shot'} now${SP.describeShot({ ...swing(a), club: ' ', kind: undefined }).replace(/\s+/g, ' ').replace(/\s$/, '') || ' plain'}`];
     if (a.type === 'putt') { const d = SP.describePutts([a]).replace(/^, /, ''); return [d ? `putt ${d}` : a.made ? 'putt made' : 'putt missed']; }
     return [`${a.type}${a.type === 'chip' ? SP.describeChip(a) : ''}`];
   }

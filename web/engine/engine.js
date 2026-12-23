@@ -38,6 +38,8 @@
     const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     /** The open question: { id, issuedAt, armedAt, version, cursor, question, grant, savedFirst }. */
     let pending = null, context = null;
+    /** The last stroke whose club or distance was not understood: { id, what }. */
+    let missed = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -144,7 +146,7 @@
       return act(d, card, c, {});
     }
 
-    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking });
+    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed });
 
     async function withProposal(d, text, card, c) {
       const hole = d.hole, par = card.holeData[hole]?.par ?? null;
@@ -165,7 +167,7 @@
       if (!QUESTIONS.includes(d.kind)) return { kind: d.kind, reason: d.reason, say: d.say ?? null, decision: d };
       let saved = null;
       if (d.save && d.save.length) { // what is certain is saved before the question is asked
-        saved = await commit({ kind: 'commit', reason: 'recognised', changes: d.save }, card, c, grants);
+        saved = await commit({ kind: 'commit', reason: 'recognised', changes: d.save, unheard: d.unheard }, card, c, grants);
         if (saved.kind !== 'commit' || !saved.card) return saved;
         card = saved.card;
       }
@@ -203,6 +205,9 @@
       const diff = DL.between(card, res.card), changed = DL.speak(diff);
       let said = [own && d.kind !== 'pending_par' ? d.say : null, changed ? `${changed}. ${DL.onlyWaiting(diff) ? '' : 'Saved.'}`.trim() : own || d.kind === 'pending_par' ? null : 'Already have that.', movedTo ? `Now on hole ${movedTo}.` : null].filter(Boolean).join(' ');
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
+      const strokes = Object.values(res.card.holeData).flatMap(h => H.actsOf(h)).filter(a => a.src && a.src.c === c.id && a.type === 'swing');
+      missed = d.unheard && strokes.length ? { id: strokes[strokes.length - 1].id, what: d.unheard } : null;
+      if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }

@@ -99,10 +99,10 @@
     const resultAt = new Map(frame.results.map(r => [r.at, r]));
     const strokes = [], rejected = new Set(), ordinals = new Set(), numbers = new Set(), words = new Set(), attempts = new Set(), who = [], modals = new Set();
     const actor = (i) => ({ other: 'other', unknown: 'other' })[frame.subjects[T[i].stmt]] || 'self';
-    let cur = null, endOnly = null, from = null, hypo = false, person = 'self', aim = null, bareHoled = null, bareMade = true;
+    let cur = null, endOnly = null, lead = null, from = null, hypo = false, person = 'self', aim = null, bareHoled = null, bareMade = true;
 
     const open = (i, kind, o = {}) => {
-      if (cur && cur.kind === 'orphan') { endOnly = null; }
+      if (cur && cur.kind === 'orphan') { if (!strokes.length) lead = endOnly; endOnly = null; }
       cur = { kind, at: i, last: i, who: person, club: null, ...(from && kind !== 'putt' ? { fromLie: from } : {}), ...o };
       from = null; strokes.push(cur); return cur;
     };
@@ -158,12 +158,16 @@
       if (tk.role === 'unexplained' && prev === 'in' && (['on', 'up', 'there'].includes(w(i - 2)) || LIE.get(w(i - 2)) === 'green')) { numbers.add(i); mark(i); continue; } // "on in two"
       if (d) {
         const unitTok = d.unit && !d.bare && L.DISTANCE_UNITS[next] ? 1 : 0, after = i + unitTok + 1;
-        const footer = /^foot(er|ers)?$/.test(next) && (w(after) === 'putt' || next !== 'foot');
+        // "A 15 foot putt", "15 foot for a putt", "15 feet for birdie": how long the putt was.
+        const purpose = w(after) === 'for' && (w(skip(after + 1, set('a, my, the'))) === 'putt' || resultAt.has(skip(after + 1, set('a, my, the')))) && ([prev, w(i - 2)].some(x => ['have', 'had', 'got'].includes(x)) ? !(cur && ['putt', 'puttCount'].includes(cur.kind)) : (!cur || cur.kind === 'orphan') && ['left', 'about', 'around', 'a', 'from'].includes(prev));
+        const footer = /^foot(er|ers)?$/.test(next) && (w(after) === 'putt' || next !== 'foot') || d.unit === 'ft' && purpose;
         const putting = cur && cur.kind === 'putt' || footer || (cur && cur.kind === 'puttCount');
         const feet = d.unit === 'ft' || (putting && !(d.unit === 'yd' && unitTok));
         const inches = d.unit === 'in' ? d.value / 12 : null;
         if (tk.role === 'unexplained' && putting && !['from', 'about', 'around', 'to', 'like'].includes(prev) && !footer) continue;
         if (tk.role === 'unexplained' && !(cur && (putting || (d.value > 30 && d.value < 450)))) { continue; }
+        // "Driver to 25": two twenty five, or 25 from the pin? Nobody can tell from the words, so it is not kept (decide.js says so).
+        if (cur && cur.kind === 'full' && cur.club && cur.last === i - 2 && prev === 'to' && d.value < 100 && !feet && (d.unit !== 'in') && !MISS.has(w(after)) && !['away', 'from', 'out', 'of'].includes(w(after)) && (!unitTok || SEQ.carry(cur.club.club) >= 180)) { cur.unclear = true; numbers.add(i); mark(i - 1, after - 1); i = after - 1; continue; }
         if (d.unit == null || tk.role === 'unexplained') numbers.add(i);
         if (d.notResult) numbers.add(i);
         const v = inches != null ? Math.round(inches * 10) / 10 : d.value;
@@ -177,7 +181,7 @@
           }
         } else if (feet || inches != null) { if (c.pinFt == null) c.pinFt = v; }
         else if (FROM.has(prev) || (['about', 'around'].includes(prev) && FROM.has(w(i - 2))) || w(after) === 'out' && w(after + 1) !== 'of') c.fromYd = v;
-        else if (w(after) === 'left' && (c.total != null || ['had', 'have', 'got', 'leaving', 'about', 'only'].includes(prev))) { c.pinYd = v; mark(after); numbers.add(i); i = after; continue; } // "had 140 left"
+        else if (w(after) === 'left' && (c.total != null || c.kind === 'orphan' && d.value > 30 || ['had', 'have', 'got', 'leaving', 'about', 'only'].includes(prev))) { c.pinYd = v; mark(after); numbers.add(i); i = after; continue; } // "had 140 left"
         else if (rel && toward && !['away', 'from'].includes(w(after)) && c.total == null && !(prev === 'about' ? [w(i - 2)] : [prev]).some(x => ['finished', 'ended', 'ended up', 'landed', 'came'].includes(x))) {
           // "75 yards short of the green": how far it went, or how far it was from the green? Compare with the club.
           const usual = c.club ? SEQ.carry(c.club.club) : null, part = usual ? v / usual : null;
@@ -230,10 +234,11 @@
         continue;
       }
       if (HOLED.has(t)) {
-        const j = skip(i + 1, set('the, it, my, a, an, that, them, both')), n = w(j), direct = w(i + 1);
+        let j = skip(i + 1, set('the, it, my, a, an, that, them, both, next')), n = w(j); const direct = w(i + 1), nextOne = w(j - 1) === 'next' && n === 'one';
+        if (resultAt.has(j) && w(j + 1) === 'putt') n = 'putt'; // "made my birdie putt" 
         const inWord = n === 'in' && !['the', 'a', 'my'].includes(w(j + 1)) || direct === 'in' && !['the', 'a'].includes(w(i + 2)) || direct === 'up' && t === 'cleaned';
         const footer = T[j] && T[j].num != null && /^foot/.test(w(j + 1));
-        const puttObj = footer || n === 'putt' || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
+        const puttObj = footer || n === 'putt' || nextOne && puttTalk() || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
         const holedClub = clubAt.has(j) && ['holed', 'sank', 'canned', 'jarred'].includes(t);
         const strong = ['sank', 'drained', 'holed', 'canned', 'jarred'].includes(t);
         if (n === 'green' && t === 'made') { const c = target(i); c.lie = 'green'; mark(i, j); i = j; continue; }
@@ -377,7 +382,9 @@
     }
     // An ending on its own must be nothing but an ending ("landed in the rough"), not other talk about a place.
     if (endOnly && T.some((x, k) => !x.p && !words.has(k) && !x.role && !L.INTERJECTIONS.has(x.t) && !L.AFFIRM.has(x.t))) endOnly.unproven = true;
-    return { strokes, endOnly, rejected, ordinals, numbers, words, attempts, who, modals,
+    // "I was just short of the green, then I chipped": first where the last shot finished, then the new stroke.
+    if (lead && T.some((x, k) => k < strokes[0].at && !x.p && !words.has(k) && !x.role && !L.INTERJECTIONS.has(x.t) && !L.SOFT_BREAK.has(x.t))) lead = null;
+    return { strokes, endOnly, lead, rejected, ordinals, numbers, words, attempts, who, modals,
       bareHoled: bareHoled != null && !strokes.length && T.every((x, k) => x.p || k === bareHoled || GLUE.has(x.t) || L.INTERJECTIONS.has(x.t) || ['comebacker', 'next one', 'that one', 'this one', 'other', 'too'].includes(x.t)), bareMade };
   }
 
@@ -410,7 +417,7 @@
     const used = [];
     frame.shots = mine.filter(s => ['full', 'sand'].includes(s.kind)).map(s => ({ seg: seg(s), club: s.club ? s.club.club : null, quote: q(s), at: s.club && s.club.at != null ? s.club.at : s.at,
       ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), ...(s.club && s.club.retracted ? { retracted: true } : {}), ...(s.club && s.club.notThis ? { notThis: true } : {}), detail: detail(s), proven: !!s.verb || s.kind === 'sand',
-      out: !!s.out, pronoun: !!s.verb && !s.club && s.total == null, near: !!s.near || s.lie === 'green' || s.pinFt != null }));
+      ...(s.unclear && s.total == null ? { unclear: true } : {}), out: !!s.out, pronoun: !!s.verb && !s.club && s.total == null, near: !!s.near || s.lie === 'green' || s.pinFt != null }));
     const count = (k) => mine.filter(s => s.kind === k);
     const each = (s, o) => Array.from({ length: Math.min(s.times || 1, 9) }, (_, k) => ({ seg: seg(s), quote: q(s), at: s.at, detail: k === (s.times || 1) - 1 ? o : {} }));
     frame.chips = count('chipCount').map(s => s.fact);
@@ -427,6 +434,7 @@
     for (const s of count('puttCount')) if (s.fromFt != null && s.count > 0) frame.indexedPutts.push({ index: 1, seg: seg(s), quote: q(s), at: s.at, from: s.fromFt });
     frame.puttEvents = plain.flatMap(s => each(s, puttDetail(s)));
     frame.endOnly = r.endOnly && !r.endOnly.unproven && r.endOnly.who !== 'other' && !r.strokes.length && !frame.results.length && Object.keys(detail(r.endOnly)).length ? { ...detail(r.endOnly), ...(r.endOnly.total != null ? { total: r.endOnly.total, unit: r.endOnly.unit } : {}) } : null;
+    frame.leadEnd = r.lead && r.lead.who !== 'other' && r.strokes[0] && !r.strokes[0].others && r.lead.total == null && Object.keys(detail(r.lead)).length ? detail(r.lead) : null;
     // Score words: another player's, or what a putt was for, are not this golfer's score.
     frame.results = frame.results.filter(x => !r.attempts.has(x.at) && !r.numbers.has(x.at) ); // another player's stay, marked as theirs
     frame.holes = frame.holes.filter(h => !r.ordinals.has(h.at));

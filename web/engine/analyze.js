@@ -188,11 +188,29 @@
       .replace(/\b(should|could|would|might|must)(?:['’]ve|ve|a)\b/gi, '$1 have')
       .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
       .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
+      // A number heard as a word that sounds like it, where only a club number can stand: "my free wood", "hit my for iron".
+      .replace(/\b(my|a|the|hit|with|used|then)\s+(to|too|free|tree|for|fore|ate)\s+(iron|wood|hybrid)\b/gi, (_, w, n, k) => `${w} ${L.NUMBER_SOUNDS[n.toLowerCase()]} ${k}`)
+      // "I two putt it" heard as "I too put it"; "hit two putts" as "hit to puts". "Had to putt" stays a plan.
+      .replace(/\b(i|i then|then i|i just)\s+(to|too|for|fore)[ -]+put(?:t|ts|ted)?\b/gi, (_, w, n) => `${w} ${L.NUMBER_SOUNDS[n.toLowerCase()]} putts`)
+      .replace(/\bthen\s+too[ -]+put(?:t|ts|ted)?\b/gi, 'then 2 putts')
+      .replace(/\b(hit|had|took|made|needed)\s+(to|too|for|fore)\s+put?ts\b/gi, (_, w, n) => `${w} ${L.NUMBER_SOUNDS[n.toLowerCase()]} putts`)
+      // "putt" heard as "put" where a noun stands: "a put", "my birdie put", "the next put". "The bogey put me back" is a verb.
+      .replace(/\b(a|my|the|next|last|first|second|third|long|short|birdie|birdy|par|bogey|boogie|eagle|foot|feet|footer)\s+put\b(?!\s+(?:it|me|my|the|a|an|him|her|us|them|that|this|down|you|in\s+the)\b)/gi, (_, w) => `${w} putt`)
       // "putts" heard as "puts": nothing else can follow a small number.
       .replace(/\b(one|two|three|four|five|[1-5])[ -]puts?\b/gi, (_, n) => `${n} putts`)
       // "wood" heard as "would" (the silent L defeats phonetic codes): only right after a club number.
       .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b(?!\s+(?:you|i|he|she|we|they|it|be|have|like|love|do|rather|that|not|never|ya|y'all)\b)/gi, (_, n) => `${n} wood`);
-    return soundAlikes(text, soundAlike);
+    return soundAlikes(wedges(text), soundAlike);
+  }
+
+  /** "Sand wedge" heard as "sandwich": only as what a stroke was hit with. "Had a sandwich" and "grabbed a sandwich" are lunch. */
+  function wedges(text) {
+    return text.replace(/\bsandwich\b/gi, (word, at) => {
+      const w = text.slice(0, at).toLowerCase().split(/[^a-z']+/).filter(Boolean);
+      while (w.length && ['my', 'a', 'the', 'with', 'it', 'that', 'one', 'using', 'on', 'out', 'up', 'then', 'another'].includes(w[w.length - 1])) w.pop();
+      const verb = w[w.length - 1], food = ['took', 'grabbed', 'used', 'lost', 'put', 'sent', 'got', 'killed', 'destroyed', 'crushed', 'murdered', 'cut'];
+      return verb && (SH.SWING.has(verb) && !food.includes(verb) || /ed$/.test(verb) && L.CHIP_WORDS.has(verb)) ? 'sand wedge' : word;
+    });
   }
 
   /*
@@ -439,6 +457,9 @@
       }
       if (L.RESULT_NOUNS[t] != null && !tk.descriptor) {
         if (t === 'par' && next && (isNum(next) || isWord(next, 'three', 'four', 'five', 'six')) && !['club', 'distance', 'putts', 'chips'].includes(next.role)) continue; // descriptor handled above
+        // "Made my birdie putt": the putt went in, so that is the score.
+        let v = i - 1; while (W(v) && ['my', 'the', 'a', 'that', 'it'].includes(T[v].t)) v--;
+        if (isWord(next, 'putt') && W(v) && SH.HOLED.has(T[v].t) && !['tap', 'gimme', 'putted', 'converted a'].includes(T[v].t) && !(isWord(W(v - 1), 'to', 'have', 'nearly', 'almost'))) { frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i, i + 1), via: 'noun', at: i }); continue; }
         if (next && !next.p && L.RESULT_MODIFIED_BY.has(next.t) && !(next.t === 'hole' && W(i + 2) && (isNum(W(i + 2)) || W(i + 2).role === 'hole'))) { tk.role = 'modifier'; continue; }
         if ((t === 'double' || t === 'triple' || t === 'quad' || t === 'quadruple') && next && !next.p && !['bogey', 'on', 'for', 'there', 'again', 'and', 'then', 'so', 'with', 'but', 'which', 'to', 'my'].includes(next.t) && !L.HISTORY.has(next.t) && !L.SELF.has(next.t) && !SH.SWING.has(next.t) && L.NAMED_CLUBS[next.t] == null) continue;
         frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue;
@@ -664,6 +685,7 @@
     const PLACE_LEAD = new Set(['the', 'in', 'into', 'on', 'onto', 'over', 'past', 'off', 'from', 'of', 'near', 'by', 'behind', 'through', 'under', 'my', 'that', 'this', 'good', 'bad', 'nice', 'great', 'tough', 'ugly', 'perfect']);
     frame.remarkWords = T.filter((t, i) => !t.p && L.REMARK_WORDS.has(t.t) &&
       (!L.REMARK_PLACES.has(t.t) || (i > 0 && !T[i - 1].p && PLACE_LEAD.has(T[i - 1].t)))).map(t => t.t);
+    if (frame.mulligans.some(m => m.said)) frame.readCommand = false; // "give me a mulligan on that one"
     frame.undo = wholeUndo(T);
     frame.moves = movesIn(frame, T);
     // "Next hole, driver 240": the strokes that follow are on the next one.
@@ -677,7 +699,7 @@
   }
 
   const words = (s) => new Set(s.split(',').map(x => x.trim()));
-  const MULLIGAN_TALK = words("that, that's, thats, was, it, is, a, my, call, count, the, last, one, shot, took, i, as, hit, for, just, please, that one, this one, this, swing, drive");
+  const MULLIGAN_TALK = words("mark, put, give, give me, there, add, log, record, write, score, chalk, down, down for, me, on, up, of, to, had, that, that's, thats, was, it, is, a, my, call, count, the, last, one, shot, took, i, as, hit, for, just, please, that one, this one, this, swing, drive");
   const MULLIGAN_NEXT = words("taking, i'll, i'm, going to, gonna, let me, let's, need, having, using, gotta, will, another");
   const ROUND_WORDS = words('score, scores, total, card, scorecard, par, hole, holes, doing, standing, strokes, putts, over, under, shoot, shooting, record, recorded, saved, make, made, get, got, do, did, round, front, back, nine');
   const THIS_ONE = words('this, this one, this hole, here, current hole, current, the, one, hole, on, it, was, that, for, i, mean, meant, i mean'), LAST_ONE = words("last, previous, before, one before, just finished, just played, the, one, hole, on, it, was, that, for, i, mean, meant, i mean, that's, we, prior");

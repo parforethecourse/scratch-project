@@ -172,6 +172,9 @@
     'one more', 'one of those', 'one of these', 'in one', 'no one', 'one thing', 'for one', 'number one', 'one day', 'one shot',
     'one stroke back', 'two back', 'back to back', 'all square', 'up and down', 'up-and-down'];
 
+  /** Small numbers as phones write them when they hear another word: only read as numbers right before a club or a putt. */
+  const NUMBER_SOUNDS = { to: 2, too: 2, free: 3, tree: 3, for: 4, fore: 4, ate: 8 };
+
   /** Multi-word lexemes merged into single tokens (longest first). */
   const MULTI = [
     ...CORRECTION.filter(x => x.includes(' ')),
@@ -208,7 +211,7 @@
   const PERIODS = ['round','day','week','season','tournament','today','this round','front nine','back nine'];
   const lowerSet = a => new Set(a.map(x => x.toLowerCase()));
   return Object.freeze({
-    TOTAL_NOUNS, SEEING: lowerSet(SEEING), UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
+    NUMBER_SOUNDS, TOTAL_NOUNS, SEEING: lowerSet(SEEING), UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
     CLUB_KINDS: lowerSet(CLUB_KINDS), NAMED_CLUBS, DISTANCE_UNITS, TIME_UNITS: lowerSet(TIME_UNITS),
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),

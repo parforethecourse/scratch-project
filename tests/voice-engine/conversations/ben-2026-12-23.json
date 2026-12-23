@@ -1,0 +1,107 @@
+{
+ "questions": 2,
+ "source": "Ben, iPhone Safari, 2026-12-23 (sandbox log of 7a28cf3, transcripts only). Both questions are planned ones: the same club twice, and the count after a holed putt.",
+ "pars": {
+  "1": 4,
+  "2": 4,
+  "3": 3,
+  "4": 5,
+  "5": 4,
+  "6": 4,
+  "7": 3,
+  "8": 4,
+  "9": 5
+ },
+ "turns": [
+  "I hit my driver off the tea box 245 and I have 185 yards left to the pin",
+  "I hit my six iron 179",
+  "I was just short of the green and I then chipped on to the green",
+  "I have about 15 foot for a put and I missed and then I made the next putt",
+  "I finished with a five",
+  "All right just finished that hole with a double bogey I hit my driver and then my three wood and then I chipped with my sandwich and then hit three pots",
+  "I just hit my Five iron but I think it went in the woods so I'm gonna hit another ball",
+  "All right hit my five iron and it landed about 5 feet from the pin",
+  "Mark me down for a Mulligan on that one",
+  "I made my Birdie put",
+  "Whole three",
+  "All right I hit my driver to 25",
+  "I hit my three wood 190",
+  "I chipped onto the green",
+  "And then I three put it for a bogey",
+  "All right I'm gonna hit my free wood off the tea",
+  "I hit my three velocity 195 yards",
+  "It was my three wood",
+  "I hit my nine iron 141",
+  "Then I too put it for a par"
+ ],
+ "expect": {
+  "scores": {
+   "1": 5,
+   "2": 6,
+   "3": 2,
+   "4": 6,
+   "5": 4
+  },
+  "cursor": 6,
+  "clubs": {
+   "1": [
+    "Driver",
+    "6 Iron"
+   ],
+   "2": [
+    "Driver",
+    "3 Wood"
+   ],
+   "3": [
+    "5 Iron",
+    "5 Iron"
+   ],
+   "4": [
+    "Driver",
+    "3 Wood"
+   ],
+   "5": [
+    "3 Wood",
+    "9 Iron"
+   ]
+  },
+  "totals": {
+   "1": [
+    245,
+    179
+   ],
+   "4": [
+    null,
+    190
+   ],
+   "5": [
+    195,
+    141
+   ]
+  },
+  "mulligans": {
+   "3": [
+    false,
+    true
+   ]
+  },
+  "putts": {
+   "1": 2,
+   "2": 3,
+   "3": 1,
+   "4": 3,
+   "5": 2
+  },
+  "chips": {
+   "1": 1,
+   "2": 1,
+   "4": 1
+  },
+  "gross": {
+   "3": 3
+  },
+  "net": {
+   "3": 2
+  }
+ }
+}

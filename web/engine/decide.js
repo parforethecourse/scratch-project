@@ -31,6 +31,7 @@
   const RECENT_MS = 120000;
   const NAMES = { '-3': 'albatross', '-2': 'eagle', '-1': 'birdie', 0: 'par', 1: 'bogey', 2: 'double bogey', 3: 'triple bogey', 4: 'quadruple bogey' };
   const FACTS = ['results', 'putts', 'chips', 'chipMentions', 'putterSwings', 'penalties', 'shots'];
+  const STROKES = FACTS.filter(k => k !== 'results');
   const say = SP.say;
 
   const read = (reason, extra) => ({ kind: 'read', reason, changes: [], say: null, ...(extra || {}) });
@@ -130,6 +131,9 @@
       if (swing || hasResult || frame.leadingDeny) acts = acts.filter(a => a !== mark);
       if (swing && !frame.leadingDeny && !frame.mulligans.length && o.now - mark.at <= MARK_MS && !memo.items.some(a => a.status === 'replay')) free = swing.id;
     }
+    // "I was just short of the green, then I chipped": the first half is how the shot already on the card finished.
+    const prior = frame.leadEnd && open && o.forced == null && !memo.fix ? lastSwing(H.counted(acts)) : null;
+    if (prior && prior.type === 'swing' && !['lie', 'miss', 'missed', 'pinFt'].some(k => prior[k] != null)) for (const [k, v] of Object.entries(frame.leadEnd)) if (prior[k] == null) prior[k] = v;
     if (o.settle) acts = o.settle(acts);
     // Which hole were the last strokes on? Until that is known, what follows waits with them, in order.
     let carry = null;
@@ -253,7 +257,8 @@
     if (frame.dropped.length && !EV.hasFacts(frame) && !frame.question && !frame.readCommand && !frame.moves.length && !frame.mulligans.length)
       return read('ignored', { ignored: 'not_reported', dropped: frame.dropped, hole: card.cursor });
     const call = o.forced == null ? mulliganCall(frame, card, o) : null; if (call) return call;
-    const d = quiet(frame, card, core(frame, card, o), o);
+    const d = quiet(frame, card, core(frame, card, o), o), miss = ['commit', 'ask_sequence'].includes(d.kind) ? unheard(frame, d) : null;
+    if (miss) d.unheard = miss;
     // Golf talk said with a shot ("driver into the trees on the right") is kept as a note in the same save.
     const ch = d.changes[0];
     if (d.kind === 'commit' && d.reason !== 'remark' && d.changes.length === 1 && ch.current && ch.strokes == null && ch.relative == null && !ch.playFrom && !ch.skip &&
@@ -496,6 +501,9 @@
     return { ...ask('ask_sequence', 'too_many', SEQ.pickUpLine(n, ch.hole, card.version), { hole: ch.hole, next: R.nextOpen(card, ch.hole), holes: [ch.hole], why: 'too_many' }), save: d.changes };
   }
 
+  const NAMING = ['it', "it's", 'its', 'that', "that's", 'was', 'is', 'my', 'the', 'a', 'with', 'yeah', 'actually', 'all right', 'alright', 'ok', 'okay', 'so', 'well', 'i', 'mean', 'i mean'];
+  const MEASURING = [...NAMING, 'went', 'about', 'around', 'like', 'yards', 'yard', 'carried', 'flew', 'one', 'that one', 'driver'];
+  const L_NAMED = (t) => /wedge$|^(driver|mini driver|hybrid|rescue|utility|pw|sw|lw|gw)$/.test(t.t);
   /** Words about the last stroke on the open hole: where it finished, which club it really was, that it was a mulligan. */
   function aboutLast(frame, f, card, o) {
     const hole = card.cursor, h = card.holeData[hole], acts = H.actsOf(h), last = lastSwing(acts), par = h.par ?? null;
@@ -518,6 +526,22 @@
         last.club = s.club; if (s.total != null) { last.total = s.total; last.unit = s.unit || 'yd'; } Object.assign(last, H.detail(s.detail || {}));
         return done('shot_corrected', { shots: [{ club: last.club, ...(last.total != null ? { total: last.total, unit: last.unit } : {}), ...H.detail(last) }] });
       }
+    }
+    // "It was my 3 wood", or just "3 wood" when the receipt said the club was not caught: which club the last stroke was.
+    const only1 = (ws) => frame.tokens.every(t => t.p || t.role === 'club' || t.used || L_NAMED(t) || t.role === 'distance' || t.role === 'unexplained' && ws === MEASURING || ws.includes(t.t));
+    if (s && s.club && last.type === 'swing' && last.status !== 'replay' && !s.mulligan && only1(NAMING)) {
+      const it = frame.tokens.some(t => ['it', "it's", 'its'].includes(t.t)), copula = it || frame.tokens.some(t => ['that', "that's", 'was'].includes(t.t));
+      const missed = o.missed && o.missed.id === last.id && o.missed.what === 'club';
+      if (last.club == null && last.kind !== 'sand' ? copula || missed : it && o.now - last.at <= RECENT_MS && (last.club !== s.club || s.total != null)) {
+        last.club = s.club; if (s.total != null) { last.total = s.total; last.unit = s.unit || 'yd'; }
+        return done('shot_corrected', { shots: [{ club: last.club, ...(last.total != null ? { total: last.total, unit: last.unit } : {}), ...H.detail(last) }] });
+      }
+    }
+    // "225", "it was 225 yards" after a stroke with no distance: how far it went.
+    const far = none && last.type === 'swing' && last.club && last.total == null && only1(MEASURING) ? [...frame.distances.filter(x => x.unit !== 'ft' && x.unit !== 'in'), ...frame.unexplained] : f.results.length === 1 && f.results[0].via === 'verb' && FACTS.every(k => k === 'results' || !f[k].length) && last.type === 'swing' && last.club && last.total == null && only1(MEASURING.concat(String(f.results[0].value))) ? f.results : [];
+    if (far.length === 1 && far[0].value > 30 && far[0].value < 450 && !frame.holes.length) {
+      last.total = far[0].value; last.unit = far[0].unit === 'm' ? 'm' : 'yd';
+      return done('shot_result', { shots: [{ club: last.club, total: last.total, unit: last.unit, ...H.detail(last) }] });
     }
     // "4 iron went 190" after "4 iron": how that shot went, not another one.
     if (s && s.club && s.club === last.club && last.type === 'swing' && last.total == null && s.total != null && !ended && !s.mulligan && frame.tokens.some(t => ['went', 'carried', 'flew', 'was', 'rolled', 'traveled', 'travelled'].includes(t.t)) && !frame.tokens.some(t => ['again', 'another', 'hit', 'second'].includes(t.t))) {
@@ -600,25 +624,51 @@
     const beside = frame.hedges.every(h => h.unfamiliar && /^(it|them|that|.+ed)$/.test((frame.tokens[h.at - 1] || {}).t || ''));
     if (d.kind === 'confirm' && d.reason.split(',').every(r => r === 'qualifying_remark' || r === 'unfamiliar' && beside)) return { kind: 'commit', reason: 'detail_with_remark', changes: d.changes, say: say.saved(d.changes, null) };
     const again = (h) => /^again$/i.test(h.quote.text.trim());
-    const here = !frame.hedges.some(h => !h.unfamiliar) && !frame.results.length && !frame.holes.length && frame.history.every(again) && !frame.locations.length && !frame.times.length &&
+    const here = !frame.hedges.some(h => !h.unfamiliar && doubts(frame, h)) && !frame.results.length && !frame.holes.length && frame.history.every(again) && !frame.locations.length && !frame.times.length &&
       frame.futures.every(x => x.notDone) && !frame.correction.length && !frame.aggregate.length && !frame.question && card.cursor && !card.complete;
     const people = Object.values(frame.subjects);
     if (here && people.every(p => p === 'self' || p === 'implicit')) {
-      // Clubs are clear even when a number or word near them is not: log the clubs, never the unclear part.
-      const f = ownFacts(frame); if (f.shots.length) {
-        const only = { ...Object.fromEntries([...FACTS, 'negated', 'indexedPutts'].map(k => [k, []])), shots: f.shots.map(({ total, unit, ...s }) => s) };
-        const r = core({ ...frame, ...only, history: [], unexplained: [], hedges: [], ambiguousRemark: false, requiresTarget: false, deictic: null }, card, o);
-        if (['commit', 'ask_sequence'].includes(r.kind)) return r.kind === 'commit' ? { ...r, reason: 'clubs_only' } : r;
+      // A number or word nobody can explain does not spoil the strokes around it: they are logged with everything that was
+      // clear about them, and unheard() has the receipt say what was not.
+      const f = ownFacts(frame); if (f.shots.length || !frame.unexplained.length && STROKES.some(k => f[k].length)) {
+        const r = core({ ...frame, history: [], unexplained: [], hedges: [], ambiguousRemark: false, requiresTarget: false, deictic: null }, card, o);
+        if (['commit', 'ask_sequence', 'confirm'].includes(r.kind)) return r.kind === 'commit' ? { ...r, reason: 'strokes_only' } : r;
       }
     }
     if (here && people.every(p => p !== 'other') && frame.remarkWords.length && !frame.putts.length && !frame.chips.length && !frame.penalties.length)
       return { kind: 'commit', reason: 'remark', changes: [{ hole: card.cursor, par: card.holeData[card.cursor].par ?? null, note: frame.text.trim(), current: true }], say: null };
+    // The same for a mulligan call with no stroke to put it on.
+    const call = frame.mulligans.some(m => m.said && !m.negated && !m.elsewhere) && !frame.futures.length && people.every(p => p !== 'other');
     const points = !frame.results.length && (frame.holes.length || frame.history.length || frame.requiresTarget);
     // Strokes of this golfer that were heard and cannot be placed are never dropped in silence.
     const own = ownFacts(frame), lost = ['putts', 'chips', 'putterSwings', 'chipMentions', 'penalties', 'shots', 'indexedPutts'].some(k => own[k].length) &&
-      /^(history|unexplained_number|unspecified_hole|after_advance|unresolved_reference|conflicting_|two_open)/.test(d.reason) && !frame.hedges.length && !frame.futures.length && !frame.offRound.length && !frame.locations.length;
-    return read('ignored', { ...(lost ? { say: "I didn't get that one. Say it again?" } : {}), ignored: d.reason, hole: d.hole ?? card.cursor, aiEligible: d.kind === 'ask_result' && !!d.aiEligible && !frame.offRound.length,
+      (/^(history|unexplained_number|unspecified_hole|after_advance|unresolved_reference|conflicting_|two_open)/.test(d.reason) && !frame.hedges.length || d.reason === 'hedged' && own.shots.some(s => s.club && s.proven)) && !frame.futures.length && !frame.offRound.length && !frame.locations.length;
+    return read('ignored', { ...(call ? { say: `No shot on hole ${card.cursor} to call a mulligan.` } : lost ? { say: "I didn't get that one. Say it again?" } : {}), ignored: d.reason, hole: d.hole ?? card.cursor, aiEligible: d.kind === 'ask_result' && !!d.aiEligible && !frame.offRound.length,
       targetHint: points && !frame.offRound.length ? { hole: frame.holes.length === 1 && !frame.history.length && !frame.requiresTarget ? frame.holes[0].hole : null } : null });
+  }
+
+  /**
+   * Does a "think" or "maybe" doubt a stroke? "I think I hit 7 iron" and "hit driver, I think" do. "Hit my 5 iron but I think
+   * it went in the woods" doubts where it went, in a statement of its own.
+   */
+  function doubts(frame, h) {
+    const t = frame.tokens, stmt = EV.statementOf(frame, h), f = ownFacts(frame);
+    if (STROKES.some(k => f[k].some(x => EV.statementOf(frame, x) === stmt))) return true;
+    return !t.some((x, i) => i > h.at && !x.p && x.stmt === stmt && !['so', 'it', 'that', 'was', 'maybe'].includes(x.t));
+  }
+
+  /** What was said about a stroke and could not be understood: its club or its distance. The receipt says so. */
+  function unheard(frame, d) {
+    const f = ownFacts(frame), all = [...(d.save || []), ...d.changes]; if (!STROKES.some(k => f[k].length) || !all.some(c => c.acts)) return null;
+    const T = frame.tokens, near = (i) => { const s = T[i] && T[i].stmt; return [...f.shots, ...f.chipMentions].filter(x => EV.statementOf(frame, x) === s); };
+    for (const h of frame.hedges.filter(h => h.unfamiliar)) { // "hit my three velocity", "chipped with my zorp"
+      const p = T[h.at - 1] || {}, q = T[h.at - 2] || {}, slot = p.t === 'my' || ['a', 'the'].includes(p.t) && q.t === 'with' || p.role === 'unexplained';
+      if (slot && near(h.at).some(x => !x.club && !(x.detail && x.detail.club))) return 'club';
+    }
+    if (f.shots.some(x => x.unclear)) return 'distance';
+    const n = frame.unexplained.find(u => near(T.findIndex(t => t.s === u.quote.s)).length); if (!n) return null;
+    const s = near(T.findIndex(t => t.s === n.quote.s));
+    return s.some(x => x.club && x.total == null) ? 'distance' : s.some(x => x.club === null) ? 'club' : null;
   }
 
   /** A hole mentioned a breath earlier ("Hole seven." "Birdie.") is a hint: read back, never saved on its own. */

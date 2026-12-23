@@ -5,6 +5,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const { replay } = require('./replay.cjs');
+const { holeTotals } = require('../../web/engine/reducer.js');
 
 const dir = path.join(__dirname, 'conversations');
 for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
@@ -20,6 +21,9 @@ for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
     assert.deepEqual(scores, conv.expect.scores, trace);
     assert.equal(card.cursor, conv.expect.cursor, trace);
     for (const [h, flags] of Object.entries(conv.expect.mulligans || {})) assert.deepEqual(card.holeData[h].shots.map(s => !!s.mulligan), flags, `mulligans on ${h}\n${trace}`);
+    for (const [h, list] of Object.entries(conv.expect.totals || {})) assert.deepEqual(card.holeData[h].shots.map(x => x.total ?? null), list, `distances on ${h}\n${trace}`);
+    for (const k of ['putts', 'chips']) for (const [h, n] of Object.entries(conv.expect[k] || {})) assert.equal(card.holeData[h][k], n, `${k} on ${h}\n${trace}`);
+    for (const k of ['gross', 'net']) for (const [h, n] of Object.entries(conv.expect[k] || {})) assert.equal(holeTotals(card.holeData[h])[k], n, `${k} on ${h}\n${trace}`);
     for (const [h, clubs] of Object.entries(conv.expect.clubs || {})) assert.deepEqual(card.holeData[h].shots.map(s => s.club), clubs, `hole ${h}\n${trace}`);
   });
 }
