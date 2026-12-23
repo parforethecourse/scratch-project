@@ -5,17 +5,20 @@
  *
  * This file does the plumbing: loading, duplicate captures, whether words may answer the open question, permissions
  * for that question, saving, and what is said back. It never looks inside golf facts; decide.js makes every decision.
+ * What is said about a change always comes from comparing two cards (delta.js), never from the words that were heard.
  * The golfer only hears "Saved" after the store has written the new card. Not wired into the app yet.
  */
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
   const dep = (n, p) => node ? require(p) : root.ScratchVoice[n];
-  const api = factory(dep('analyze', './analyze.js'), dep('evidence', './evidence.js'), dep('decide', './decide.js'), dep('reducer', './reducer.js'), dep('proposal', './proposal.js'), dep('speech', './speech.js'));
+  const api = factory(dep('analyze', './analyze.js'), dep('evidence', './evidence.js'), dep('decide', './decide.js'), dep('reducer', './reducer.js'), dep('proposal', './proposal.js'), dep('speech', './speech.js'), dep('history', './history.js'), dep('delta', './delta.js'));
   if (node) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.engine = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (A, EV, D, R, PR, SP) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (A, EV, D, R, PR, SP, H, DL) {
   'use strict';
   const PROMPT_MS = 90000;
+  // These questions say which strokes they are about, so a receipt that they are being held would only repeat it.
+  const NAMED_IN_QUESTION = ['same_club', 'shots_exceed_total', 'close_previous'];
   const QUESTIONS = ['confirm', 'ask_target', 'ask_result', 'ask_sequence'];
 
   /**
@@ -46,7 +49,7 @@
       return cfg.store.transact(cfg.owner, cfg.roundId, cur => {
         if (!current()) return { status: 'rejected', reason: 'session_changed' };
         if (!cur) return { status: 'rejected', reason: 'no_round' };
-        return reduce(cur);
+        return reduce(H.migrate(cur));
       });
     }
 
@@ -62,6 +65,10 @@
       if (!c || c.owner !== cfg.owner || c.roundId !== cfg.roundId) return out('reject', 'stale_owner_or_round', null);
       let card = await cfg.store.load(cfg.owner, cfg.roundId);
       if (!card) return out('reject', 'no_round', null);
+      if (card !== (card = H.migrate(card))) { // saved by an older version: converted once, before anything reads it
+        try { const m = await transact(cur => ({ status: 'migrated', card: cur })); if (!m.card) return out('reject', m.reason, null); card = m.card; }
+        catch (e) { return out('local_failed', 'write_failed', SP.say.localFailed()); }
+      }
       if (card.status !== 'active' || (card.expiresAt != null && now() > card.expiresAt)) { pending = null; return out('reject', 'round_closed', 'This round is closed. Nothing saved.'); }
 
       // The same capture delivered twice is answered once, before any parsing or provider call.
@@ -81,11 +88,6 @@
         if (r && !r.fresh) return r;
         if (r) frame = r.fresh;
         pending = null;
-        // The golfer played on. Strokes that were waiting only for the score to be settled are kept.
-        if (!r && p.question.hold && card.version === p.version && !frame.leadingDeny) {
-          const kept = await commit({ kind: 'commit', reason: 'recognised', changes: p.question.hold }, card, { ...c, batchId: `h:${p.id}` }, {});
-          if (kept.card) card = kept.card;
-        }
         if (late && bareYes) return out('reject', 'nothing_to_confirm', null);
       } else if (bareYes) return out('reject', 'nothing_to_confirm', null);
       return fresh(frame, text, c, card);
@@ -125,12 +127,7 @@
     // ---------------------------------------------------------------- a new report
     async function fresh(frame, text, c, card) {
       const o = options(c);
-      // "Taking a mulligan" before the ball is hit is remembered for the next shot on that hole.
-      if (announced && (announced.hole !== card.cursor || now() - announced.at > 10 * 60000)) announced = null;
-      if (announced) o.announced = announced.hole;
       let d = D.decide(frame, card, o);
-      if (D.announcesMulligan(frame, card)) { announced = { hole: card.cursor, at: now() }; return out('read', 'mulligan_next', 'Okay, mulligan.'); }
-      if (frame.shots.length) announced = null;
       const hint = context && now() - context.at <= PROMPT_MS && card.version === context.version ? context : null;
       context = null;
       d = D.withHint(d, hint, frame, card, o);
@@ -147,7 +144,6 @@
       return act(d, card, c, {});
     }
 
-    let announced = null;
     const options = (c) => ({ now: now(), id: c.id, keep: keepTracking });
 
     async function withProposal(d, text, card, c) {
@@ -173,12 +169,21 @@
         if (saved.kind !== 'commit' || !saved.card) return saved;
         card = saved.card;
       }
-      const id = newId(), confirm = d.kind === 'confirm';
-      const question = { ...d.question, kind: d.kind, reason: d.reason, say: d.say, changes: d.changes, requireNumber: !!d.requireNumber };
+      const id = newId(), confirm = d.kind === 'confirm', holes = (d.question && d.question.holes) || [];
+      let words = d.say;
+      if (confirm) { // the read-back is the difference between the card now and the card a yes would make
+        const then = R.preview(card, R.toEvents(d.changes), now());
+        if (!then) return { kind: 'reject', reason: 'would_not_fit', say: SP.say.notSaved('That does not fit what is on the card.'), decision: d };
+        words = `${DL.speak(DL.between(card, then))}?` + (d.requireNumber ? ' Say yes and the number to save.' : '');
+      }
+      // The strokes this question is about. Its answer may place or move these and no others.
+      const strokes = [...holes.flatMap(h => H.actsOf(card.holeData[h])), ...d.changes.flatMap(ch => ch.acts || []), ...((d.question && d.question.memo && d.question.memo.items) || [])].map(a => a.id);
+      const question = { ...d.question, kind: d.kind, reason: d.reason, say: words, changes: d.changes, requireNumber: !!d.requireNumber };
       pending = { id, question, issuedAt: now(), version: card.version, cursor: card.cursor, savedFirst: !!saved,
-        grant: { type: confirm ? 'readback' : 'answer', holes: question.holes || [], expiresAt: now() + PROMPT_MS, version: card.version,
+        grant: { type: confirm ? 'readback' : 'answer', holes, expiresAt: now() + PROMPT_MS, version: card.version, strokes,
+          closed: holes.filter(h => R.isClosed(card.holeData[h])), recount: d.reason === 'fewer_than_logged',
           ...(confirm ? { batch: R.toEvents(d.changes).map(({ auth, ...e }) => R.digest(e)) } : {}) } };
-      return { kind: d.kind, reason: d.reason, say: saved && !d.quietSave && saved.say ? `${saved.say} ${d.say}` : d.say, promptId: id, decision: d, ...(saved ? { receipt: saved.receipt, saved } : {}) };
+      return { kind: d.kind, reason: d.reason, say: saved && saved.say && !(saved.waiting && NAMED_IN_QUESTION.includes(d.reason)) ? `${saved.say} ${words}` : words, promptId: id, decision: d, ...(saved ? { receipt: saved.receipt, saved } : {}) };
     }
 
     async function commit(d, card, c, grants, before) {
@@ -195,10 +200,11 @@
       // What moved is read from the stored card: the reducer closes the hole and moves play in the same save.
       const movedTo = res.card.cursor !== card.cursor && !d.changes.some(ch => ch.playFrom) ? res.card.cursor : null;
       const own = d.kind === 'pending_par' || d.reason === 'skip' || d.reason === 'play_from';
-      let said = own ? d.say + (movedTo ? ` Now on hole ${movedTo}.` : '') : SP.say.saved(d.changes, movedTo);
+      const diff = DL.between(card, res.card), changed = DL.speak(diff);
+      let said = [own && d.kind !== 'pending_par' ? d.say : null, changed ? `${changed}. ${DL.onlyWaiting(diff) ? '' : 'Saved.'}`.trim() : own || d.kind === 'pending_par' ? null : 'Already have that.', movedTo ? `Now on hole ${movedTo}.` : null].filter(Boolean).join(' ');
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
-      return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card };
+      return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }
 
     async function manual(c, card) {
@@ -210,6 +216,7 @@
     async function undoTurn(c, card) {
       const target = c.batchId || [...card.log].reverse().find(id => card.applied[id] && !card.applied[id].undone && !card.applied[id].undoOf);
       if (!target) return out('read', 'nothing_to_undo', 'Nothing to undo.');
+      context = null;
       let res;
       try { res = await transact(cur => R.undo(cur, { batchId: target, undoId: `u:${c.id}`, owner: cfg.owner, now: now() })); }
       catch (e) { return out('local_failed', 'write_failed', SP.say.localFailed()); }
@@ -217,7 +224,10 @@
       if (res.status === 'replay') return out('replay', 'duplicate', null);
       if (res.status !== 'applied') return out('reject', res.reason, null);
       pending = null;
-      return { kind: 'commit', reason: 'undo', say: 'Undone.', receipt: { ...res.receipt, local: 'saved', account: 'pending' }, card: res.card };
+      const changed = DL.speak(DL.between(card, res.card)), done = { kind: 'commit', reason: 'undo', say: `Undone.${changed ? ` ${changed}.` : ''}`, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, card: res.card };
+      const q = D.standing(res.card); if (!q) return done; // the strokes are waiting again, so the question is open again
+      const asked = await act(q, res.card, c, {});
+      return { ...done, say: `${done.say} ${asked.say}`, promptId: asked.promptId };
     }
 
     /** Call when the question has finished playing. Only speech that starts after this can answer it. */

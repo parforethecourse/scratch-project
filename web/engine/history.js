@@ -1,10 +1,12 @@
 /* Voice engine: the history of a hole. One ordered list of actions is the only record of what happened there.
  *
- * action = { id, type: swing|chip|putt|penalty, status: counted|replay|unresolved, why?, at, src: {c, q}, club?, details }
+ * action = { id, type: swing|chip|putt|penalty|mulligan, status: counted|replay|unresolved|announced, why?, at, src: {c, q}, club?, details }
  *   counted     a stroke
  *   replay      a mulligan: kept, never a stroke
- *   unresolved  told, but waiting for the golfer: why 'replay' (was that a mulligan?), 'hole' (this hole or the next?)
- *               or 'next' (the golfer said it was on the next hole; it moves when this hole gets its score)
+ *   unresolved  told, but waiting for the golfer: why 'replay' (was that a mulligan?), 'hole' (this hole or the next?),
+ *               'next' (the golfer said it was on the next hole; it moves when this hole gets its score) or
+ *               'tally' (the strokes and the score told with them disagree)
+ *   announced   type mulligan only: "taking a mulligan", said before the swing. Not a stroke; the next swing uses it up
  *
  * Shots, putts, chips, penalties, their details and the stroke count are always worked out from that list by view().
  * Nothing else in the engine counts strokes. merge() is the only way new words join the list: it first works out
@@ -17,7 +19,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const TYPES = ['swing', 'chip', 'putt', 'penalty'];
+  const TYPES = ['swing', 'chip', 'putt', 'penalty', 'mulligan'];
   const COUNTER = { putt: 'putts', chip: 'chips', penalty: 'penalties' };
   const TEXT = ['strike', 'lie', 'miss', 'side', 'fromLie', 'kind', 'missed'], NUM = ['pinFt', 'pinYd', 'fromYd', 'aboutYd'];
   const clone = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
@@ -34,6 +36,11 @@
   const counted = (acts) => acts.filter(a => a.status === 'counted');
   const count = (acts) => counted(acts).length;
   const unresolved = (acts, why) => acts.filter(a => a.status === 'unresolved' && (!why || a.why === why));
+  /** Everything that was hit, whatever its status. */
+  const strokes = (acts) => acts.filter(a => a.type !== 'mulligan');
+  const announced = (acts) => acts.find(a => a.type === 'mulligan') || null;
+  /** Is anything on this hole still waiting for the golfer? A closed hole may not have any. */
+  const waiting = (acts) => acts.some(a => a.status === 'unresolved' || a.status === 'announced');
 
   /** The hole's actions. A hole saved before actions existed is converted from its shots and counters. */
   function actsOf(h) {
@@ -48,7 +55,7 @@
   /** The hole as the rest of the app reads it. `h` keeps its par, score, notes; everything about strokes is replaced. */
   function view(h, acts) {
     const { shots, putts, chips, penalties, puttLog, chipLog, waiting, acts: _, ...rest } = h || {};
-    const own = acts.filter(a => a.status !== 'unresolved'), of = (type) => own.filter(a => a.type === type && a.status === 'counted');
+    const own = acts.filter(a => a.status !== 'unresolved' && a.type !== 'mulligan'), of = (type) => own.filter(a => a.type === type && a.status === 'counted');
     const out = { ...rest, shots: own.filter(a => a.type === 'swing' || (a.status === 'replay' && a.type === 'chip')).map(shotView) };
     for (const type of ['putt', 'chip', 'penalty']) {
       const list = of(type), key = COUNTER[type];
@@ -69,7 +76,7 @@
 
   /** What follows from the order: sand after a bunker, a first putt from where the ball stopped, a miss before another putt. */
   function derive(acts) {
-    const live = acts.filter(a => a.status !== 'replay');
+    const live = acts.filter(a => a.status !== 'replay' && a.type !== 'mulligan');
     live.forEach((a, k) => {
       const p = live[k - 1];
       if ((a.type === 'swing' || a.type === 'chip') && a.fromGuess) { delete a.fromLie; delete a.fromGuess; }
@@ -90,7 +97,7 @@
   const near = (a, b) => a.type === b.type && (same(a, b) || a.club == null || b.club == null);
   function fill(a, b) { // b was told later: it adds to a, and corrects a number told again
     const o = { ...a };
-    for (const [k, v] of Object.entries(b)) if (v != null && !['id', 'type', 'status', 'why', 'at', 'src', 'index', 'stated', 'loose'].includes(k)) { o[k] = v; if (k === 'from') delete o.fromGuess; if (k === 'made') delete o.madeGuess; if (k === 'fromLie') delete o.fromGuess; }
+    for (const [k, v] of Object.entries(b)) if (v != null && !['id', 'type', 'status', 'why', 'at', 'src', 'index', 'stated', 'loose', 'again'].includes(k)) { o[k] = v; if (k === 'from') delete o.fromGuess; if (k === 'made') delete o.madeGuess; if (k === 'fromLie') delete o.fromGuess; }
     if (b.stated) o.stated = true;
     return o;
   }
@@ -98,11 +105,13 @@
   /**
    * Do these new actions retell the ones on the hole? They do when they start with the same strokes in the same order
    * and either something was added that closes the story (a score, putts) or a distance is repeated exactly.
-   * Returns the joined list, or null.
+   * One swing said twice on its own is not a retelling, however alike the two are: only the golfer knows, so it is asked.
+   * Returns the joined list and whether a distance proved it, or null.
    */
   function retell(acts, items, closes) {
     const live = counted(acts).filter(a => a.type !== 'penalty'), told = items.filter(a => a.type !== 'penalty');
-    if (!live.length || !told.length || told[0].type !== 'swing' || live[0].type !== 'swing') return null;
+    if (!live.length || !told.length || told[0].type !== 'swing' || live[0].type !== 'swing' || told.some(a => a.again)) return null;
+    if (!closes && told.length === 1) return null;
     let k = 0, exact = 0; const pairs = new Map();
     for (const a of live) {
       const b = told[k]; if (!b) break;
@@ -118,24 +127,41 @@
     const used = new Set(pairs.values()), pen = counted(acts).filter(a => a.type === 'penalty').length;
     let skipPen = pen; // penalties already logged are retold too
     const rest = items.filter(b => !used.has(b) && !(b.type === 'penalty' && skipPen-- > 0));
-    return [...joined, ...rest];
+    return { acts: [...joined, ...rest], exact: exact > 0, repeats: [...used].filter(b => b.type === 'swing').map(b => b.id) };
+  }
+
+  /**
+   * "Two putts", then the whole hole from the tee: the putts already there are in the new telling. They keep their identity
+   * and details and take their place in the order. Null when the hole already has a swing or the telling has fewer.
+   */
+  function complete(acts, items) {
+    const live = counted(acts), of = (l, t) => l.filter(a => a.type === t);
+    if (!live.length || live.some(a => a.type === 'swing') || !items.some(a => a.type === 'swing') || items.some(a => a.again)) return null;
+    if (['putt', 'chip', 'penalty'].some(t => of(live, t).length > of(items, t).length)) return null;
+    const left = { putt: of(live, 'putt'), chip: of(live, 'chip'), penalty: of(live, 'penalty') };
+    return [...acts.filter(a => !live.includes(a)), ...items.map(b => { const a = left[b.type] && left[b.type].shift(); return a ? fill(a, b) : b; })];
   }
 
   /**
    * Join told items to a hole.
    * memo: { items: action[] (in spoken order), totals: {putts?, chips?, penalties?} counts said as a number,
    *         indexed: [{type:'putt', index, from?, made?}], closes: a score was said, fix: this is a correction }
-   * @returns {{acts:any[], retold:boolean} | {conflict:string, said:number, have:number}}
+   * `repeats` lists swings that were counted a second time only because the score needs them. A score cannot prove
+   * that; the caller must have the golfer confirm it. noRepeat: the golfer said it was the same swing.
+   * @returns {{acts:any[], retold:boolean, repeats?:string[]} | {conflict:string, said:number, have:number}}
    */
-  function merge(h, memo, score) {
-    let acts = actsOf(h), retold = false;
+  function merge(h, memo, score, { noRepeat = false } = {}) {
+    let acts = actsOf(h), retold = false, repeats = null;
     const items = memo.items || [];
-    const again = memo.fix ? null : retell(acts, items, memo.closes || items.some(a => a.type === 'putt'));
-    if (again) {
+    const again = memo.fix ? null : retell(acts, items, memo.closes || items.some(a => a.type === 'putt')), added = count([...acts, ...items]);
+    let whole = memo.fix || !memo.closes ? null : complete(acts, items); // only a telling that ends the hole
+    if (whole && added === score && count(whole) !== score) whole = null;
+    if (whole) { acts = whole; retold = true; }
+    else if (again) {
       const added = [...acts, ...items];
-      // Two readings fit the words. The score, when there is one, decides.
-      const sum = (l) => count(l.filter(a => !(a.status === 'unresolved')));
-      if (score != null && sum(added) === score && sum(again) !== score) acts = added; else { acts = again; retold = true; }
+      // The same club and distance is the same swing. Without a distance two readings fit, and only one reaches the score.
+      if (!again.exact && !noRepeat && again.repeats.length && score != null && count(added) === score && count(again.acts) !== score) { acts = added; repeats = again.repeats; }
+      else { acts = again.acts; retold = true; }
     } else {
       const clear = new Set(); // "two putts" after putts already logged is the whole number, not two more
       if (!items.some(a => a.type === 'swing')) for (const type of ['putt', 'chip', 'penalty']) {
@@ -156,15 +182,51 @@
       while (putts().length < index) acts.push({ ...clone(one), id: `${one.id}-${putts().length + 1}`, from: undefined, made: undefined, status: one.status });
       const a = putts()[index - 1]; Object.assign(a, fill(a, one));
     }
-    return { acts: derive(acts.map(a => JSON.parse(JSON.stringify(a)))), retold };
+    return { acts: derive(acts.map(({ again, ...a }) => clone(a))), retold, ...(repeats ? { repeats } : {}) };
   }
 
-  /** What changed between two lists, for the permission check: types added, removed or altered, and moves in status. */
+  /** What was told about a stroke, without its status, its record keeping and anything derive() worked out from the order. */
+  function told(a) {
+    const { id, status, why, at, src, stated, loose, fromGuess, madeGuess, ...x } = a;
+    if (fromGuess) { delete x.from; delete x.fromLie; if (!x.club) delete x.kind; }
+    if (madeGuess) delete x.made;
+    return JSON.stringify(x, Object.keys(x).sort());
+  }
+  /** What changed between two lists: strokes added, removed, altered (club, distance, details) or settled (status). */
   function diff(before, after) {
     const was = new Map(before.map(a => [a.id, a])), now = new Map(after.map(a => [a.id, a]));
-    const key = (a) => { const { status, why, fromLie, fromGuess, made, madeGuess, from, kind, ...x } = a; return JSON.stringify(x, Object.keys(x).sort()); };
     return { added: after.filter(a => !was.has(a.id)), removed: before.filter(a => !now.has(a.id)),
-      altered: after.filter(a => was.has(a.id) && key(a) !== key(was.get(a.id))), settled: after.filter(a => was.has(a.id) && was.get(a.id).status !== a.status) };
+      altered: after.filter(a => was.has(a.id) && told(a) !== told(was.get(a.id))),
+      settled: after.filter(a => was.has(a.id) && was.get(a.id).status !== a.status) };
+  }
+
+  // ---- cards saved by an older version
+  const SCHEMA = 2;
+  /**
+   * One hole from an older version, as actions. "Chipped with sand wedge" was stored there as a swing and a chip. Where
+   * the strokes come to more than the score, a wedge beside a chip that says no club of its own is that chip. A hole
+   * that still contradicts itself keeps its old fields and is marked, so it can be read, and fixed by a new score.
+   */
+  function convert(h, hole) {
+    if (!h || h.legacy) return h;
+    let acts = actsOf(h).map((a, k) => /^old-\d+$/.test(a.id) ? { ...a, id: `old-${hole}-${k + 1}` } : a);
+    const over = () => h.score != null && count(acts) > h.score;
+    for (const a of over() ? acts.filter(x => x.type === 'chip' && !x.club) : []) {
+      const w = [...acts].reverse().find(x => x.type === 'swing' && x.status === 'counted' && /wedge/i.test(x.club || ''));
+      if (!w || !over()) break;
+      const { type, id, ...rest } = w; Object.assign(a, { ...rest, ...JSON.parse(told(a)) }); acts = acts.filter(x => x !== w);
+    }
+    if (over() || (waiting(acts) && (h.score != null || h.pending || h.closed))) return { ...h, legacy: true };
+    return acts.length ? view(h, derive(acts)) : h;
+  }
+  /** The whole card, once. The saved undo steps are converted the same way, so Undo still matches what is on the card. */
+  function migrate(card) {
+    if (!card || (card.schema || 1) >= SCHEMA) return card;
+    const c = clone(card), all = (holes) => { for (const n of Object.keys(holes || {})) holes[n] = convert(holes[n], Number(n)); };
+    all(c.holeData);
+    for (const a of Object.values(c.applied || {})) { all(a.inverse && a.inverse.holes); all(a.after && a.after.holes); }
+    c.schema = SCHEMA;
+    return c;
   }
 
   /** Null, or why a list is not a valid history. */
@@ -174,13 +236,13 @@
     for (const a of acts) {
       if (!a || typeof a.id !== 'string' || !a.id || ids.has(a.id)) return 'act_id';
       ids.add(a.id);
-      if (!TYPES.includes(a.type) || !['counted', 'replay', 'unresolved'].includes(a.status)) return 'act_type';
-      if (a.status === 'unresolved' && !['replay', 'hole', 'next'].includes(a.why)) return 'act_why';
+      if (!TYPES.includes(a.type) || !['counted', 'replay', 'unresolved', 'announced'].includes(a.status) || (a.type === 'mulligan') !== (a.status === 'announced')) return 'act_type';
+      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally'].includes(a.why)) return 'act_why';
       if (!(a.club == null || typeof a.club === 'string')) return 'shot';
       if (a.total != null && !(a.total > 0 && a.total < 1000)) return 'shot';
     }
-    return null;
+    return acts.filter(a => a.type === 'mulligan').length > 1 ? 'act_type' : null;
   }
 
-  return Object.freeze({ TYPES, COUNTER, actsOf, view, derive, merge, retell, count, counted, unresolved, diff, invalid, detail, clone });
+  return Object.freeze({ TYPES, COUNTER, SCHEMA, actsOf, view, derive, merge, retell, count, counted, unresolved, strokes, announced, waiting, told, diff, migrate, invalid, detail, clone });
 });

@@ -55,6 +55,10 @@
     if (!told.length) return '';
     return ', ' + told.map(p => `${p.made === true ? 'made from' : p.made === false ? 'missed from' : 'from'} ${p.from}`).join(', ');
   }
+  function describeChip(a) { return describeShot({ ...a, club: a.club ? `with ${a.club}` : ' ' }).replace(/\s+/g, ' ').replace(/\s$/, '').replace(/^(?=\S)/, ' '); }
+  /** "Bogey, 5 on hole 5", "5 on hole 5", "Hole in one on hole 3". */
+  function result(strokes, par, hole) { return describe({ hole, par, strokes }); }
+  function pendingResult(relative, hole) { return describe({ hole, relative }); }
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
   const say = {
@@ -62,9 +66,10 @@
     confirm: (change, requireNumber) => `${describe(change)}?` + (requireNumber ? ` Say yes and the number to save.` : ''),
     confirmMany: (changes) => changes.map(describe).join('. ') + '?',
     askTarget: (what, candidates) => `Which hole was ${what ? 'the ' + what : 'that'} on?` + (candidates && candidates.length === 2 ? ` Hole ${candidates[0]} or hole ${candidates[1]}?` : ''),
+    askPlace: (what, hole, next) => `Was ${what} on hole ${hole} or hole ${next}?`,
     askPutts: (said, told, hole) => `I heard ${said} putt${said === 1 ? '' : 's'} but ${told} described. What did you make on hole ${hole}, and how many putts?`,
     askTally: (count, score, hole) => `I count ${count} strokes on hole ${hole}, but heard ${score}. What did you make?`,
-    stillCount: (count, hole) => `Not saved. I still have ${count} strokes on hole ${hole}. Say undo to take the last one off, or tell me the score.`,
+    stillCount: (count, hole) => `Not saved. I still have ${count} strokes on hole ${hole}. Say undo to take back what you last told me, or tell me the score.`,
     askCount: (x, hole) => `I already have ${x.have} ${x.have === 1 ? { putts: 'putt', chips: 'chip', penalties: 'penalty' }[x.conflict] : x.conflict} on hole ${hole}. How many ${x.conflict} was it in all?`,
     askResult: (hole) => `What did you make on hole ${hole}?`,
     outOfRange: (hole, holes) => `This card only has ${holes} holes. Which hole did you mean?`,
@@ -83,5 +88,5 @@
     return `You have ${describe({ hole, strokes: h.score, par: h.par, putts: h.putts })}.`;
   }
 
-  return Object.freeze({ describeShot, resultName, describe, say, answer });
+  return Object.freeze({ describeShot, describePutts, describeChip, result, pendingResult, resultName, describe, say, answer });
 });

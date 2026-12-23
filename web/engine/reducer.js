@@ -33,7 +33,7 @@
   function newCard({ owner, roundId, holes, pars = {}, cursor = 1, expiresAt = null }) {
     const holeData = {};
     for (let n = 1; n <= holes; n++) holeData[n] = { par: pars[n] ?? null, shots: [] };
-    return { schema: 1, owner, roundId, holes, cursor, start: cursor, status: 'active', expiresAt, version: 0, holeData, lastAdvance: null, applied: {}, log: [], sync: { pending: [], confirmed: null } };
+    return { schema: H.SCHEMA, owner, roundId, holes, cursor, start: cursor, status: 'active', expiresAt, version: 0, holeData, lastAdvance: null, applied: {}, log: [], sync: { pending: [], confirmed: null } };
   }
 
   /**
@@ -53,13 +53,16 @@
    * Write authorization. Every event carries the authority that lets it touch its hole:
    *   open_hole      unnamed input; only the open hole being played
    *   spoken_hole    the golfer named this hole: the quote must be a hole phrase and nothing else ("hole 3", "the third").
-   *                  "The second from 3 feet" is a putt and names no hole.
-   *   answer         the golfer answered the app's question about this hole. Needs an `answer` grant. Results, putts,
-   *                  chips, penalties and settling a waiting shot only: it can never add a full shot.
+   *                  "The second from 3 feet" is a putt and names no hole; "hole 2 was 1" names hole 2, not hole 1.
+   *   answer         the golfer answered the app's question about this hole. Needs an `answer` grant for this version of
+   *                  the card, which lists the strokes the question was about. Only those may be settled or moved.
    *   confirmed      an explicit yes to a read-back. Needs a `readback` grant, which holds the exact events in order and
    *                  the card version. All of them, once each, or none.
    *   manual         the golfer picked the hole in the form (manual channel only)
    *   just_finished  putts, chips or penalties said right after a score, before any stroke on the new hole
+   * Permission covers a kind of change, not just a hole. transition() names what each may do to a stroke that is already
+   * there. A stroke leaves a hole only by moving to another in the same batch, being miscounted (putts, chips,
+   * penalties), or never having been settled. Undo is the one way to take back a swing.
    * The two grants are different things and neither can stand in for the other. The engine issues them with its
    * questions; they expire, and are used once.
    */
@@ -76,10 +79,12 @@
   /** Is the quote a hole phrase for this hole? Every word must belong to the phrase, so "one putt" and "second from 3" fail. */
   function mentionsHole(quote, hole) {
     const w = String(quote || '').toLowerCase().split(/[^a-z0-9#]+/).filter(Boolean).flatMap(x => x.length > 1 && x[0] === '#' ? ['#', x.slice(1)] : [x]);
-    let found = false;
+    let found = false, any = false, value = false; // value: past "was"/"to", numbers are what the hole gets, not which hole it is
     for (let i = 0; i < w.length; i++) {
       const n = NUMBER(w[i]) ?? ORDINAL(w[i]);
-      if (n != null) { if (n === hole) found = true; continue; }
+      if (n != null) { if (!value) { any = true; if (n === hole) found = true; } continue; }
+      if (any && ['was', 'is', 'were', 'to', 'make', 'for'].includes(w[i])) { value = true; continue; }
+      if (['hole', 'number', '#'].includes(w[i])) value = false;
       if (HOLE_LEAD.has(w[i]) || HOLE_TAIL.has(w[i])) continue;
       return false;
     }
@@ -92,6 +97,19 @@
     if (!g || g.type !== type || g.used || !(o.now <= g.expiresAt) || !Array.isArray(g.holes) || !g.holes.includes(e.hole)) return null;
     return g;
   }
+  /** Null, or why this permission does not cover this change to strokes already on the round. */
+  function transition(kind, d, o, closed) {
+    const moved = o.moved || new Set(), asked = o.strokes || new Set(), unsettled = (a) => a.type === 'mulligan' || a.status === 'unresolved' && a.why === 'tally';
+    if (kind === 'just_finished') return d.removed.length || d.altered.length || d.settled.length || !d.added.every(x => COUNTS.has(x.type) && x.status === 'counted' && !moved.has(x.id)) ? 'not_just_finished' : null;
+    if (kind === 'answer') {
+      if (!d.added.every(x => COUNTS.has(x.type) || asked.has(x.id))) return 'answer_not_a_result';
+      if (!d.settled.every(x => asked.has(x.id)) || !d.altered.every(x => COUNTS.has(x.type) || asked.has(x.id))) return 'answer_not_about_that';
+    }
+    if (kind === 'spoken_hole' && closed && d.settled.length) return 'closed_hole';
+    if (!d.added.every(x => !moved.has(x.id) || o.same(x))) return 'moved_stroke_changed';
+    const may = (a) => moved.has(a.id) ? kind !== 'answer' || asked.has(a.id) : unsettled(a) || COUNTS.has(a.type) && (kind !== 'answer' || o.recount);
+    return d.removed.every(may) ? null : 'removes_a_stroke';
+  }
   /** Why this event may not touch its hole, or null. `c` is the card as it stands when the event is applied. */
   function authorize(c, e, source, o = {}) {
     const a = e.auth;
@@ -103,20 +121,25 @@
         if (e.type === 'PlayFrom') return 'unproven_hole'; // skipping the open hole ("skip this one") needs no number
         if (closed) return 'closed_hole';
         if (c.complete) return 'round_complete';
-        return e.hole === c.cursor ? null : 'not_current';
-      case 'spoken_hole': return mentionsHole(a.quote, e.hole) ? null : 'unproven_hole';
-      case 'answer':
-        if (!liveGrant(o, a, e, 'answer')) return 'no_grant';
+        return e.hole !== c.cursor ? 'not_current' : d ? transition(a.kind, d, o, closed) : null;
+      case 'spoken_hole': return !mentionsHole(a.quote, e.hole) ? 'unproven_hole' : d ? transition(a.kind, d, o, closed) : null;
+      case 'answer': {
+        const g = liveGrant(o, a, e, 'answer');
+        if (!g) return 'no_grant';
+        if (g.version !== o.version) return 'card_changed';
         if (e.type === 'AddNote' || e.type === 'SkipHole') return 'answer_not_a_result';
-        return !d || d.added.every(x => COUNTS.has(x.type) || (o.held || new Set()).has(x.id)) ? null : 'answer_not_a_result';
+        // A score that was already there may change only if the question was about a hole that had one.
+        if (e.type === 'CorrectResult' && !(g.closed || []).includes(e.hole)) return 'answer_not_about_that';
+        return d ? transition(a.kind, d, { ...o, strokes: new Set(g.strokes || []), recount: !!g.recount }, closed) : null;
+      }
       case 'confirmed':
         if (!EXPLICIT_YES.has(String(a.yes || '').toLowerCase())) return 'no_explicit_yes';
         return liveGrant(o, a, e, 'readback') ? null : 'no_grant'; // the exact events are checked for the whole batch in apply()
       case 'manual': return source && source.channel === 'manual' ? null : 'not_manual';
       case 'just_finished': {
-        if (!d || d.removed.length || d.altered.length || !d.added.every(x => COUNTS.has(x.type))) return 'not_just_finished';
+        if (!d || transition(a.kind, d, o, closed)) return 'not_just_finished';
         if (!c.lastAdvance || c.lastAdvance.from !== e.hole || c.lastAdvance.to !== c.cursor) return 'not_just_finished';
-        return c.holeData[e.hole].score == null || H.actsOf(c.holeData[c.cursor]).length ? 'not_just_finished' : null;
+        return c.holeData[e.hole].score == null || H.strokes(H.actsOf(c.holeData[c.cursor])).length ? 'not_just_finished' : null;
       }
       default: return 'no_authority';
     }
@@ -128,7 +151,7 @@
     if (!said.length) return null;
     const g = o.grants && o.grants[said[0].auth.promptId];
     if (!g || g.type !== 'readback' || said.some(e => e.auth.promptId !== said[0].auth.promptId) || said.length !== events.length) return 'no_grant';
-    if (g.version != null && g.version !== card.version) return 'card_changed';
+    if (g.version !== card.version) return 'card_changed';
     const want = g.batch || [];
     return want.length === said.length && want.every((d, k) => d === digest(bare(said[k]))) ? null : 'not_what_was_read_back';
   }
@@ -142,8 +165,8 @@
     for (const c of changes) {
       const auth = c.auth || (c.current ? { kind: 'open_hole' } : null), t = { hole: c.hole, ...(auth ? { auth } : {}) };
       if (c.playFrom) ev.push({ type: 'PlayFrom', ...t });
-      if (c.skip) ev.push({ type: 'SkipHole', ...t });
       if (c.acts) ev.push({ type: 'WriteActs', ...t, acts: c.acts, ...(c.none ? { none: c.none } : {}) });
+      if (c.skip) ev.push({ type: 'SkipHole', ...t }); // closes the hole, so its strokes come first
       if (c.note) ev.push({ type: 'AddNote', ...t, text: c.note });
       if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
       else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
@@ -178,15 +201,21 @@
 
     const wrong = readbackMismatch(card, batch.events, o);
     if (wrong) return reject(wrong);
-    // A shot already waiting on the card may move to the hole it belongs to; that is not a new shot.
-    const held = new Set(Object.keys(batch.before).flatMap(h => H.actsOf(card.holeData[h]).map(a => a.id)));
+    // One identity for the whole round. A stroke already on the card may change hole in one batch, as the same stroke.
+    const home = new Map();
+    for (const [n, h] of Object.entries(card.holeData)) for (const a of H.actsOf(h)) if (h.acts) home.set(a.id, { hole: Number(n), told: H.told(a) });
+    const writes = batch.events.filter(e => e.type === 'WriteActs' && Array.isArray(e.acts)), moved = new Set();
+    for (const e of writes) for (const a of e.acts) if (a && home.has(a.id) && home.get(a.id).hole !== e.hole) moved.add(a.id);
+    const same = (a) => home.get(a.id).told === H.told(a), heard = batch.source && batch.source.captureId;
+    // A new stroke must come from the words being saved now, or from the ones a question was asked about.
+    if (heard) for (const e of writes) for (const a of e.acts) if (a && !home.has(a.id) && a.src && a.src.c !== heard && !((e.auth && o.grants && o.grants[e.auth.promptId] || {}).strokes || []).includes(a.id)) return reject('stroke_from_elsewhere');
 
     const next = clone(card);
     reposition(next, now);
     for (const e of batch.events) {
       // One guard for every writer: each event must carry authority for its hole.
       if (!Number.isInteger(e.hole) || !next.holeData[e.hole]) return reject(e.hole == null ? 'no_authority' : 'hole_range');
-      const denied = authorize(next, e, batch.source, { now, grants: o.grants, held });
+      const denied = authorize(next, e, batch.source, { now, grants: o.grants, version: card.version, moved, same });
       if (denied) return reject(denied);
       const err = step(next, e, now);
       if (err) return reject(err);
@@ -224,11 +253,14 @@
       case 'RecordResult':
       case 'CorrectResult':
         if (e.type === 'RecordResult' && h.score != null) return 'occupied';
-        h.score = e.strokes; delete h.pending; delete h.closed; return null;
+        h.score = e.strokes; delete h.pending; delete h.closed;
+        if (h.legacy && H.count(H.actsOf(h)) <= h.score) delete h.legacy;
+        return null;
       case 'PendingResult': h.pending = { relative: e.relative }; return null;
       case 'WriteActs': {
         const bad = H.invalid(e.acts); if (bad) return bad;
         const next = H.view(h, e.acts);
+        if (next.legacy && !(next.score != null && H.count(e.acts) > next.score)) delete next.legacy;
         for (const k of e.none || []) if (['putts', 'chips', 'penalties'].includes(k) && next[k] == null) next[k] = 0;
         c.holeData[e.hole] = next; return null;
       }
@@ -242,7 +274,16 @@
     }
   }
 
+  /** The card these changes would make, or null when they could not be saved. Permission is not checked: nothing is written. */
+  function preview(card, events, now = Date.now()) {
+    const next = clone(card);
+    reposition(next, now);
+    for (const e of events) { if (!next.holeData[e.hole] || step(next, e)) return null; reposition(next, now); }
+    return invariant(next) ? null : next;
+  }
+
   function invariant(c) {
+    const ids = new Set();
     if (!Number.isInteger(c.cursor) || c.cursor < 1 || c.cursor > c.holes) return 'cursor';
     for (const [n, h] of Object.entries(c.holeData)) {
       const hole = Number(n);
@@ -251,7 +292,11 @@
       if (h.score != null && !(Number.isInteger(h.score) && h.score >= 1 && h.score <= 30)) return 'score';
       for (const k of ['putts', 'chips', 'penalties']) if (h[k] != null && !(Number.isInteger(h[k]) && h[k] >= 0 && h[k] <= 30)) return k;
       // The rule every route obeys: a score is never lower than the strokes known on its hole.
-      if (h.score != null && H.count(H.actsOf(h)) > h.score) return 'strokes_exceed_score';
+      // A hole an older version left contradicting itself is set apart until its score or strokes are told again.
+      if (h.score != null && !h.legacy && H.count(H.actsOf(h)) > h.score) return 'strokes_exceed_score';
+      // Nothing may be left waiting on a hole that is finished: it would never be asked about again.
+      if (isClosed(h) && !h.legacy && H.waiting(H.actsOf(h))) return 'unplaced_strokes';
+      for (const a of h.acts || []) { if (ids.has(a.id)) return 'stroke_in_two_places'; ids.add(a.id); }
       if (h.acts && stable(H.view(h, h.acts)) !== stable(h)) return 'history_mismatch';
       if (h.pending && h.score != null) return 'pending_and_score';
       if (h.notes && (!Array.isArray(h.notes) || h.notes.some(n => typeof n !== 'string'))) return 'notes';
@@ -346,5 +391,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, holeStats, authorize, mentionsHole, EXPLICIT_YES });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, preview, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, holeStats, authorize, mentionsHole, EXPLICIT_YES });
 });
