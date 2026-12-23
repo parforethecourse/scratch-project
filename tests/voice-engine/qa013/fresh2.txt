@@ -8,7 +8,7 @@ Second fresh set, for the "save it" build. Written 2026-12-23 before the build, 
 32100 8I146,green,#5|eight iron 146 on the green five feet from the pin what a beauty save it|one putt|birdie save it
 45201 D219,water 5I171,green|driver 219 in the water|penalty stroke|five iron 171 on the green|two putts|bogey
 44200 3W221,fairway 7I153,green|three wood 221 fairway|seven iron 153 green music was playing somewhere|two putts|par
-34110 5H188,rough|five hybrid 188 rough|chip on the green|one putt|par
+33110 5H188,rough|five hybrid 188 rough|chip on the green|one putt|par
 44100 D239,rough 8I148,bunker SW17,green|driver 239 rough|eight iron 148 bunker|sand wedge 17 on the green|one putt|four
 54200 D274,fairway 4H206,green|driver 274 fairway longest of the day save it|four hybrid 206 on the green|two putts just like the pros save it|birdie save it
 45210 D236,fairway 6I161,rough|driver 236 fairway|six iron 161 rough|chip on the green|two putts|made a bogey
