@@ -2,6 +2,7 @@
 // (armPrompt) before the next turn. Used by conversation.test.cjs and sequence.test.cjs.
 const { createEngine } = require('../../web/engine/engine.js');
 const S = require('../../web/engine/store.js'), R = require('../../web/engine/reducer.js');
+const { goAhead } = require('./spoken.cjs');
 const { T0 } = require('./fixtures.cjs');
 
 async function replay(conv) {
@@ -10,7 +11,8 @@ async function replay(conv) {
   let t = T0, n = 0, k = 0;
   const engine = createEngine({ store, owner: 'tester', roundId: 'R', now: () => t, newId: () => `p${++n}`, requireArmedPrompt: true });
   const turns = [];
-  for (const text of conv.turns) {
+  for (const said of conv.turns) {
+    const text = conv.settle ? goAhead(said) : said;
     t += 4000;
     const answering = !!engine.pending;
     const o = await engine.handle({ id: `c${++k}`, owner: 'tester', roundId: 'R', channel: 'speech', text, startedAt: t, promptId: engine.pending?.id ?? null });

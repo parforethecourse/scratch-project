@@ -1,5 +1,6 @@
 // Runs the QA-008 independent ledger (Codex, qa/008-four-layer @c2ee314) through the engine with the report's
 // fixture rules, and renders each turn in the report's notation. Shared by qa008.test.cjs and the rerun script.
+const { goAhead } = require('../spoken.cjs');
 const R = require('../../../web/engine/reducer.js'), S = require('../../../web/engine/store.js'), E = require('../../../web/engine/engine.js');
 
 function fixture(id) {
@@ -27,7 +28,8 @@ function render(c, fx) {
   return `${parts.length ? parts.join(' ') : 'empty'} @${c.complete ? 'end' : c.cursor}`;
 }
 
-async function runRow(row) {
+/** settle: a memo whose reviewed answer (want) is anything but a question gets the go-ahead, see spoken.cjs. */
+async function runRow(row, want = null) {
   const fx = fixture(row.id), owner = 'tester', roundId = 'R', store = S.memoryStore();
   const card = R.newCard({ owner, roundId, holes: 9, cursor: fx.cursor, pars: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(h => [h, 4])) });
   for (let h = 1; h <= fx.seed; h++) card.holeData[h].score = 4;
@@ -39,6 +41,7 @@ async function runRow(row) {
   for (const turn of row.turns) {
     t += 4000; k++;
     const cap = { owner, roundId, id: String(k), channel: 'speech', startedAt: t, promptId: e.pending?.id, ...(typeof turn === 'string' ? { text: turn } : turn) };
+    if (want && !want[k - 1].startsWith('?') && cap.text) cap.text = goAhead(cap.text);
     const r = await e.handle(cap);
     if (r.promptId) e.armPrompt(r.promptId, t + 800);
     const c = await store.load(owner, roundId), now = render(c, fx);

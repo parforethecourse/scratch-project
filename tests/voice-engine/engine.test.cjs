@@ -1,6 +1,7 @@
 // Handoff 003 acceptance cases (docs/QA-003-Cases.json) run end to end through the voice engine:
 // capture -> analyze -> decide -> confirmation -> reducer -> store -> receipt.
 const test = require('node:test'), assert = require('node:assert/strict');
+const { goAhead } = require('./spoken.cjs');
 const { createEngine } = require('../../web/engine/engine.js');
 const S = require('../../web/engine/store.js'), R = require('../../web/engine/reducer.js');
 const { qa003Card, T0 } = require('./fixtures.cjs');
@@ -52,7 +53,7 @@ test('H003-04, 05, 16, 26 unclear targets ask which hole, with no write and no p
 });
 
 test('H003-06 club number is equipment: shot saved on 5, no score, no advance', async () => {
-  const r = rig(), o = await r.say(caseOf('H003-06').turn);
+  const r = rig(), o = await r.say(goAhead(caseOf('H003-06').turn));
   assert.equal(o.kind, 'commit');
   const c = await r.card();
   assert.deepEqual(c.holeData[5].shots, [{ club: '7 Iron', total: 150, unit: 'yd' }]);
@@ -61,7 +62,7 @@ test('H003-06 club number is equipment: shot saved on 5, no score, no advance', 
 
 test('H003-07 streak is a count, not hole 2', async () => {
   const r = rig({ proposer: providerSays({ kind: 'report', speaker: 'self', result: { relative: 1, quote: 'Bogey' } }) });
-  await r.say(caseOf('H003-07').turn);
+  await r.say(goAhead(caseOf('H003-07').turn));
   const c = await r.card();
   assert.deepEqual(scores(c), { ...BASE, 5: 5 }); assert.equal(c.cursor, 6); assert.equal(r.calls(), 0);
 });
@@ -259,7 +260,7 @@ test('no on its own cancels without another question', async () => {
 });
 
 test('which-hole question answered by voice', async () => {
-  const r = rig(); const o = await r.say('Earlier I made a bogey');
+  const r = rig(); const o = await r.say('Earlier I made a bogey save it');
   assert.equal(o.say, 'Which hole was the bogey on?');
   r.tick(800); const a = await r.say('three');
   assert.equal(a.kind, 'commit'); assert.equal((await r.card()).holeData[3].score, 5);

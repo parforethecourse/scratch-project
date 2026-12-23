@@ -10,7 +10,7 @@ const key = (s) => [s.club || '-', s.total ?? '', s.strike || '', s.lie || '', s
 const club = (k) => k.split('|')[0] + (k.endsWith('*') ? '*' : '');
 
 async function judge(h) {
-  const out = await play(h.turns, { pars: h.pars }), card = out.at(-1).card, asked = out.filter(x => x.asked || /say it again\?$/i.test(x.result.say || '')).length, bad = { wrong: [], lost: [], detail: [], asks: [] };
+  const out = await play(h.turns, { pars: h.pars, settle: true }), card = out.at(-1).card, asked = out.filter(x => x.asked || /say it again\?$/i.test(x.result.say || '')).length, bad = { wrong: [], lost: [], detail: [], asks: [] };
   for (let n = 1; n <= card.holes; n++) {
     const got = card.holeData[n], want = h.want[n] || {};
     const cmp = (name, g, w) => { if ((g ?? null) !== (w ?? null)) (g == null || g < w && name !== 'score' ? bad.lost : bad.wrong).push(`${n} ${name} ${g ?? 'none'}, said ${w ?? 'none'}`); };

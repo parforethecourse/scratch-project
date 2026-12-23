@@ -6,7 +6,7 @@ const R = require('../../web/engine/reducer.js'), H = require('../../web/engine/
 const { createEngine } = require('../../web/engine/engine.js');
 const { play, show } = require('./qa009/harness.cjs');
 const PARS = Object.fromEntries([4, 4, 3, 5, 4, 4, 3, 4, 5].map((p, i) => [i + 1, p]));
-const run = async (line, o) => play(line.split(' -> '), o);
+const run = async (line, o) => play(line.split(' -> '), { settle: true, ...o });
 
 // ------------------------------------------------------------------ QA-010's probes
 const PROBES = [
@@ -40,7 +40,7 @@ const PROBES = [
   ['undo of a mulligan answer asks again', 'I hit driver -> I hit driver -> yes -> undo -> yes -> par', '1 Driver, Driver *, score 4 @2'],
   // which hole
   ['"that hole" with a new shot just after a score (A19)', 'I made par -> I hit a driver on that hole -> hole one', '1 Driver, score 4 @2', 'Hole 1 or hole 2?'],
-  ['a denial does not throw away a score on a named hole', 'Par, thank god -> no hole seven was par', '7 score 3 @1']
+  ['a denial does not throw away a score on a named hole', 'Par, thank god -> no hole seven was par', '7 score 3 @1', undefined, { settle: false }]
 ];
 for (const [name, line, want, heard, o] of PROBES) test(`QA-010: ${name}`, async () => {
   const out = await run(line, o), said = out.map(x => x.result.say || '').join(' | ');

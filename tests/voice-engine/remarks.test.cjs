@@ -17,6 +17,7 @@ test('golf remarks with no score are kept as notes on the open hole, silently', 
     assert.equal(turns[1].kind, 'commit', r);
     // Where the last shot finished, or a missed putt, is a fact and gets a short receipt; other talk stays silent.
     if (turns[1].reason === 'remark') assert.equal(turns[1].say, null, `${r}: no receipt`);
+    else if (turns[1].reason === 'kept_note') assert.equal(turns[1].say, 'Kept as a note.', r); // told beside other words (save-it.test.cjs)
     else assert.ok(['shot_result', 'recognised'].includes(turns[1].reason), r);
     assert.deepEqual(card.holeData[1].notes, [r], r);
     assert.equal(card.holeData[1].score, undefined, r); assert.equal(card.cursor, 1, r);

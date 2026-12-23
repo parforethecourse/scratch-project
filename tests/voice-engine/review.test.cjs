@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { goAhead } = require('./spoken.cjs');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../../web/engine/engine.js');
 const { memoryStore } = require('../../web/engine/store.js');
@@ -89,7 +90,7 @@ test('review cases through the store, including all holes and negative before-im
     store.put(card);
     const { owner, roundId } = card;
     const engine = createEngine({ store, owner, roundId, now: () => T0 });
-    await engine.handle({ id: 'a', owner, roundId, channel: 'speech', text: row.say, startedAt: T0 });
+    await engine.handle({ id: 'a', owner, roundId, channel: 'speech', text: row.expect === 'no_write' ? row.say : goAhead(row.say), startedAt: T0 });
     const after = await store.load(owner, roundId);
     if (row.expect === 'no_write') {
       // Strokes that disagree with the score told with them wait on the open hole. Nothing is counted and no score is set.

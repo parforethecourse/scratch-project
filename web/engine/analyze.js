@@ -14,10 +14,11 @@
   const st = node ? require('./statements.js') : root.ScratchVoice.statements;
   const dm = node ? require('./vendor/double-metaphone.js').doubleMetaphone : root.ScratchVoice.doubleMetaphone;
   const sc = node ? require('./scope.js') : root.ScratchVoice.scope;
-  const api = factory(lex, dm, shots, st, sc);
+  const ac = node ? require('./account.js') : root.ScratchVoice.account;
+  const api = factory(lex, dm, shots, st, sc, ac);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.analyze = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH, ST, SC) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH, ST, SC, AC) {
   'use strict';
 
   /**
@@ -279,7 +280,9 @@
 
   function analyze(text) {
     const soundAlike = [];
-    text = fixSpeech(String(text || '').normalize('NFC'), soundAlike);
+    const order = AC.command(String(text || '').normalize('NFC')); // "save it" at the end is an order, not part of the report
+    text = fixSpeech(order.text, soundAlike);
+    const open = AC.read(text);
     // What the words govern, before what they say: remarks beside the report come out, a plan or a "cancel that" stops it.
     const heard = text, scope = SC.read(text, tokenize(text)); text = scope.text;
     const T = segment(tokenize(text));
@@ -290,7 +293,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, heard, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
+      text, heard, open, saveIt: order.save, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
@@ -486,6 +489,8 @@
         frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue;
       }
       if (L.RESULT_VERBS[t] != null) { frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_VERBS[t], quote: q(i), via: 'verb', at: i }); continue; }
+      // "To rescue it", "to wedge it": a verb with its object, not the club.
+      if (['rescue', 'wedge'].includes(t) && isWord(prev, 'to') && next && !next.p && (['it', 'this', 'that', 'the', 'my', 'a', 'things', 'something'].includes(next.t) || L.RESULT_NOUNS[next.t] != null)) continue;
       if (Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, t) && L.NAMED_CLUBS[t] !== 'Putter') { frame.shots.push({ seg: tk.seg, club: L.NAMED_CLUBS[t], quote: q(i), at: i }); continue; }
       if (t === 'a couple of' || t === 'a couple' || t === 'couple of' || t === 'couple') {
         let j = i + 1; while (j < i + 6 && W(j) && !W(j).p && L.NAMED_CLUBS[W(j).t] !== 'Putter' && W(j).num == null && !L.SOFT_BREAK.has(W(j).t)) j++;

@@ -3,6 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js');
 const { contextCard, extraCard, T0 } = require('./fixtures.cjs');
+const { goAhead } = require('./spoken.cjs');
 const parent = require('../golf-phrases.json'), extra = require('./phrases-extra.json'), second = require('./phrases-blind.json');
 
 // Deliberate differences from the parent corpus, each backed by a reviewed Handoff 003 case.
@@ -38,7 +39,8 @@ function checkChange(d, card, f, say) {
 
 // The same score as the hole finished 30 seconds ago, with nothing hit since, is asked about (a score told twice). The
 // label then has to hold once the golfer names the new hole.
-function heard(say, card) {
+function heard(said, card, expect = 'commit') {
+  const say = expect === 'commit' ? goAhead(said) : said; // only a memo that should be saved is given the go-ahead
   const d = P.decide(A.analyze(say), card, { now: T0 });
   if (d.reason !== 'repeated_score') return d;
   assert.deepEqual(d.question.candidates, [card.lastAdvance.from, card.cursor], say);
@@ -69,7 +71,7 @@ test(`QA-002 probe corpus: ${extra.length} labelled utterances`, () => {
 
 function checkExtra({ say, context, expect, holes, ...f }) {
   {
-    const card = extraCard(context), d = heard(say, card);
+    const card = extraCard(context), d = heard(say, card, expect);
     if (expect === 'no_write') { assert.ok(!P.writesScore(d), `${say} must not write: ${summary(d)}`); return; }
     if (expect === 'read') { assert.equal(d.kind, 'read', say); return; }
     if (!(expect === 'commit' && remarkReadBack(d))) assert.equal(d.kind, expect, `${say}: ${summary(d)}`);

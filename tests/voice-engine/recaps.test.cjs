@@ -8,7 +8,7 @@ const PARS = { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 };
 const key = (s) => [s.club ?? '', s.total ?? '', s.strike ?? '', s.lie ?? '', s.miss ?? '', s.pinFt ?? ''].join('|');
 
 for (const h of holes) test(`strokes: ${h.id}`, async () => {
-  const { card, turns, questions } = await replay({ pars: { ...PARS, 1: h.par || 4 }, turns: h.turns });
+  const { card, turns, questions } = await replay({ settle: true, pars: { ...PARS, 1: h.par || 4 }, turns: h.turns });
   const n = h.hole || 1, got = card.holeData[n], trace = turns.map(t => `${t.text}\n   => ${t.kind}/${t.reason} ${t.say}`).join('\n') + `\n${JSON.stringify(got)}`;
   if (!h.allowQuestion) assert.equal(questions.length, 0, trace);
   for (const [k, o] of Object.entries(card.holeData)) if (Number(k) !== n) assert.ok(o.score == null && !(o.shots || []).length && !o.putts, `hole ${k} touched\n${trace}`);
@@ -50,16 +50,16 @@ test('plans, regrets, other players and questions never become shots', () => {
 });
 
 test('voice fixes: undo that, make that another club, putts after the score', async () => {
-  const a = await replay({ pars: PARS, turns: ['7 iron short of the green', 'make that a 6 iron', 'not the 6 iron the 8 iron'] });
+  const a = await replay({ settle: true, pars: PARS, turns: ['7 iron short of the green', 'make that a 6 iron', 'not the 6 iron the 8 iron'] });
   assert.deepEqual(a.card.holeData[1].shots.map(key), ['8 Iron||||short|']);
-  const b = await replay({ pars: PARS, turns: ['bogey', 'driver in the fairway', 'undo that', 'undo'] });
+  const b = await replay({ settle: true, pars: PARS, turns: ['bogey', 'driver in the fairway', 'undo that', 'undo'] });
   assert.equal(b.card.holeData[1].score, undefined); assert.equal(b.card.cursor, 1); assert.equal(b.card.holeData[2].shots.length, 0);
-  const c = await replay({ pars: PARS, turns: ['driver 8 iron on the green par', 'four putts'] });
+  const c = await replay({ settle: true, pars: PARS, turns: ['driver 8 iron on the green par', 'four putts'] });
   assert.equal(c.card.holeData[1].putts, undefined); assert.equal(c.questions.length, 1);
 });
 
 test('fairway, green in regulation and sand come from what was said, and stay blank otherwise', async () => {
-  const R = require('../../web/engine/reducer.js'), stats = async (...turns) => R.holeStats((await replay({ pars: PARS, turns })).card.holeData[1]);
+  const R = require('../../web/engine/reducer.js'), stats = async (...turns) => R.holeStats((await replay({ settle: true, pars: PARS, turns })).card.holeData[1]);
   const full = await stats(holes[0].turns[0]);
   assert.deepEqual([full.fairway, full.gir, full.sand, full.putts.map(p => p.from)], [true, false, 1, [25, 3]]);
   assert.deepEqual(await stats('driver', 'bogey').then(s => [s.fairway, s.gir]), [null, null]);

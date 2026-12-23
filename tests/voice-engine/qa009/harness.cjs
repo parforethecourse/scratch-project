@@ -1,9 +1,12 @@
 // Plays turns the way QA-009 did: a fresh nine-hole card, 4 s between captures, prompts armed 0.8 s after they are spoken,
 // and the card read back from the store after every turn. show() is the report's notation, with every stored field.
 const E = require('../../../web/engine/engine.js'), R = require('../../../web/engine/reducer.js'), S = require('../../../web/engine/store.js');
+const { goAhead } = require('../spoken.cjs');
 const PARS = [4, 4, 3, 5, 4, 4, 3, 4, 5];
 
-async function play(turns, { pars = {}, start } = {}) {
+/** settle: say "save it" after a chatty memo (spoken.cjs). */
+async function play(turns, { pars = {}, start, settle = false } = {}) {
+  if (settle) turns = turns.map(goAhead);
   let t = 1e6, n = 0; const store = S.memoryStore(), all = { ...Object.fromEntries(PARS.map((p, i) => [i + 1, p])), ...pars };
   await store.transact('tester', 'R', () => ({ card: start ? start(R) : R.newCard({ owner: 'tester', roundId: 'R', holes: 9, pars: all }) }));
   const e = E.createEngine({ store, owner: 'tester', roundId: 'R', now: () => t, requireArmedPrompt: true }), out = [];

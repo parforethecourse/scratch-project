@@ -87,6 +87,8 @@
       let frame = EV.check(A.analyze(text));
 
       const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length && !frame.unexplained.length;
+      // "Save it", with no question open: the strokes held on this hole count.
+      if (!pending && bareYes && frame.saveIt) { const d = D.saveHeld(card); if (d) return act(d, card, c, {}); }
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
@@ -224,8 +226,11 @@
       const strokes = Object.values(res.card.holeData).flatMap(h => H.actsOf(h)).filter(a => a.src && a.src.c === c.id && a.type === 'swing');
       missed = d.unheard && strokes.length ? { id: strokes[strokes.length - 1].id, what: d.unheard } : null;
       soFar = d.soFar ? { version: res.card.version } : null;
+      const held = res.card.cursor && H.unresolved(H.actsOf(res.card.holeData[res.card.cursor]), 'words').filter(a => a.src && a.src.c === c.id || diff.some(x => x.altered.some(y => y.id === a.id))).length;
+      if (held && said) said += ` Say "save it" to count ${held > 1 ? 'them' : 'it'}.`;
       if (d.soFar && said) said += ` That's ${d.soFar}.`;
       if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
+      if (d.reason === 'kept_note') said = d.say;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }

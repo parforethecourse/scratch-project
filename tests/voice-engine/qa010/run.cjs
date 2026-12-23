@@ -32,9 +32,9 @@ function judge(h, out) {
   const q = out.filter(o => o.asked).length; if (q) flags.push('Q' + q);
   return flags;
 }
-async function run(file) {
+async function run(file, settle = true) {
   const rows = [];
-  for (const h of holes(file)) for (const [mode, turns] of Object.entries(tellings(h))) { const out = await play(turns, { pars: { 1: h.par } }); rows.push({ id: mode + h.id, h, turns, flags: judge(h, out), card: show(out.at(-1).card), say: out.map(o => o.result.say) }); }
+  for (const h of holes(file)) for (const [mode, turns] of Object.entries(tellings(h))) { const out = await play(turns, { pars: { 1: h.par }, settle }); rows.push({ id: mode + h.id, h, turns, flags: judge(h, out), card: show(out.at(-1).card), say: out.map(o => o.result.say) }); }
   return rows;
 }
 module.exports = { run, holes, tellings, judge };

@@ -99,7 +99,7 @@
   }
   /** Null, or why this permission does not cover this change to strokes already on the round. */
   function transition(kind, d, o, closed) {
-    const moved = o.moved || new Set(), asked = o.strokes || new Set(), unsettled = (a) => a.type === 'mulligan' || a.status === 'unresolved' && a.why === 'tally';
+    const moved = o.moved || new Set(), asked = o.strokes || new Set(), unsettled = (a) => a.type === 'mulligan' || a.status === 'unresolved' && ['tally', 'words'].includes(a.why);
     if (kind === 'just_finished') return d.removed.length || d.altered.length || d.settled.length || !d.added.every(x => COUNTS.has(x.type) && x.status === 'counted' && !moved.has(x.id)) ? 'not_just_finished' : null;
     if (kind === 'answer') {
       if (!d.added.every(x => COUNTS.has(x.type) || asked.has(x.id))) return 'answer_not_a_result';

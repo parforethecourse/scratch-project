@@ -4,6 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fc = require('fast-check');
 const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js'), R = require('../../web/engine/reducer.js');
+const { goAhead } = require('./spoken.cjs');
 const { T0 } = require('./fixtures.cjs');
 
 const SEED = Number(process.env.FC_SEED || 20261220);
@@ -73,7 +74,7 @@ const H = require('../../web/engine/history.js');
 test('generated reports save the right total on the right hole (or read back an occupied hole)', () => {
   fc.assert(fc.property(scenario, ([card, r]) => {
     fc.pre(valid(card, r));
-    const t = target(card, r), d = P.decide(A.analyze(r.text), card, { now: T0 });
+    const t = target(card, r), d = P.decide(A.analyze(goAhead(r.text)), card, { now: T0 });
     const occupied = card.holeData[t].score != null;
     const s = r.strokes(card.holeData[t].par);
     if (occupied && card.holeData[t].score === s) {
@@ -104,7 +105,7 @@ test('uncertainty never saves: hedges, questions, other golfers, history words, 
   );
   fc.assert(fc.property(scenario, wrap, ([card, r], w) => {
     const text = w(r.text);
-    const d = P.decide(A.analyze(text), card, { now: T0 });
+    const d = P.decide(A.analyze(goAhead(text)), card, { now: T0 });
     // docs/Whole-Hole.md: a place ("by the lake", "back there") does not stop a finished hole on the open hole whose
     // strokes are exactly its score. Every other uncertainty still stops everything.
     if (d.kind === 'commit' && / (by the lake|back there)$/.test(text)) {
@@ -121,7 +122,7 @@ test('club and distance details never change the hole or the total', () => {
   const detail = fc.constantFrom(', hit my 7 iron 150', ' with my number 3 wood', ', driver 250 off the tee', ', chipped from 20 yards', ', 9 iron to 6 feet');
   fc.assert(fc.property(scenario, detail, ([card, r], extra) => {
     fc.pre(valid(card, r));
-    const a = P.decide(A.analyze(r.text), card, { now: T0 }), b = P.decide(A.analyze(r.text + extra), card, { now: T0 });
+    const a = P.decide(A.analyze(goAhead(r.text)), card, { now: T0 }), b = P.decide(A.analyze(goAhead(r.text + extra)), card, { now: T0 });
     // Count fixture components independently. The generator can append a
     // second shot to a result with only one non-putting stroke available.
     const clubs = (r.text.match(/(?:7 iron|3 wood)/g) || []).length + 1;
@@ -141,7 +142,7 @@ test('club and distance details never change the hole or the total', () => {
 test('an out-of-range hole always asks which hole', () => {
   fc.assert(fc.property(cardArb, fc.integer({ min: 0, max: 40 }), fc.constantFrom(...RESULTS), (card, h, res) => {
     fc.pre(h < 1 || h > card.holes);
-    const d = P.decide(A.analyze(`I made ${res[0]} on hole ${h}`), card, { now: T0 });
+    const d = P.decide(A.analyze(goAhead(`I made ${res[0]} on hole ${h}`)), card, { now: T0 });
     assert.equal(d.kind, 'ask_target', `hole ${h} of ${card.holes}`);
   }), opts);
 });
@@ -151,10 +152,10 @@ test('any input: never throws, and any save is on the current hole or a hole num
     'change', 'to', 'iron', '7', '150', 'yards', 'and', ',', '.', '?', 'no', 'yes', 'think', 'number', 'in', 'a', 'row', 'second', 'ace', 'hole in one', 'not', 'that', 'one', 'got', 'five', 'on', '12', 'chip'];
   const soup = fc.array(fc.constantFrom(...vocab), { minLength: 1, maxLength: 12 }).map(a => a.join(' '));
   fc.assert(fc.property(cardArb, fc.oneof(soup, fc.string({ maxLength: 60 })), (card, text) => {
-    const d = P.decide(A.analyze(text), card, { now: T0 });
+    const d = P.decide(A.analyze(goAhead(text)), card, { now: T0 });
     assert.ok(['read', 'commit', 'pending_par', 'confirm', 'ask_target', 'ask_result'].includes(d.kind));
     if (d.kind !== 'commit') return;
-    const said = new Set(A.analyze(text).tokens.filter(t => t.num != null || t.ord != null).map(t => t.num ?? t.ord));
+    const said = new Set(A.analyze(goAhead(text)).tokens.filter(t => t.num != null || t.ord != null).map(t => t.num ?? t.ord));
     for (const c of d.changes) {
       assert.ok(c.hole === card.cursor || said.has(c.hole), `${text}: hole ${c.hole}`);
       if (c.strokes != null) assert.ok(c.strokes >= 1 && c.strokes <= 30);

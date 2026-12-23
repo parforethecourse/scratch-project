@@ -5,8 +5,8 @@ const { play, show } = require('./qa009/harness.cjs'), cases = require('./qa009/
 const R = require('../../web/engine/reducer.js'), H = require('../../web/engine/history.js');
 
 for (const c of cases) test(`${c.id}: ${c.turns.map(t => t[0]).join(' → ').slice(0, 110)}`, async () => {
-  const out = await play(c.turns.map(t => t[0]), { pars: c.pars });
-  assert.deepEqual(out.map(x => [x.text, show(x.card), x.asked ? 1 : 0]), c.turns);
+  const out = await play(c.turns.map(t => t[0]), { pars: c.pars, settle: true });
+  assert.deepEqual(out.map(x => [show(x.card), x.asked ? 1 : 0]), c.turns.map(t => t.slice(1)));
 });
 
 test('the four ways of telling the same hole end on the same card', () => {
@@ -16,7 +16,7 @@ test('the four ways of telling the same hole end on the same card', () => {
 
 test('in every case: no score below the strokes, and Undo walks back to the empty card', async () => {
   for (const c of cases) {
-    const out = await play(c.turns.map(t => t[0]), { pars: c.pars });
+    const out = await play(c.turns.map(t => t[0]), { pars: c.pars, settle: true });
     for (const x of out) for (const h of Object.values(x.card.holeData)) if (h.score != null) assert.ok(h.score >= H.count(H.actsOf(h)), c.id);
     let card = out.at(-1).card, n = 0;
     for (const id of [...card.log].reverse()) {

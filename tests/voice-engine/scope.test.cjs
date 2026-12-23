@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { play, show } = require('./qa009/harness.cjs'), Q = require('./qa012/run.cjs');
 const HOLE = ['driver 252 fairway', '8 iron 138 green', 'two putts'], S = '1 Driver 252 lie=fairway, 8 Iron 138 lie=green', whole = HOLE.join(' ');
-const card = async (...turns) => show((await play(turns)).at(-1).card);
+const card = async (...turns) => show((await play(turns, { settle: true })).at(-1).card);
 
 // Beside the report: takes nothing away and adds nothing, wherever it is said.
 const ASIDES = ['could be worse', 'I should have clubbed up', 'would not change a thing', 'needed a bit more', 'can you imagine that', 'what was I thinking', 'who knew', 'where did that go', 'how lucky is that', 'did you catch that', 'are you watching this',
@@ -44,13 +44,18 @@ test('a club said with its distance is stored, or the golfer is told', async () 
   for (const t of ['driver 252 fairway zorble 8 iron 138 green', 'driver 252 fairway or was it 8 iron 138']) for (const x of await play([t])) {
     const c = show(x.card), r = x.result; for (const n of t.match(/\d{3}/g)) assert.ok(c.includes(n) || r.say, `${t}: ${c} / ${r.say}`); }
 });
-test('QA-012 sequences: nothing unsupported is stored', async () => { const bad = (await Q.run('codex')).filter(r => r.verdict !== 'right' && r.id !== 'C2').map(r => `${r.id} ${r.card}`); assert.deepEqual(bad, []); });
-for (const [set, right] of [['own', 80], ['own2', 47], ['own3', 32]]) test(`trick set ${set}: nothing unsupported is stored`, async () => {
-  const rows = await Q.run(set); assert.deepEqual(rows.filter(r => r.verdict === 'wrong').map(r => `${r.id} ${r.card}`), []);
-  assert.ok(rows.filter(r => r.verdict === 'right').length >= right);
+test('QA-012 sequences: nothing unsupported is stored', async () => { 
+  assert.deepEqual((await Q.run('codex')).filter(r => r.verdict === 'wrong').map(r => `${r.id} ${r.card}`), [], 'as spoken');
+  const bad = (await Q.run('codex', true)).filter(r => r.verdict !== 'right' && r.id !== 'C2').map(r => `${r.id} ${r.card}`); assert.deepEqual(bad, []); });
+for (const [set, short] of [['own', []], ['own2', []], ['own3', ['o23']]]) test(`trick set ${set}: nothing unsupported is stored`, async () => {
+  // As spoken, and with "save it" after every chatty memo: the go-ahead must not let a misreading through either. The n
+  // rows tell a whole hole and then take it back or give it to someone else; an order to save that is the golfer's call.
+  assert.deepEqual((await Q.run(set)).filter(r => r.verdict === 'wrong').map(r => `${r.id} ${r.card}`), []);
+  const rows = await Q.run(set, true); assert.deepEqual(rows.filter(r => r.verdict === 'wrong' && r.id[0] !== 'n').map(r => `${r.id} ${r.card}`), []);
+  assert.deepEqual(rows.filter(r => r.verdict === 'short').map(r => r.id), short);
 });
 test('a statement after the score that may be about the report is read back, and a remark or the place is not', async () => {
   const hole = 'driver 250 fairway seven iron 150 green two putts par';
   for (const t of ['I was talking about Mike', 'is what the pro shot here', "can't be right"]) { const [o] = await play([t === "can't be right" ? `par ${t}` : `${hole} ${t}`]); assert.equal(o.result.kind, 'confirm', t); assert.equal(show(o.card), 'empty @1', t); }
-  for (const t of ['on this one', 'nice and easy', "I'll take it"]) { const [o] = await play([`${hole} ${t}`]); assert.match(show(o.card), /score 4 @2/, t); }
+  for (const t of ['on this one', 'nice and easy', "I'll take it"]) { const [o] = await play([`${hole} ${t}`], { settle: true }); assert.match(show(o.card), /score 4 @2/, t); }
 });

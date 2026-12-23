@@ -1,7 +1,7 @@
 // docs/Whole-Hole.md: a hole is read as a whole. The strokes and the score settle what single words leave open.
 const test = require('node:test'), assert = require('node:assert/strict');
 const F = require('./frozen/run.cjs'), { play, show } = require('./qa009/harness.cjs');
-const last = async (...turns) => { const out = await play(turns); return show(out.at(-1).card); };
+const last = async (...turns) => { const out = await play(turns, { settle: true }); return show(out.at(-1).card); };
 const saved = async (text) => Object.values((await play([text]))[0].card.holeData).some(h => h.score != null || (h.acts || []).length);
 
 // Floors: what the build reached. Raise them when the engine improves, never lower them to get green.

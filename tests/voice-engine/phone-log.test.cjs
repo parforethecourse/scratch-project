@@ -37,6 +37,6 @@ const CASES = {
     ['driver -> 8 iron 150 -> I was just long of the green and then I chipped on', '1 Driver, 8 Iron 150 miss=long, C1 @1'], ['driver -> I was in the rough and hit my 7 iron 150', '1 Driver lie=rough, 7 Iron 150 @1']]
 };
 for (const [name, list] of Object.entries(CASES)) for (const [line, want, heard] of list) test(`${name}: ${line}`, async () => {
-  const out = await play(line.split(' -> ')), last = out.at(-1);
+  const out = await play(line.split(' -> '), { settle: true }), last = out.at(-1);
   assert.equal(show(last.card).replace(/ \[[^\]]*\]/g, ''), want, last.result.say); if (heard) assert.match(last.result.say || '', heard);
 });

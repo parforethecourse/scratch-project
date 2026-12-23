@@ -4,6 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const A = require('../../web/engine/analyze.js'), P = require('../../web/engine/decide.js'), R = require('../../web/engine/reducer.js');
 const { rows } = require('./paraphrases.json');
+const { goAhead } = require('./spoken.cjs');
 const PARS = { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 };
 
 function card() {
@@ -21,7 +22,7 @@ function outcome(d) {
 test(`paraphrase sweep: ${rows.length} wordings`, () => {
   const wrong = [], misses = [], tally = {};
   for (const r of rows) {
-    const c = card(), d = P.decide(A.analyze(r.say), c, { now: 1e12 }), got = outcome(d);
+    const c = card(), d = P.decide(A.analyze(goAhead(r.say)), c, { now: 1e12 }), got = outcome(d);
     tally[got] = (tally[got] || 0) + 1;
     if (r.expect === 'save') {
       if (got === 'save') { const ch = d.changes.find(x => x.strokes != null); if (ch.hole !== 1 || ch.strokes !== r.strokes || d.changes.length !== 1) wrong.push(`${r.say}: saved ${ch.hole}/${ch.strokes}`); }
