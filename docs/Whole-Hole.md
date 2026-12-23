@@ -59,3 +59,64 @@ Measured on the **first** run of frozen set B, which stays unread until the buil
 | Existing tests | 759 pass | Same cards. Any changed expectation listed with its reason |
 
 Claude wrote both sets, before the build. They are fairer than replayed holes but not independent. Codex's own new holes remain the real check.
+
+## Results
+
+Engine at ff35246. "Fully right" means every stroke, detail and score right, nothing waiting, nothing asked.
+
+| | d94f53d | First run of the build | Now |
+|---|---|---|---|
+| **Set B** (unread until the build was finished, one run) | 72 (60%) | **105 of 120 (88%)** | same |
+| Set A | 44 (37%) | 80 of 120 (67%), 4 wrong | 112 (93%), after using its misses |
+| QA-010 tellings (seen) | 79 of 126 (63%) | | 122 (97%) |
+| Model-test tellings (seen) | 34 of 120 (28%) | | 110 (92%) |
+| Wrong strokes or scores saved, set B | 0 | **0** | 0 |
+| Wrong strokes or scores saved, A + QA-010 + model | 23 | | 0 |
+| Safety set, wrong saves in 34 | 4 | 0 | 0 |
+
+The target (set B at 80%, 0 wrong) is met. How far to trust it:
+
+- Set A's **first** run was 67% with 4 wrong saves, below target. It was the harder set from the start (37% against 60%).
+- The two honest first runs are different builds: A was run before the last round of fixes, B after it. New wording is likely to land somewhere between the two, not at the 93 to 97% of the sets that were worked on.
+- Claude wrote both sets. Codex's own new holes and Ben's next round are the real check.
+
+Suites: 770 engine tests, 204 app tests. Ben's two logs give the right cards; the 23 December log now asks 1 question in 20 turns, was 2.
+The three older unseen sets are at 41, 39 and 41 of 44. Four of those holes are flagged as wrong, the same four as on d94f53d:
+
+- Two late corrections ("wait no that was a double", "hang on that should be a bogey") where the engine asks which hole, and the script of the test ends there. The old score stands until the question is answered.
+- One hole where a bare 6 was read back ("Double bogey, 6 on hole 1?"), not answered, and the next drive went on the old hole.
+- "A 52 degree" stored as 52 Degree Wedge where the test expects Gap Wedge. A naming difference.
+
+## What set A showed about the build
+
+Four mistakes, each a rule and not a phrase:
+
+1. An unknown word before a verb was taken for a person ("absolutely piped driver", "settled for par"). Words built like an adverb or a finished action are no longer names.
+2. A verb that places the ball ("and stuck it on the green") opened a second stroke. This was the cause of a wrong save.
+3. "Almost", "tried" and "are you kidding me" stopped the whole hole and not just their own few words.
+4. A count golf has no word for ("two jabs") was thrown away even when the sum says they were putts.
+
+## Changed expectations
+
+| Test | Was | Now | Why |
+|---|---|---|---|
+| QA-009 V4, V5, V12, T1, Z1 | Holed putt told alone asks for the total | Says "That's 4." and waits | Design 5: no question while the golfer is still talking |
+| QA-009 Z1, "yes 3" after "That's 4." | Silent | "I count 4 strokes, but heard 3" | A number right after the count is the score |
+| Ben's 23 December log | 2 questions | 1 | Same change |
+| Uncertainty property | "by the lake" / "back there" always stops a save | Does not stop a finished hole on the open hole whose strokes equal its score | Design 1 |
+
+## Still wrong, by cause
+
+Set B's 15 misses were **not** worked on, so its number stays a first run.
+
+- **Strokes heard and then dropped, sometimes without a word** (T2, T12, T21, R21, M21). "Four hybrid 199 to six feet on the green can you believe it" is taken for chatter and nothing is said. This is the most important one left: shot by shot has no score yet, so there is no sum to lean on.
+- Putts told by their fate ("first putt was way short, second putt I made") (R9, M9).
+- "Chip putt five" with nothing between the words (R31, M31).
+- A question where none was needed (T5, T11, T32): the hole was saved right.
+- "Nine iron from 130" is kept as where it was played from, not how far it went (R26, T26, M26).
+
+## Status
+
+- **Approved to move forward:** Codex review of `claude/whole-hole`, with Codex's own new holes.
+- **Blocked:** testers and live scoring, until that review and a clean phone round by Ben. Publishing to the sandbox needs Ben's go.
+- **Deferred:** the list above, as one round together with Codex's findings.
