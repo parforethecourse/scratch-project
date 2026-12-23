@@ -348,6 +348,7 @@
         if ((['ambiguous', 'there'].includes(frame.deictic) || frame.correction.length) && (cur > 1 || Object.values(card.holeData).some(h => h.score != null))) return which('unspecified_hole');
         if (!cur) return which('no_cursor');
         const late = afterScore(f, frame, card, o); if (late) return late;
+        if (recent && saidTwice(f, frame, card, recent, o)) return which('repeated_score', [recent.from, recent.to]);
         const two = openElsewhere(f, card); if (two) return which(two.reason, two.holes);
         targets = [{ hole: cur, f, current: true }];
       }
@@ -433,6 +434,20 @@
     const ch = { ...change, auth: { kind: 'just_finished' } };
     if (frame.hedges.some(h => !h.unfamiliar)) return null;
     return { kind: 'commit', reason: 'just_finished', changes: [ch], say: say.saved([ch], null) };
+  }
+
+  /**
+   * "Two putts for the bogey." "Five for me." The hole just finished has that very score, nothing has been hit on the new
+   * one, and there was no time to play it. Told again, or a second hole with the same score? Only the golfer knows, unless
+   * the words say it is another one, or the strokes told now cannot be the finished hole's.
+   */
+  function saidTwice(f, frame, card, adv, o) {
+    const done = card.holeData[adv.from], r = f.results[0];
+    if (!r || !done || done.score == null || H.strokes(H.actsOf(card.holeData[adv.to])).length || frame.nextHole) return false;
+    if ((r.kind === 'strokes' ? r.value : done.par != null ? done.par + r.value : null) !== done.score) return false;
+    if (frame.tokens.some(t => ['again', 'another', 'also', 'too', 'next'].includes(t.t))) return false;
+    const fits = plan(adv.from, f, frame, card, { ...o, forced: adv.from });
+    return !!fits.change && fits.blocker !== 'occupied';
   }
 
   /** Shots waiting on "this hole or the next", or a stroke just told on another open hole: an unnamed score has two homes. */

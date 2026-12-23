@@ -41,7 +41,7 @@ Rules alone against rules plus a small model that runs on the phone, on a new se
 
 # Results, 2026-12-23
 
-**Still blocked for testers and live scoring.** The card-safety gaps QA-010 found are closed and hold in random testing. New wording is still far from good enough: on 40 new holes told three ways, the rules alone got 29 of 120 fully right. A small model that runs on the device helped clearly in the offline test, and never saved anything. Whether it goes into the engine is Ben's decision.
+**Still blocked for testers and live scoring.** The card-safety gaps QA-010 found are closed and hold in random testing. New wording is still far from good enough: on 40 new holes told three ways, the rules alone got 29 of 120 fully right. A small model that runs on the device helped clearly in the offline test, and never saved anything. Ben has since decided to stay with the script.
 
 | Verdict | What |
 |---|---|
@@ -107,11 +107,11 @@ Memory is the whole test program, model included. The rules alone saved wrong st
 * WebKit has an [open bug](https://bugs.webkit.org/show_bug.cgi?id=311598) with this kind of work on iOS.
 * The download is once, and free. Safari [may delete it](https://webkit.org/?p=14403) if the site goes unused or the phone is short of space.
 
-**What this says.** The rules hear parts of a hole well. The model is better at the whole. Neither is good enough alone. If Ben wants to go on, the next step is a phone test of the 0.4 GB model's speed and memory on a page that saves nothing.
+**What this says.** The rules hear parts of a hole well. The model is better at the whole. Neither is good enough alone. **Ben's decision, 2026-12-23: stay with the script.** No model goes into the app and there is no phone test of one.
 
 ## Known open
 
-* **New.** "Two putts for the bogey" and then "five for me" saves the bogey on hole 1 and a 5 on hole 2 (T3). A repeated score on an untouched hole needs a question.
+* ~~"Two putts for the bogey" and then "five for me" also saves a 5 on hole 2 (T3).~~ Fixed, see below. The sandbox (6338ace) still has it.
 * **New.** "Nice putt" alone counts as a putt.
 * QA-010's wording misses, by instruction not worked on.
 * QA-008 round C: scores after an unanswered "which hole?" can drift.
@@ -121,3 +121,24 @@ Memory is the whole test program, model included. The rules alone saved wrong st
 ## For Codex
 
 `node --test tests/voice-engine/*.test.cjs`, `node tests/voice-engine/qa010/run.cjs -v`. Model runs need `node-llama-cpp` (not a dependency here) and a GGUF file: `ev.mjs` runs one, `score.cjs` scores it. Raw outputs are in `tests/voice-engine/model/runs/`. Most useful: attack the permission table and the waiting strokes, and run the model on holes you wrote.
+
+---
+
+# A score told twice, 2026-12-23
+
+**Cause.** After a score, any new score went to the next hole. Nothing checked whether that hole could have been played.
+
+**Rule, for any wording.** The app asks "Which hole was the 5 on? Hole 1 or hole 2?" when all of these hold:
+
+* the score equals the one saved less than two minutes ago on the hole just finished
+* nothing has been hit on the new hole, and it was not named
+* the words do not say it is another one ("par again", "another par", "next hole")
+* the strokes told with it could belong to the finished hole. A second full hole with other clubs saves as usual
+
+"Hole one" keeps the score and adds any new details. A whole hole told after only its putts now joins them instead of counting them twice.
+
+**Tests.** `repeated-score.test.cjs`: every pair of 20 ways to say a 3, 4 or 5, 14 single cases, and a normal nine-hole round of pars with no questions. Suite 710 of 710, app 204 of 204, Ben's log 0 of 15 questions.
+
+**Cost.** Entering several equal scores in a row within two minutes, without naming holes, now asks each time. Four labelled phrases with that timing moved from saved to asked. The labels still hold once the hole is named.
+
+**Not covered.** A *different* score right after the first ("par", then "bogey") still goes to the next hole.

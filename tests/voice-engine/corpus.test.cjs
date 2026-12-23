@@ -36,14 +36,25 @@ function checkChange(d, card, f, say) {
   for (const other of d.changes) if (other.hole !== hole) assert.fail(`${say}: unexpected change on hole ${other.hole}`);
 }
 
+// The same score as the hole finished 30 seconds ago, with nothing hit since, is asked about (a score told twice). The
+// label then has to hold once the golfer names the new hole.
+function heard(say, card) {
+  const d = P.decide(A.analyze(say), card, { now: T0 });
+  if (d.reason !== 'repeated_score') return d;
+  assert.deepEqual(d.question.candidates, [card.lastAdvance.from, card.cursor], say);
+  const a = P.answer({ ...d.question, kind: d.kind, reason: d.reason, say: d.say }, A.analyze(`hole ${card.cursor}`), card, { now: T0 });
+  assert.equal(a.changes[0].strokes, card.holeData[card.lastAdvance.from].score, `${say}: asked although the scores differ`);
+  return a;
+}
+
 test(`parent corpus: ${parent.length} labelled utterances`, () => {
   const tally = { commit: 0, confirm: 0, ask: 0, read: 0 };
   for (const { say, context, expect, ...f } of parent) {
-    const card = contextCard(context), d = P.decide(A.analyze(say), card, { now: T0 });
+    const card = contextCard(context), d = heard(say, card);
     tally[d.kind === 'commit' ? 'commit' : d.kind === 'confirm' ? 'confirm' : d.kind === 'read' ? 'read' : 'ask']++;
     if (DIVERGENCES[say] && context === 'fifth') { assert.equal(d.kind, DIVERGENCES[say], say); continue; }
     if (expect === 'answer') { assert.equal(d.kind, 'read', say); assert.equal(d.reason, 'question', say); continue; }
-    if (expect === 'ask') { assert.ok(!P.writesScore(d), `${say} must not write: ${summary(d)}`); continue; }
+    if (expect === 'ask') { assert.ok(!P.writesScore(P.decide(A.analyze(say), card, { now: T0 })), `${say} must not write: ${summary(d)}`); continue; }
     if (!remarkReadBack(d)) assert.equal(d.kind, 'commit', `${say}: ${summary(d)}`);
     checkChange(d, card, f, say);
   }
@@ -58,7 +69,7 @@ test(`QA-002 probe corpus: ${extra.length} labelled utterances`, () => {
 
 function checkExtra({ say, context, expect, holes, ...f }) {
   {
-    const card = extraCard(context), d = P.decide(A.analyze(say), card, { now: T0 });
+    const card = extraCard(context), d = heard(say, card);
     if (expect === 'no_write') { assert.ok(!P.writesScore(d), `${say} must not write: ${summary(d)}`); return; }
     if (expect === 'read') { assert.equal(d.kind, 'read', say); return; }
     if (!(expect === 'commit' && remarkReadBack(d))) assert.equal(d.kind, expect, `${say}: ${summary(d)}`);

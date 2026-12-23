@@ -131,6 +131,18 @@
   }
 
   /**
+   * "Two putts", then the whole hole from the tee: the putts already there are in the new telling. They keep their identity
+   * and details and take their place in the order. Null when the hole already has a swing or the telling has fewer.
+   */
+  function complete(acts, items) {
+    const live = counted(acts), of = (l, t) => l.filter(a => a.type === t);
+    if (!live.length || live.some(a => a.type === 'swing') || !items.some(a => a.type === 'swing') || items.some(a => a.again)) return null;
+    if (['putt', 'chip', 'penalty'].some(t => of(live, t).length > of(items, t).length)) return null;
+    const left = { putt: of(live, 'putt'), chip: of(live, 'chip'), penalty: of(live, 'penalty') };
+    return [...acts.filter(a => !live.includes(a)), ...items.map(b => { const a = left[b.type] && left[b.type].shift(); return a ? fill(a, b) : b; })];
+  }
+
+  /**
    * Join told items to a hole.
    * memo: { items: action[] (in spoken order), totals: {putts?, chips?, penalties?} counts said as a number,
    *         indexed: [{type:'putt', index, from?, made?}], closes: a score was said, fix: this is a correction }
@@ -141,8 +153,11 @@
   function merge(h, memo, score, { noRepeat = false } = {}) {
     let acts = actsOf(h), retold = false, repeats = null;
     const items = memo.items || [];
-    const again = memo.fix ? null : retell(acts, items, memo.closes || items.some(a => a.type === 'putt'));
-    if (again) {
+    const again = memo.fix ? null : retell(acts, items, memo.closes || items.some(a => a.type === 'putt')), added = count([...acts, ...items]);
+    let whole = memo.fix || !memo.closes ? null : complete(acts, items); // only a telling that ends the hole
+    if (whole && added === score && count(whole) !== score) whole = null;
+    if (whole) { acts = whole; retold = true; }
+    else if (again) {
       const added = [...acts, ...items];
       // The same club and distance is the same swing. Without a distance two readings fit, and only one reaches the score.
       if (!again.exact && !noRepeat && again.repeats.length && score != null && count(added) === score && count(again.acts) !== score) { acts = added; repeats = again.repeats; }
