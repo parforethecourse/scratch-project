@@ -1,0 +1,26 @@
+Frozen set D. Written 2026-12-23 by Claude after set C's first run and before the fixes for it; run once at the end. Same style as C, other words.
+44200 D243,fairway 8I141,green|driver 243 fairway I guess practice pays off|eight iron 141 green thought that was short|two putts|par
+45300 D234,rough 7I152,green|driver 234 rough typical me|seven iron 152 green finally caught one|three putts should be illegal|bogey
+33200 6I168,green,#24|six iron 168 green 24 feet didn't need the five|two putts can't complain|three
+45200 D258,fairway 6I166,bunker A,green|driver 258 fairway I figured it was gone left|six iron 166 bunker who put that there|splashed out to the green|two putts|bogey it is
+43100 3W231,fairway PW106,green,#7|three wood 231 fairway wouldn't hit anything else there|pitching wedge 106 green seven feet am I dreaming|one putt|birdie would you believe it
+55210 D261,fairway 5W204,rough|driver 261 fairway did anybody see that|five wood 204 rough I think I lifted my head|chip on the green|two putts|par
+33110 5I179,rough|five iron 179 rough shouldn't have rushed it|chip on|one putt could have been anywhere|par
+44200 D249,rough GW96,green|driver 249 rough how did it stay in|gap wedge 96 green|two putts isn't bad from there|par
+56300 D247,fairway 4H192,fairway SW71,green|driver 247 fairway|four hybrid 192 fairway I bet that rolled forever|sand wedge 71 green|three putts what a waste|six
+32100 7I153,green,#5|seven iron 153 green five feet we need a photo of that|made the putt|birdie
+44110 D237,fairway 9I124,short|driver 237 fairway why can't I do that every time|nine iron 124 short of the green had the wrong club|chip on|one putt|four could have been five
+46300 D225,trees 8I61,fairway 5I174,green|driver 225 trees nobody move|eight iron 61 back to the fairway no hero stuff|five iron 174 green|three putts I'm not even mad|double bogey
+44200 4H201,fairway 7I146,green|four hybrid 201 fairway might leave the driver home|seven iron 146 green|two putts|par does it get easier than that
+45101 D238,water 6I163,fairway 8I129,green|driver 238 water where else would it go|one penalty|six iron 163 fairway|eight iron 129 green|one putt saved my bacon|bogey
+33200 9I126,green|nine iron 126 green couldn't have hit it better|two putts we'll take it|par
+45200 D244,fairway 5H176,bunker A,green|driver 244 fairway|five hybrid 176 bunker shoulda used the six|blasted onto the green|two putts|five
+54200 D288,fairway 3W227,green|driver 288 fairway who needs the gym|three wood 227 green are we allowed to do that|two putts must be dreaming|birdie
+44200 D251,rough 8I137,green,#16|driver 251 rough I never saw it come down|eight iron 137 green sixteen feet|two putts nothing dropped today|four
+55300 5W209,fairway 5I173,green|five wood 209 fairway didn't want to go for it|five iron 173 green well would you look|three putts how is that possible|par
+34300 6I171,green|six iron 171 green if that isn't luck I don't know what is|three putts|bogey
+44110 D233,fairway 6I159,long|driver 233 fairway needed that one|six iron 159 long over the green must have caught a flyer|chip back on|one putt|par
+56210 D240,rough 7I138,rough PW88,short|driver 240 rough|seven iron 138 rough do you see a pattern|pitching wedge 88 short of the green isn't my day|chip on|two putts|six
+43100 D274,fairway LW63,green,#3|driver 274 fairway they'll hear about that one|lob wedge 63 green three feet what more do you want|tapped in|three
+45300 3W217,rough 7I155,green|three wood 217 rough wanted a draw got a slice|seven iron 155 green|three putts wasn't reading them|bogey
+55200 D266,fairway 6I170,fairway SW82,green|driver 266 fairway|six iron 170 fairway can't miss from here|sand wedge 82 green had to be careful|two putts|five

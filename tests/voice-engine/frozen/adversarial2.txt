@@ -1,0 +1,48 @@
+Written 2026-12-23 after adversarial.txt's first run and before the next fixes; run once at the end. Same columns.
+n|the thought was driver 251 fairway 7 iron 149 green two putts for par
+n|I'd be happy with driver 251 fairway 7 iron 149 green two putts and par
+n|my wife would hit driver 251 fairway 7 iron 149 green two putts par
+n|had I hit driver 251 and 7 iron 149 on the green with two putts that would be par
+n|the way to play it is driver 251 fairway 7 iron 149 green two putts for par
+n|BASE par but that was my partner
+n|BASE par oh wait that was his
+n|BASE par on second thought don't record it
+n|BASE par strike that from the card
+n|BASE par actually hold on
+n|BASE par back in 2021
+n|BASE par last time I played here
+n|BASE par for the other guy
+n|BASE par on the practice course last summer
+n|BASE par that's what he had
+n|give Dave driver 251 fairway 7 iron 149 green two putts par
+o|BASE seat 4
+o|BASE our cart is number 4
+o|BASE my wedge has 4 grooves left
+o|BASE the marshal said 4 minutes
+o|BASE I have 4 balls left
+o|BASE my playing partner had a 4
+o|BASE green speed is 4
+o|BASE he made 4
+o|BASE lost by 4 yesterday
+o|BASE pin position 4
+o|BASE we started at 4
+o|BASE 4 deer on the fairway
+o|BASE the flag is number 4
+o|BASE only 4 of us today
+o|BASE playing for 4 skins
+o|BASE could have been a 4
+o|driver 251 fairway > 7 iron 149 green > two putts > seat 4
+o|driver 251 fairway > 7 iron 149 green > two putts > he made 4
+b|driver 251 fairway 7 iron 149 green two sandwiches made four
+b|driver 251 fairway 7 iron 149 green two balls in my pocket made four
+b|driver 251 fairway 7 iron 149 green two guys clapped made four
+u|driver 251 fairway 7 iron 149 green two guys clapped
+u|driver 251 fairway 7 iron 149 green I might two putt from there
+u|driver 251 fairway 7 iron 149 green hope I two putt
+u|driver 251 fairway 7 iron 149 green two putts would be nice
+y|BASE par not bad at all
+y|BASE par isn't that something
+y|BASE four not bad
+y|BASE par we lost two balls today
+y|BASE par wind is at 12
+y|I needed a good one driver 251 fairway 7 iron 149 green two putts par

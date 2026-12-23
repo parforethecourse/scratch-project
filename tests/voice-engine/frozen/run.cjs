@@ -3,7 +3,7 @@
 // "strokes right" leaves out details and questions: what the golfer ends up with on the card.
 const path = require('node:path'), fs = require('node:fs');
 const Q = require('../qa010/run.cjs'), { play, show } = require('../qa009/harness.cjs');
-const FILES = { a: path.join(__dirname, 'a.txt'), b: path.join(__dirname, 'b.txt'), qa: undefined, model: path.join(__dirname, '../model/holes.txt'), c: path.join(__dirname, 'c.txt'), qa012: path.join(__dirname, '../qa012/holes.txt') };
+const FILES = { a: path.join(__dirname, 'a.txt'), b: path.join(__dirname, 'b.txt'), qa: undefined, model: path.join(__dirname, '../model/holes.txt'), c: path.join(__dirname, 'c.txt'), d: path.join(__dirname, 'd.txt'), qa012: path.join(__dirname, '../qa012/holes.txt') };
 async function sum(name) {
   const rows = await Q.run(FILES[name]), has = (r, f) => r.flags.some(x => x[0] === f), n = (p) => rows.filter(p).length;
   // A wrong save the golfer is not asked about: a stroke, count or score that was not said, on the card without a question.
