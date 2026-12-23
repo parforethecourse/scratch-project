@@ -1,0 +1,41 @@
+Frozen set C. Written 2026-12-23 by Claude after QA-012 and before any engine change for it; first run only once that build is finished. Side remarks on most lines. Columns as qa010/holes.txt.
+44200 D246,rough 8I139,green|driver 246 rough I was aiming way left of that|eight iron 139 green would you look at that|two putts nothing to it|par
+46210 D231,trees PW44,fairway 6I|not what I wanted driver 231 in the trees|had to chip out sideways with a pitching wedge 44 yards to the fairway|six iron a touch short of the green should have been five|chipped it on|two putts|double bogey
+33200 7I156,green,#22|seven iron 156 on the green 22 feet I'll take that all day|two putts could have made it|par
+33100 6I173,bunker SW21,green|six iron 173 bunker what else is new|sand wedge 21 yards onto the green how about that|one putt|par save
+43100 D272,fairway PW112,green,#6|crushed driver 272 fairway did you see that thing|pitching wedge 112 green six feet I mean come on|made the putt|birdie
+45300 D238,fairway 7I151,green|driver 238 fairway no complaints|seven iron 151 green could be closer|three putts what is wrong with me|bogey
+55200 D259,fairway 5W213,rough GW91,green|driver 259 fairway don't ask me how|five wood 213 rough I should have laid up|gap wedge 91 green|two putts|par
+56210 D244,rough 7I120,fairway 6I171,short|driver 244 rough not ideal|seven iron 120 back to the fairway that's all I could do|six iron 171 short of the green|chip on|two putts|double no just a bogey six
+32100 9I131,green,#4|nine iron 131 on the green four feet who needs lessons|drained the putt|birdie two
+34300 5I184,green|five iron 184 green finally hit one|three putts should have been two|bogey
+44110 3W224,fairway 9I127,short|three wood 224 fairway smart play if you ask me|nine iron 127 short of the green wind got it|chip close|one putt|par
+46201 D240,water 5I176,fairway SW74,green|driver 240 water I can't believe it|one penalty stroke|five iron 176 fairway|sand wedge 74 green|two putts|six wasn't pretty
+45200 D229,bunker 8I118,fairway LW58,green|driver 229 fairway bunker would have been perfect otherwise|eight iron 118 out to the fairway|lob wedge 58 green|two putts|bogey
+44200 D255,fairway 7I154,green|driver 255 fairway didn't even swing hard|seven iron 154 green|two putts didn't need any luck|four
+54200 D291,fairway 4H203,green|driver 291 fairway where did that come from|four hybrid 203 green are you serious|two putts eagle would have been sweet|birdie
+33110 8I144,long|eight iron 144 long over the green too much club|chip back on|one putt could have gone either way|par
+45210 D236,fairway 5I168,rough|driver 236 fairway|five iron 168 rough can't win them all|chip on the green|two putts|five
+44200 D250,rough 9I125,green,#18|driver 250 rough we'll find it|nine iron 125 green 18 feet I'd sign for that every time|two putts|par
+43100 5W211,fairway 8I141,green,#9|five wood 211 fairway didn't need driver|eight iron 141 green nine feet|one putt never in doubt|three
+55110 D263,rough 6I165,fairway PW108,short|driver 263 rough could go either way|six iron 165 fairway|pitching wedge 108 short of the green what was that|chip on|one putt|par
+46310 D228,rough 5I160,rough|driver 228 rough must have been the wind|five iron 160 more rough I give up|chip on the green|three putts can't putt today|double
+44200 4H196,fairway 6I162,green|four hybrid 196 fairway might be my best club|six iron 162 green|two putts almost holed the first|par
+33200 5H178,green|five hybrid 178 green if you can believe it|two putts|par
+34120 9I128,rough|nine iron 128 rough not enough club|chip not great still in the rough|chip on the green|one putt|bogey
+56300 D252,fairway 3W218,fairway SW79,green|driver 252 fairway|three wood 218 fairway I love that club|sand wedge 79 green|three putts I could cry|six
+44110 D234,fairway 7I147,rough|driver 234 fairway|seven iron 147 rough do I ever miss left|chip to four feet|one putt needed that|par
+45101 D243,ob D247,fairway 8I136,green|driver 243 out of bounds unbelievable|penalty|driver 247 fairway where was that the first time|eight iron 136 green|one putt so close to going in|bogey well make it a five
+54100 D266,fairway 4I188,fairway LW52,green,#3|driver 266 fairway would hit that again|four iron 188 fairway|lob wedge 52 green three feet are you kidding|tapped in|birdie
+33100 PW109,bunker A,green|pitching wedge 109 bunker that shouldn't happen|blasted out onto the green|one putt|par
+45300 D249,fairway GW99,green|driver 249 fairway|gap wedge 99 green nobody was watching of course|three putts I need a new putter|bogey
+44200 3W229,fairway 5I170,green|three wood 229 fairway|five iron 170 green thought it was gone|two putts|four on the card
+55200 D257,bunker 7I110,fairway 8I134,green|driver 257 bunker that's golf I guess|seven iron 110 fairway|eight iron 134 green|two putts I will take it|five
+43100 D248,fairway 8I137,green,#2|driver 248 fairway|eight iron 137 green two feet it nearly went in|one putt|birdie
+34210 4I186,short|four iron 186 short of the green should have hit hybrid|chip on|two putts if only|bogey
+44200 D241,fairway 9I130,green,#27|driver 241 fairway|nine iron 130 green 27 feet away|two putts we had to wait for the group ahead|par
+46200 D233,trees 6I52,fairway 5I172,rough PW38,green|driver 233 trees where is my ball|six iron 52 punched to the fairway|five iron 172 rough|pitching wedge 38 green|two putts|six can we skip this one
+32100 8I146,green,#12|eight iron 146 green twelve feet not bad at all|one putt what a feeling|birdie
+44200 D239,rough 7I143,green|driver 239 rough I didn't see it land|seven iron 143 green|two putts|par wouldn't you know it
+45200 D251,fairway 8I133,bunker A,green|driver 251 fairway|eight iron 133 bunker I should know better|splashed onto the green|two putts|bogey
+55200 D270,fairway 5I181,fairway GW88,green|driver 270 fairway is that my longest|five iron 181 fairway|gap wedge 88 green|two putts|par four holes to go

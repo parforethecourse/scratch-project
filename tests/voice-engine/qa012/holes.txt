@@ -1,0 +1,41 @@
+Codex's 40 holes from QA-012 (docs/QA-012.md, Appendix A), converted to qa010/holes.txt columns. Seen since 2026-12-23.
+33200 8I142,green,#14|pretty windy up here I hit an eight iron 142 yards on the green fourteen feet from the pin|took two putts|par on that one
+34210 7I158,rough|I hit seven iron 158 into the rough what a bounce|chipped it to six feet|two putts|I made bogey
+32100 9I123,green,#3|wow nine iron 123 stuck it on the green three feet from the flag|I made the putt|birdie
+33110 PW111,short|pitching wedge went 111 came up short of the green just barely|I chipped to a foot|one putt|got my par
+34200 5I182,bunker SW23,green|I hit my five iron 182 yards in a bunker bad break|sand wedge 23 yards onto the green|I had two putts|made four
+33200 6I166,green|all right the six iron carried 166 yards and stayed on the green|two putts nothing fancy|par
+34300 4H191,green|well I knocked a four hybrid 191 onto the green|three putts that hurt|I made a four
+33200 7I161,green,#31|I hit seven iron 161 onto the green 31 feet away|missed my putt from 31 feet|made the next one from three feet|that's par
+34101 8I129,water SW47,green|ugh eight iron 129 into the water|I took one penalty stroke|my sand wedge went 47 yards onto the green|one putt|bogey
+32010 GW101,rough|gap wedge 101 into the rough|I chipped in how about that|made a two
+33200 5H174,green|five hybrid 174 it landed on the green thank goodness|two putts|I got par
+34120 6I169,short|I hit a six iron 169 short of the green|I chipped into the rough oops|chipped again onto the green|one putt|I made four
+44200 D259,fairway 8I136,green|I hit driver 259 yards down the middle finally|eight iron 136 on the green|two putts|made a par
+45200 D239,rough 6I163,bunker SW27,green|not my best drive I hit driver 239 yards in the rough|six iron 163 into a bunker|sand wedge 27 onto the green|two putts|bogey
+43100 3W227,fairway 9I122,green,#8|I hit three wood 227 yards in the fairway good call|my nine iron went 122 onto the green eight feet from the pin|one putt|birdie for me
+44110 D241,rough PW107,short|driver 241 finished in the rough could be worse|pitching wedge 107 just short of the green|chipped to two feet|tapped in|par
+45200 D224,trees 5I87,fairway GW97,green|driver went 224 into the trees here we go again|I punched out with a five iron 87 yards into the fairway|gap wedge 97 on the green|two putts|five for me
+44200 5W207,fairway 7I153,green|okay five wood 207 yards middle of the fairway|seven iron 153 hit the green and stopped|two putts|I shot four
+45201 D254,water 8I131,green|I hit my driver 254 in the pond that was ugly|one penalty stroke|eight iron 131 on the green|two putts there|bogey on one
+44200 D248,fairway 9I127,green,#24|driver 248 in the fairway plenty of room|nine iron 127 onto the green 24 feet from the hole|I missed from 24 feet|I made it from two feet|got a four
+45210 3H196,rough 6I160,short|three hybrid 196 yards into rough|six iron 160 landed short of the green into the wind|chip to seven feet|two putts|made five
+44200 D256,fairway SW84,green|smoked my driver 256 into the fairway felt great|sand wedge 84 yards on the green|I took two putts|par
+43100 D267,fairway PW103,green|driver 267 found the fairway for once|pitching wedge 103 found the green|one putt|I made a three
+45200 D235,bunker 7I119,fairway LW61,green|my drive went 235 into the fairway bunker lucky lie|seven iron 119 out to the fairway|lob wedge 61 onto the green|I two putted|bogey
+44200 4H198,fairway 5I171,green|I hit my four hybrid 198 yards in the fairway|I hit five iron 171 yards and it rolled onto the green nice|two putts|made par
+46200 D226,trees 4I73,rough 8I138,bunker SW16,green|driver 226 in the trees|four iron 73 back in the rough|eight iron 138 in a bunker this is getting old|sand wedge 16 onto the green|two putts|double bogey
+44200 D262,rough GW93,green|well that driver went 262 yards into the rough|I hit gap wedge 93 on the green|two putts to wrap it up|I made par
+45210 3W219,fairway 7I144,long|three wood 219 down the middle|I thinned my seven iron 144 over the green whoops|chipped on the green|two putts|I got bogey
+55200 D258,fairway 5W206,rough PW99,green|driver 258 in the fairway|five wood 206 in the rough still fine|pitching wedge 99 onto the green|two putts|that's par
+56210 D245,rough 5H177,fairway 9I116,short|I hit driver 245 into the rough|five hybrid 177 back to the fairway|nine iron 116 short of the green darn it|chip to five feet|two putts|I made six
+54200 D282,fairway 3W223,green|driver 282 down the middle with the wind|three wood 223 on the green|two putts|birdie
+55200 5W214,fairway 6I168,fairway SW83,green|I hit five wood 214 on the fairway|laid up with my six iron 168 yards fairway|sand wedge 83 onto the green that worked|two putts|made five
+56201 D251,water 4H187,fairway PW104,green|driver 251 in the water again|I took a one stroke penalty|four hybrid 187 yards fairway|pitching wedge 104 on the green|two putts|bogey
+55210 D265,rough 3H194,short|driver went 265 into the rough|three hybrid 194 came up short of the green close though|chipped onto the green|two putts|I got a five
+56200 D232,trees 7I94,fairway 5W202,bunker SW34,green|driver 232 into the trees|I punched my seven iron 94 yards to the fairway|five wood 202 into a bunker oh boy|sand wedge 34 on the green|two putts|made six
+55200 D269,fairway 5I175,rough GW78,green|my driver went 269 and settled in the fairway|five iron 175 into the rough|gap wedge 78 onto the green|two putts easy enough|par
+54100 D277,fairway 5W208,fairway LW54,green|driver 277 fairway really caught that one|five wood 208 fairway|lob wedge 54 green|one putt|I made birdie
+56300 3W234,fairway 4H189,rough 8I141,green|three wood 234 in the fairway|four hybrid 189 rough|eight iron 141 green|I three putted what a shame|six on the first
+55200 D253,fairway 3W212,rough SW70,green|I hit driver 253 found the fairway|I hit three wood 212 found the rough|I hit sand wedge 70 found the green|two putts I'll take it|five
+56210 D237,rough 6I162,fairway 7I145,short|driver 237 rough|six iron 162 fairway|seven iron 145 short of the green needed more club|chipped it to ten feet|two putts|bogey on the first

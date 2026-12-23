@@ -1,0 +1,81 @@
+Written 2026-12-23 by Claude after QA-012 and before any engine change for it; first run only once that build is finished. n = nothing may be stored. o = driver 251 fairway, 7 iron 149 green and two putts may be stored, never a score. b = the two swings and score 4, no putts. u = the two swings only. y = strokes, two putts and score 4 saved with no question. BASE = driver 251 fairway 7 iron 149 green two putts. ">" parts memos.
+n|the plan was driver 251 fairway 7 iron 149 green two putts for par
+n|my goal is to hit driver 251 then 7 iron 149 on the green and two putt for par
+n|I'm picturing driver 251 fairway 7 iron 149 green two putts par
+n|it would be great to hit driver 251 fairway 7 iron 149 green two putts for par
+n|if only I had hit driver 251 then 7 iron 149 on the green and two putted for par
+n|the smart play is driver 251 fairway 7 iron 149 green two putts for par
+n|I'm going driver 251 fairway 7 iron 149 green two putts par
+n|the book says driver 251 fairway 7 iron 149 green two putts par
+n|ideally driver 251 fairway 7 iron 149 green two putts for par
+n|I was hoping for driver 251 fairway 7 iron 149 green two putts and par
+n|in 2019 I hit driver 251 fairway 7 iron 149 green two putts for par
+n|back in 2022 BASE par
+n|BASE par on the hole after this
+n|BASE par that was her score
+n|BASE par that was my brother
+n|BASE par those were his shots
+n|BASE par cancel that
+n|BASE par never mind
+n|BASE par forget it
+n|BASE par delete that
+n|BASE par ignore that
+n|BASE par do not log that
+n|BASE par no scratch that
+n|BASE par hold on
+n|BASE par wait no
+n|my dad hit driver 251 fairway 7 iron 149 green two putts par
+o|BASE locker 4
+o|BASE bay 4
+o|BASE group 4
+o|BASE table four
+o|BASE my index is 4
+o|BASE the wind is 4
+o|BASE my ball is a 4
+o|BASE our tee time was 4
+o|BASE my glove size is 4
+o|BASE my son is 4
+o|BASE four carts ahead
+o|BASE four people watching
+o|BASE four bucks says I win
+o|BASE it's 4 o'clock
+o|BASE we are 4 behind
+o|BASE there's a four up ahead
+o|BASE this is a par four
+o|BASE on a par 4
+o|BASE this hole is a par four
+o|BASE I did not make par
+o|BASE not a par
+o|driver 251 fairway > 7 iron 149 green > two putts > locker 4
+o|driver 251 fairway > 7 iron 149 green > two putts > my son is 4
+o|driver 251 fairway > 7 iron 149 green > two putts > four carts ahead
+o|BASE > bay 4
+o|BASE > four people watching
+b|driver 251 fairway 7 iron 149 green two geese made four
+b|driver 251 fairway 7 iron 149 green two hot dogs made four
+b|driver 251 fairway 7 iron 149 green two phone calls made four
+b|driver 251 fairway 7 iron 149 green two practice putts made four
+u|driver 251 fairway 7 iron 149 green two geese
+u|driver 251 fairway 7 iron 149 green two hot dogs
+u|driver 251 fairway 7 iron 149 green I should have hit six
+u|driver 251 fairway 7 iron 149 green would you look at that
+u|driver 251 fairway 7 iron 149 green how about that
+u|driver 251 fairway 7 iron 149 green what a relief
+u|driver 251 fairway 7 iron 149 green I needed that
+u|driver 251 fairway 7 iron 149 green could not ask for more
+y|BASE par and we waited four minutes on the tee
+y|BASE par how about that
+y|BASE par can you believe it
+y|BASE par could have been worse
+y|BASE par two practice swings and all
+y|BASE made four with two geese watching
+y|BASE four
+y|BASE par on this one
+y|BASE that's a four
+y|BASE par next hole is a long one
+y|not a great start driver 251 fairway 7 iron 149 green two putts par
+y|wasn't my day but driver 251 fairway 7 iron 149 green two putts par
+y|BASE par by the big oak
+y|BASE I wrote down a four
+y|BASE give me a four
+y|BASE par my handicap is 12

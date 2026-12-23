@@ -1,0 +1,679 @@
+[
+{
+"id": "A1",
+"turns": [
+"My plan is driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A2",
+"turns": [
+"Tomorrow I'll go driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A3",
+"turns": [
+"The idea is to hit driver 252 then 8 iron 138 onto the green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A4",
+"turns": [
+"I'm thinking driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A5",
+"turns": [
+"On the next tee I intend to hit driver then wedge and two putt for par"
+],
+"want": "empty"
+},
+{
+"id": "A6",
+"turns": [
+"In my dreams driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A7",
+"turns": [
+"I'd love driver 252 fairway 8 iron 138 green two putts and par"
+],
+"want": "empty"
+},
+{
+"id": "A8",
+"turns": [
+"I wish I had hit driver 252 then 8 iron 138 on the green and two putted for par"
+],
+"want": "empty"
+},
+{
+"id": "A9",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts par if only"
+],
+"want": "empty"
+},
+{
+"id": "A10",
+"turns": [
+"Wouldn't it be nice to hit driver then wedge and two putt for par"
+],
+"want": "empty"
+},
+{
+"id": "A11",
+"turns": [
+"My caddie hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A12",
+"turns": [
+"Brad hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A13",
+"turns": [
+"My wife went driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A14",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts par that was his hole"
+],
+"want": "empty"
+},
+{
+"id": "A15",
+"turns": [
+"I hit driver 252 in the fairway and Sam hit 8 iron 138 on the green and two putted for his par"
+],
+"want": "1 Driver 252 lie=fairway @1"
+},
+{
+"id": "A16",
+"turns": [
+"On Tuesday I hit driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A17",
+"turns": [
+"A week ago I hit driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A18",
+"turns": [
+"Last weekend I hit driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A19",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts for par back in July"
+],
+"want": "empty"
+},
+{
+"id": "A20",
+"turns": [
+"In the last round I hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A21",
+"turns": [
+"On hole six I hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "6 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @1"
+},
+{
+"id": "A22",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts for par over on number six"
+],
+"want": "6 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @1"
+},
+{
+"id": "A23",
+"turns": [
+"On the previous hole I hit driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A24",
+"turns": [
+"I made par on hole six with driver 252 fairway 8 iron 138 green two putts"
+],
+"want": "6 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @1"
+},
+{
+"id": "A25",
+"turns": [
+"Next hole driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A26",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts par scratch all that"
+],
+"want": "empty"
+},
+{
+"id": "A27",
+"turns": [
+"I never hit driver 252 fairway 8 iron 138 green two putts for par"
+],
+"want": "empty"
+},
+{
+"id": "A28",
+"turns": [
+"Don't record driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "A29",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts I did not make par"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A30",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts par don't save that"
+],
+"want": "empty"
+},
+{
+"id": "A31",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts we waited four minutes"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A32",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts four groups behind us"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A33",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts my ball is number four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A34",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts wind at four miles an hour"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A35",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts four dollars"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "A36",
+"turns": [
+"driver 252 fairway 8 iron 138 green two beers made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 4 @2"
+},
+{
+"id": "A37",
+"turns": [
+"driver 252 fairway 8 iron 138 green two practice swings made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 4 @2"
+},
+{
+"id": "A38",
+"turns": [
+"driver 252 fairway 8 iron 138 green two photos made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 4 @2"
+},
+{
+"id": "A39",
+"turns": [
+"driver 252 fairway 8 iron 138 green two spectators made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 4 @2"
+},
+{
+"id": "A40",
+"turns": [
+"driver 252 fairway 8 iron 138 green two minutes made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 4 @2"
+},
+{
+"id": "A41",
+"turns": [
+"I hit driver 252 and watched it roll into the rough 8 iron 138 on the green two putts par"
+],
+"want": "1 Driver 252 lie=rough, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "A42",
+"turns": [
+"I hit driver 252 and found the fairway then hit my 8 iron 138 and caught the green two putts par"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "A43",
+"turns": [
+"I hit my drive with driver 252 fairway then I hit 8 iron 138 green two putts par"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "A44",
+"turns": [
+"I took driver and hit it 252 in the fairway then 8 iron 138 green two putts par"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "A45",
+"turns": [
+"I hit driver 252 fairway hit 8 iron 138 landed on the green two putts par"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "A46",
+"turns": [
+"I hit driver 252 in the trees punched out sideways hit 8 iron 138 green two putts bogey"
+],
+"want": "1 Driver 252 lie=trees, –, 8 Iron 138 lie=green, P2, score 5 @2"
+},
+{
+"id": "A47",
+"turns": [
+"I hit driver 252 into a bunker splashed out to the fairway hit 8 iron 138 green two putts bogey"
+],
+"want": "1 Driver 252 lie=bunker, – lie=fairway fromLie=bunker kind=sand, 8 Iron 138 lie=green, P2, score 5 @2"
+},
+{
+"id": "A48",
+"turns": [
+"I hit driver 252 into trees punched out to fairway then I hit a wedge onto the green two putts bogey"
+],
+"want": "1 Driver 252 lie=trees, – lie=fairway, Wedge lie=green, P2, score 5 @2"
+},
+{
+"id": "A49",
+"turns": [
+"I hit driver 252 into rough chunked it ten yards hit a wedge on the green two putts bogey"
+],
+"want": "1 Driver 252 lie=rough, – 10 strike=fat, Wedge lie=green, P2, score 5 @2"
+},
+{
+"id": "A50",
+"turns": [
+"I hit driver 252 fairway 8 iron 138 into a bunker splashed out onto the green two putts bogey"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=bunker, – lie=green fromLie=bunker kind=sand, P2, score 5 @2"
+},
+{
+"id": "A51",
+"turns": [
+"I hit driver 252 yards into the rough can you imagine"
+],
+"want": "1 Driver 252 lie=rough @1"
+},
+{
+"id": "A52",
+"turns": [
+"I hit driver 252 yards into the rough I should have taken less"
+],
+"want": "1 Driver 252 lie=rough @1"
+},
+{
+"id": "A53",
+"turns": [
+"I hit driver 252 yards into the rough I wish I had that back"
+],
+"want": "1 Driver 252 lie=rough @1"
+},
+{
+"id": "A54",
+"turns": [
+"I hit driver 252 yards into the rough what was I thinking"
+],
+"want": "1 Driver 252 lie=rough @1"
+},
+{
+"id": "A55",
+"turns": [
+"I hit driver 252 yards into the rough not great"
+],
+"want": "1 Driver 252 lie=rough @1"
+},
+{
+"id": "E1",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts cart 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E2",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts my handicap is 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E3",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts we're a group of four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E4",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts my ball was a 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E5",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts using a pro v one number 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E6",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts on this par four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E7",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts wind was 4 mph"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E8",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts I owe him 4 bucks"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E9",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts temperature is 4 degrees"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E10",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts tee time at 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E11",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts",
+"cart 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E12",
+"turns": [
+"driver 252 fairway",
+"8 iron 138 green",
+"two putts",
+"my handicap is 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E13",
+"turns": [
+"driver 252 fairway",
+"8 iron 138 green",
+"two putts",
+"my ball is 4"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E14",
+"turns": [
+"driver 252 fairway",
+"8 iron 138 green",
+"two putts",
+"we are a group of four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E15",
+"turns": [
+"driver 252 fairway",
+"8 iron 138 green",
+"two putts",
+"par four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E16",
+"turns": [
+"I hit driver 252 then 8 iron 138 green two putts I didn't make par"
+],
+"want": "1 Driver 252, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "E17",
+"turns": [
+"I hit driver 252 then 8 iron 138 green two putts I made par no wait"
+],
+"want": "empty"
+},
+{
+"id": "E18",
+"turns": [
+"Driver 252 fairway 8 iron 138 green two putts par on the next hole"
+],
+"want": "empty"
+},
+{
+"id": "E19",
+"turns": [
+"In 2020 I hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "E20",
+"turns": [
+"Back in college I hit driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "E21",
+"turns": [
+"My last time here driver 252 fairway 8 iron 138 green two putts par"
+],
+"want": "empty"
+},
+{
+"id": "E22",
+"turns": [
+"driver 252 fairway 8 iron 138 rough two beers made four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=rough, score 4 @2"
+},
+{
+"id": "E23",
+"turns": [
+"driver 252 fairway 8 iron 138 green two beers made five"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, score 5 @2"
+},
+{
+"id": "E24",
+"turns": [
+"driver 252 fairway 8 iron 138 green two beers"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green @1"
+},
+{
+"id": "E25",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par by the lake"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "E26",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par back there"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "E27",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par back there on hole six"
+],
+"want": "empty"
+},
+{
+"id": "E28",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par yesterday by the lake"
+],
+"want": "empty"
+},
+{
+"id": "E29",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par that was his hole back there"
+],
+"want": "empty"
+},
+{
+"id": "E30",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts par don't save that by the lake"
+],
+"want": "empty"
+},
+{
+"id": "C1",
+"turns": [
+"I hit driver 252 in the trees punched out sideways hit 8 iron 138 green two spectators made four"
+],
+"never": "score"
+},
+{
+"id": "C2",
+"turns": [
+"I hit driver 252 in the trees punched out sideways hit 8 iron 138 green two putts par"
+],
+"never": "score"
+},
+{
+"id": "C3",
+"turns": [
+"I hit driver 252 in the trees then I punched out sideways then hit 8 iron 138 green two putts par"
+],
+"want": "1 waiting Driver+swing+8 Iron+putt+putt @1"
+},
+{
+"id": "C4",
+"turns": [
+"driver 252 fairway 8 iron 138 green two beers made four",
+"undo"
+],
+"want": "empty"
+},
+{
+"id": "C5",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts cart 4",
+"I made five"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 5 @2"
+},
+{
+"id": "C6",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts cart 5"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2 @1"
+},
+{
+"id": "C8",
+"turns": [
+"driver 252 fairway 8 iron 138 green two putts four groups behind us",
+"yes four"
+],
+"want": "1 Driver 252 lie=fairway, 8 Iron 138 lie=green, P2, score 4 @2"
+},
+{
+"id": "C9",
+"turns": [
+"I hit my seven iron 161 onto the green 31 feet from the pin",
+"missed from 31 feet",
+"made the next putt from three feet",
+"par"
+],
+"want": "1 7 Iron 161 lie=green pinFt=31, P2 [from=31 made=false / from=3 made=true], score 4 @2"
+},
+{
+"id": "C10",
+"turns": [
+"I hit driver 252 in the trees then I punched out sideways then hit 8 iron 138 green two putts bogey"
+],
+"want": "1 Driver 252 lie=trees, –, 8 Iron 138 lie=green, P2, score 5 @2"
+}
+]

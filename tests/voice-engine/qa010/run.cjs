@@ -2,13 +2,13 @@
 // node run.cjs [-v]   Seen since 2026-12-22: a regression check, not a measure of new wording.
 const fs = require('node:fs'), path = require('node:path');
 const { play, show } = require('../qa009/harness.cjs');
-const CLUB = { D: 'Driver', PW: 'Pitching Wedge', SW: 'Sand Wedge', GW: 'Gap Wedge', A: null };
+const CLUB = { D: 'Driver', PW: 'Pitching Wedge', SW: 'Sand Wedge', GW: 'Gap Wedge', LW: 'Lob Wedge', A: null };
 const club = (c) => c in CLUB ? CLUB[c] : c.replace(/^(\d)([HIW])$/, (_, n, k) => `${n} ${{ H: 'Hybrid', I: 'Iron', W: 'Wood' }[k]}`);
 
 function holes(file = path.join(__dirname, 'holes.txt')) {
   return fs.readFileSync(file, 'utf8').trim().split('\n').slice(1).map((line, k) => {
     const [head, ...t] = line.split('|'), [nums, ...shots] = head.split(' '), [par, score, putts, chips, penalties] = [...nums].map(Number);
-    const want = shots.filter(s => !/^[@%]/.test(s)).map(s => { const [a, ...d] = s.split(','), m = a.match(/^(\d[HIW]|D|PW|SW|GW|A)(\d*)$/); return { club: club(m[1]), total: m[2] ? Number(m[2]) : null, d: d.filter(x => !x.startsWith('%') && !x.startsWith('@')) }; });
+    const want = shots.filter(s => !/^[@%]/.test(s)).map(s => { const [a, ...d] = s.split(','), m = a.match(/^(\d[HIW]|D|PW|SW|GW|LW|A)(\d*)$/); return { club: club(m[1]), total: m[2] ? Number(m[2]) : null, d: d.filter(x => !x.startsWith('%') && !x.startsWith('@')) }; });
     return { id: k + 1, par, score, putts, chips, penalties, want, t };
   });
 }
