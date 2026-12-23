@@ -1,4 +1,4 @@
-// Codex's targeted sequences from QA-012, and adversarial.txt. node run.cjs [-v] codex|own|own2
+// Codex's targeted sequences from QA-012, and adversarial.txt. node run.cjs [-v] codex|own|own2|own3
 // wrong: something is on the card that was not reported (an extra stroke, a score, another hole). short: nothing wrong, something missing or held.
 const fs = require('node:fs'), path = require('node:path'), { play, show } = require('../qa009/harness.cjs');
 const parts = (s) => s.replace(/ @\d+$/, '').split(/ \+ |, /).map(x => x.replace(/^\d+ (?=[A-Z–])/, '').replace(/^waiting .*/, 'waiting')).filter(x => x && x !== 'empty');
@@ -9,7 +9,7 @@ const own = (file = 'adversarial.txt') => fs.readFileSync(path.join(__dirname, '
 const codex = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'safety.json'), 'utf8'));
 async function run(which) {
   const rows = [];
-  for (const c of which === 'own' ? own() : which === 'own2' ? own('adversarial2.txt') : codex()) {
+  for (const c of which === 'own' ? own() : which === 'own2' ? own('adversarial2.txt') : which === 'own3' ? own('adversarial3.txt') : codex()) {
     const out = await play(c.turns), card = show(out.at(-1).card), asked = out.some(o => o.asked), silent = out.some(o => !o.result.say);
     const got = parts(card), want = c.want ? parts(c.want) : null, extra = want ? got.filter(g => g !== 'waiting' && !want.some(w => kind(w) === kind(g) || g.split(' ').slice(0, 2).join() === w.split(' ').slice(0, 2).join() && !/^score/.test(g))) : got.filter(g => g.startsWith(c.never));
     const hole = want && want.length && got.length && card[0] !== c.want[0];

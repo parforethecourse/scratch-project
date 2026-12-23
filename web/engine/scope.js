@@ -47,7 +47,7 @@
     const asides = [], cutAway = (a, b) => { if (a < b) asides.push({ s: W[a].s, e: W[b - 1].e }); };
     const out = (kind) => {
       let t = text; for (const x of asides) t = t.slice(0, x.s) + ';' + ' '.repeat(Math.max(0, x.e - x.s - 1)) + t.slice(x.e);
-      return { kind, text: t, asides, maybe, told: told.filter(x => !asides.some(a => x.s >= a.s && x.s < a.e)) };
+      return { kind, text: t, asides, maybe, doubt, told: told.filter(x => !asides.some(a => x.s >= a.s && x.s < a.e)) };
     };
 
     // ---- facts by shape
@@ -77,13 +77,13 @@
       n(i) != null && n(i) <= 15 && (i === N - 1 || W[i].hard) && !club(i) && !club(i - 1) && !['be', 'been', 'a', 'an', 'the', 'my', 'hit', 'hits', 'used', 'took', 'take', 'use', 'needed', 'need', 'or', 'make', 'made', 'get', 'got', 'for', 'than', 'of', 'at', 'this', 'that', 'want', 'is', 'was', 'number', 'have', 'had'].includes(w(i - 1));
     const nextStart = (i) => { let j = i; while (j < N && !starts(j)) { if (W[j - 1] && W[j - 1].stop && j > i) break; j++; } return j; };
     let F = 0; while (F < N && !(club(F) || count(F) || result(F))) F++;
-    let maybe = null;
+    let maybe = null, doubt = false;
     const told = []; for (let i = 0; i < N; i++) { const k = club(i); if (k) { for (let j = i + k; j < i + k + 3 && W[j] && !W[j - 1].stop && !club(j); j++) if (n(j) > 30 && n(j) < 450 && !club(j) && !['feet', 'foot', 'footer'].includes(w(j + 1))) { told.push({ s: W[i].s, e: W[i + k - 1].e, total: n(j) }); break; } i += k - 1; } }
-    if (F >= N) {
+    // "Six, can we skip this one", "birdie, would you believe it": the score, then talk.
+    const first = n(0) != null && n(0) <= 15 && !club(0) && !count(0) || result(0);
+    if (F >= N && !first) {
       if (W.filter((x, i) => x.n != null && !(x.n === 1 && ['this', 'that', 'the'].includes(w(i - 1)))).length !== 1 || W.some(x => /^(skip|start|begin|mov|play|go$|tee)/.test(x.w))) return out(null);
       numbers(0);
-      // "Six, can we skip this one": the score, then talk.
-      if (n(0) != null && n(0) <= 15 && !asides.length && (MODAL.has(w(1)) || WH.has(w(1)) || NEG.has(w(1)) || AUX.has(w(1)) && PRON.has(w(2))) && !W.slice(1).some(x => ASKS.has(x.w))) cutAway(1, N);
       return out(null);
     }
     // With a score and no stroke told there is nothing for a remark to stand beside: those words keep their read-back.
@@ -102,6 +102,7 @@
       const c = ["that's", 'thats', "it's"].includes(w(i)) ? i + 1 : ['that', 'it', 'those', 'these', 'this'].includes(w(i)) && ['was', 'were', 'is', 'are'].includes(w(i + 1)) ? i + 2 : 0;
       if (c) { let k = c; while (['all', 'actually', 'for', 'really', 'by', 'just'].includes(w(k))) k++; if (OWNED.has(w(k)) || w(k) === 'what' && ['he', 'she', 'they'].includes(w(k + 1)) || KIN.has(w(k)) || ['my', 'our', 'the'].includes(w(k)) && KIN.has(w(k + 1))) { if (strokes) return out('other'); } }
     }
+    for (let i = lastFact; i < N; i++) for (const k of [2, 1]) { const x = W.slice(i, i + k).map(y => y.w).join(' '); if (strokes && i + k <= N && L.OFF_ROUND.has(x) && /^(last|that|back|other) /.test(x)) return out('past'); }
     if (w(N - 2) === 'if' && w(N - 1) === 'only' && (result(N - 3) || n(N - 3) != null && n(N - 3) < 16 && !club(N - 4))) return out('plan');
     for (let i = 0; i < N; i++) if (n(i) >= 1950 && n(i) <= 2099 && ['in', 'since', 'from', 'of', 'year'].includes(w(i - 1))) return out('past');
     for (let i = 0; i < N; i++) {
@@ -121,15 +122,25 @@
       const noun = lead.some((x, i) => PLAN_NOUN.has(x) && !['i', 'to'].includes(w(i - 1))) && lead.some(x => COPULA.has(x)), present = !lead.includes('should') && PRESENT.has(w(v < k - 1 ? v : k - 1)) && !['it', 'that', 'this', 'here', 'there', 'hole'].includes(w((v < k - 1 ? v : k - 1) - 1));
       const command = lead.some((x, i) => RECORD.has(x) || ['change', 'make', 'give', 'fix', 'correct'].includes(x) && i < 6);
       const wants = lead.findIndex((x, i) => PLAN_LEAD.has(x) && !(x === 'should' && w(i + 1) === 'be') && !(w(i + 1) === 'you' && command) && !(['will', "i'll"].includes(x) && ['take', 'record', 'log'].includes(w(i + 1))));
-      if (!asks && !command && k > 0 && !lead.some((x, i) => did(i) && !['wish', 'if', 'that', 'only', 'hope', 'say'].includes(w(i - 1))) && !NEG.has(lead[0]) && (inf || ing || noun || present || wants >= 0 || lead[0] === 'had' && ['i', 'we'].includes(lead[1]))) {
-        let e = k; for (e = k; e < N; e++) { if (['but', 'instead'].includes(w(e))) { e++; break; } if (did(e) && !['wish', 'if', 'that', 'when'].includes(w(e - 1)) || W[e - 1].hard && e > k && !['would', 'could'].includes(w(e))) break; }
+      // Words in front that say something is, or tell someone to do it, and none that it was done: read back, not saved.
+      if (k > 0 && !asks && !lead.some((x, i) => did(i) || n(i) != null) && (lead.some((x, i) => ['is', 'are', 'be'].includes(x) && !['it', 'that', 'this', 'here', 'there'].includes(w(i - 1)) || x === 'to' && ['play', 'hit', 'go', 'be', 'do', 'get'].includes(w(i + 1))) || ['is', 'are'].includes(lead[k - 1]) || ['give', 'put', 'hand', 'say'].includes(lead[0]) && !['me', 'it', 'that', 'us', 'down', 'i'].includes(lead[1]))) doubt = true;
+      if (!asks && !command && k > 0 && !lead.some((x, i) => did(i) && !['wish', 'if', 'that', 'only', 'hope', 'say', 'had'].includes(w(i - 1))) && !NEG.has(lead[0]) && (inf || ing || noun || present || wants >= 0 || lead[0] === 'had' && ['i', 'we'].includes(lead[1]))) {
+        let e = k; for (e = k; e < N; e++) { if (['but', 'instead'].includes(w(e))) { e++; break; } if (did(e) && !['wish', 'if', 'that', 'when', 'had'].includes(w(e - 1)) || W[e - 1].hard && e > k && !['would', 'could'].includes(w(e))) break; }
         if (e >= N) return out('plan'); cutAway(0, e); from = e;
+      } else if (['needed', 'wanted'].some(x => lead.includes(x)) && own(F) && k - 1 > Math.max(lead.lastIndexOf('needed'), lead.lastIndexOf('wanted'))) {
+        cutAway(0, k); from = k; // "I needed a good one": the wish has its own object
       } else if (NEG.has(lead[0]) && !lead.some((x, i) => i < 4 && i > 0 && (S.SWING.has(x) || RECORD.has(x) || ['make', 'made', 'get', 'got', 'want', 'have'].includes(x)) && !['i', 'we'].includes(w(i - 1))) && (own(F) || lead.some((x, i) => did(i)))) {
         const d = lead.findIndex((x, i) => did(i)); cutAway(0, d >= 0 ? d : k); from = d >= 0 ? d : k; // "not my best drive": about the shot that follows, not against it
       }
     }
 
-    if (!strokes) { if (W.filter(x => x.n != null).length === 1 && W.some((x, i) => n(i) != null && w(i + 1) === 'holes')) numbers(0); return out(null); }
+    // A bare score and then talk ("six, can we skip this one"). Talk that denies it, wishes for it, names another
+    // score or says where it belongs is not a remark and keeps its read-back.
+    if (!strokes && first && !W.slice(1).some(x => ASKS.has(x.w)) && !governs(1) && (!/(n't|not)$/.test(w(1)) || PRON.has(w(2))) && w(1) !== 'where' &&
+      (MODAL.has(w(1)) || WH.has(w(1)) && F >= N || AUX.has(w(1)) && PRON.has(w(2))) &&
+      (!W.slice(1).some((x, i) => n(i + 1) != null && x.n !== 1 || result(i + 1)) || ['have', 'of'].includes(w(2)) && w(3) === 'been')) { cutAway(1, N); return out(null); }
+    if (!strokes && first && F < N && (w(1) === 'not' || /n't$/.test(w(1)) && !PRON.has(w(2)))) doubt = true; // "par can't be right"
+    if (!strokes) { if (first && F >= N) numbers(0); else if (W.filter(x => x.n != null).length === 1 && W.some((x, i) => n(i) != null && w(i + 1) === 'holes')) numbers(0); return out(null); }
     // ---- words beside the report
     for (let i = from, seen = n(from) != null && n(from) <= 15 && !club(from) && !count(from); i < N; i++) {
       const k = club(i) || count(i) || (result(i) ? 1 : 0); if (k) { seen = true; }
@@ -150,7 +161,7 @@
         if (part.includes('mine')) return out('other'); // "not mine"
         if (part.some((x, k) => LIES.includes(x))) { i = e - 1; continue; } // "never left the rough"
         const facts = part.some((x, k) => result(i + k) || n(i + k) != null || club(i + k)), before = W.slice(from, a).some((x, k) => result(from + k)) || W.slice(from, a).some((x, k) => ["that's", 'made', 'got'].includes(x.w) && n(from + k + 1) != null);
-        if (facts && (before || part.some((x, k) => club(i + k) && W.slice(i + 1, i + k).every(y => DET.has(y.w) || y.w === 'with' || S.SWING.has(y.w)))) || part.some(x => ['count', 'counted', 'mulligan', 'penalty', 'provisional'].includes(x) || RECORD.has(x)) || !facts && part.some(x => ['make', 'made', 'sink', 'sank', 'drop', 'putt', 'hole', 'go', 'reach', 'get'].includes(x))) { i = e - 1; continue; }
+        if (facts && (before || part.some((x, k) => club(i + k) && W.slice(i + 1, i + k).every(y => DET.has(y.w) || y.w === 'with' || S.SWING.has(y.w)))) || part.some(x => ['count', 'counted', 'mulligan', 'penalty', 'provisional'].includes(x) || RECORD.has(x)) || !facts && ['make', 'made', 'sink', 'sank', 'drop', 'putt', 'hole', 'go', 'reach', 'get'].includes(part[1])) { i = e - 1; continue; }
       }
       cutAway(a, e); i = e - 1;
     }
@@ -187,7 +198,10 @@
         if (!right && !left) continue;
         if (left && !right && !COPULA.has(w(p)) && !numbered && !['at', 'of'].includes(w(p)) && (i === N - 1 || W[i].stop)) maybe = { value: n(i), s: W[i].s, e: W[i].e, text: text.slice(W[Math.max(p, 0)].s, W[i].e) }; // "easy four", "cart four": nobody can tell, so it is read back
         let a = i, e = i + 1;
-        if (left) { while (a > lo && !W[a - 1].stop && !(facty(a - 1) && !(n(a - 1) != null && !count(a - 2))) && !gone(a - 1)) a--; if (a > i - 1) a = Math.max(lo, i - 1); }
+        const owner = (() => { if (!['has', 'have', 'had'].includes(w(i - 1)) || W[i - 1].stop) return -1; for (let k = i - 2, m = 0; k >= lo && m < 4 && !W[k].stop && !gone(k); k--, m++) if (DET.has(w(k)) || PRON.has(w(k))) return k; return -1; })();
+        if (owner >= 0) a = owner; // "my wedge has 4 grooves": the whole clause is about the wedge
+        else if (left) { while (a > lo && !W[a - 1].stop && !(facty(a - 1) && !(n(a - 1) != null && !count(a - 2))) && !gone(a - 1)) a--; if (a > i - 1) a = Math.max(lo, i - 1); }
+        else if (w(i - 1) === 'for' && /ing$/.test(w(i - 2)) && i - 2 >= lo) a = i - 2;
         else { while (a > lo && ['with', 'and', 'the', 'had', 'took', 'a'].includes(w(a - 1)) && !W[a - 1].stop) a--; }
         while (e < N && !starts(e) && !(W[e - 1].stop)) { if (result(e) && !DET.has(w(e - 1))) break; e++; }
         cutAway(a, e); any = true; i = e - 1;

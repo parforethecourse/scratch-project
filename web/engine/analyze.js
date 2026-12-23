@@ -290,7 +290,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, heard, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, told: scope.told, tokens: T, soundAlike,
+      text, heard, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,

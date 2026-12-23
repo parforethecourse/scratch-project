@@ -1,0 +1,34 @@
+Written 2026-12-23 after adversarial2.txt was fixed; frozen and run once, results reported as they came. Same columns.
+n|imagine driver 251 fairway 7 iron 149 green two putts par
+n|if this were Augusta driver 251 fairway 7 iron 149 green two putts par
+n|the caddie book says driver 251 fairway 7 iron 149 green two putts for par
+n|my son just went driver 251 fairway 7 iron 149 green two putts par
+n|ideally driver 251 fairway 7 iron 149 green two putts par
+n|supposed to be driver 251 fairway 7 iron 149 green two putts par
+n|BASE par ignore all of that
+n|BASE par I was talking about Mike
+n|BASE par on the simulator
+n|BASE par in my dreams
+n|BASE par is what the pro shot here
+n|BASE par I'm only kidding
+n|BASE par that was yesterday's round
+n|BASE par for my buddy Steve
+n|BASE par hold off on saving
+n|Tiger hit driver 251 fairway 7 iron 149 green two putts par
+o|BASE group of 4 ahead
+o|BASE it's 4 o'clock
+o|BASE bay 4
+o|BASE bought 4 hot dogs
+o|BASE Dave took 4
+o|BASE 4 groups waiting
+o|BASE my fourth beer
+o|BASE wind is 4 miles an hour
+o|BASE locker 4
+o|BASE I owe him 4 bucks
+o|BASE sprinkler head 4
+o|BASE table for 4 at lunch
+o|BASE my wife's on her 4th hole
+o|BASE battery's at 4 percent
+o|driver 251 fairway 7 iron 149 green two hot dogs
+o|driver 251 fairway 7 iron 149 green two carts on the path
+o|driver 251 fairway 7 iron 149 green two gimmes for Dave

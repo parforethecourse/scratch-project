@@ -293,6 +293,11 @@
       return read('question', { readHole: hole, say: SP.answer(card, hole) });
     }
     if (frame.invalidNumber) return ask('ask_result', 'invalid_number', 'Please repeat the hole and result in whole numbers.', {});
+    // "The way to play it is driver, 7 iron, two putts for par": nothing says it was done.
+    if (forced == null && frame.doubt && !frame.holes.length && !frame.correction.length && frame.results.length) {
+      const d = core({ ...frame, doubt: false }, card, { ...o, saveFirst: false });
+      return d.kind === 'commit' && d.changes.length === 1 ? readBack(d.changes, ['unclear_lead'], { saveFirst: false }) : d;
+    }
     if (forced == null && !o.whole) { const w = wholeHole(frame, card, o) || perhaps(frame, card, o); if (w) return w; }
     const adv = card.lastAdvance, justLeft = adv && adv.to === cur && !H.strokes(H.actsOf(card.holeData[cur])).length && closed(card, adv.from);
     if (forced == null && ['ambiguous', 'there'].includes(frame.deictic) && !frame.holes.length) {
