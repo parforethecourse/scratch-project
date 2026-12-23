@@ -1,0 +1,21 @@
+Second fresh set, for the "save it" build. Written 2026-12-23 before the build, run once at the end. Columns as qa010/holes.txt. Chatty holes mostly end with "save it"; a few leave it out.
+44200 D246,fairway 8I139,green|driver 246 fairway|eight iron 139 on the green|two putts|par
+45300 D233,rough 6I164,green|driver 233 rough there was a squirrel save it|six iron 164 on the green save it|three putts what a disaster save it|bogey save it
+33200 7I158,green,#22|seven iron 158 on the green 22 feet|two putts|par
+44110 D251,fairway 9I127,short|driver 251 fairway my back is stiff save it|nine iron 127 short of the green|chip to three feet|one putt phew save it|par save it
+46210 D224,trees 7I88,fairway 9I122,short|driver 224 in the trees|seven iron 88 back to the fairway|nine iron 122 short of the green|chip on the green|two putts|double bogey
+55200 D263,fairway 5W212,fairway PW104,green|driver 263 fairway|five wood 212 fairway|pitching wedge 104 green|two putts|made par
+32100 8I146,green,#5|eight iron 146 on the green five feet from the pin what a beauty save it|one putt|birdie save it
+45201 D219,water 5I171,green|driver 219 in the water|penalty stroke|five iron 171 on the green|two putts|bogey
+44200 3W221,fairway 7I153,green|three wood 221 fairway|seven iron 153 green music was playing somewhere|two putts|par
+34110 5H188,rough|five hybrid 188 rough|chip on the green|one putt|par
+44100 D239,rough 8I148,bunker SW17,green|driver 239 rough|eight iron 148 bunker|sand wedge 17 on the green|one putt|four
+54200 D274,fairway 4H206,green|driver 274 fairway longest of the day save it|four hybrid 206 on the green|two putts just like the pros save it|birdie save it
+45210 D236,fairway 6I161,rough|driver 236 fairway|six iron 161 rough|chip on the green|two putts|made a bogey
+33200 6I173,green|six iron 173 on the green|two putts|I made three
+44200 D248,fairway 9I130,green|driver 248 fairway the fog finally lifted save it|nine iron 130 green|two putts|par log it
+56300 D257,rough 5I177,fairway PW111,green|driver 257 rough|five iron 177 fairway|pitching wedge 111 on the green|three putts|bogey
+44200 D243,fairway 8I142,green|I hit driver 243 on the fairway|then eight iron 142 on the green|I had two putts|that's a par
+34200 4H191,bunker SW22,green|four hybrid 191 bunker|sand wedge 22 onto the green|two putts coffee is wearing off save it|bogey save it
+44110 D244,fairway PW117,long|driver 244 fairway|pitching wedge 117 long over the green|chip to two feet|one putt|par
+43100 D261,fairway GW97,green,#7|driver 261 fairway|gap wedge 97 green seven feet|one putt|birdie

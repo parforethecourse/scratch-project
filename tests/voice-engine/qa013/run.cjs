@@ -3,7 +3,7 @@
 const fs = require('node:fs'), path = require('node:path'), { play, show } = require('../qa009/harness.cjs'), Q = require('../qa010/run.cjs');
 const lines = (f) => fs.readFileSync(path.join(__dirname, f + '.txt'), 'utf8').trim().split('\n').slice(1);
 const counted = (h) => (h && h.acts || []).filter(a => a.status === 'counted');
-const HOLES = { holes: 'holes.txt', fresh: 'fresh.txt', qa012: '../qa012/holes.txt' };
+const HOLES = { holes: 'holes.txt', fresh: 'fresh.txt', fresh2: 'fresh2.txt', qa012: '../qa012/holes.txt' };
 
 function tellings(h) {
   const own = h.t.filter(x => x[0] !== '~'), { R, M } = Q.tellings({ ...h, t: own });
@@ -31,7 +31,7 @@ async function tricks(name) {
     const [, k, t] = l.match(/^(\w)\|(.*)$/) || [null, 'N', l], turns = t.split('|').map(x => x.replace('@', at)), out = await play(turns), cards = out.map(o => o.card);
     const acts = Math.max(...cards.map(c => Object.values(c.holeData).reduce((n, h) => n + counted(h).length, 0))), score = cards.some(c => Object.values(c.holeData).some(h => h.score != null));
     const last = cards.at(-1).holeData[1] || {}, putts = counted(last).some(a => a.type === 'putt');
-    const wrong = k === 'N' ? acts || score : k === 'F' ? putts || score && last.score !== 4 : score;
+    const wrong = k === 'Y' ? last.score !== 4 || acts !== 4 : k === 'N' ? acts || score : k === 'F' ? putts || score && last.score !== 4 : score;
     rows.push({ id: k + (i + 1), turns, wrong: !!wrong, asked: out.filter(o => o.asked).length, card: show(cards.at(-1)), say: out.map(o => o.result.say), out });
   }
   return rows;
