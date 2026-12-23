@@ -46,7 +46,7 @@ First runs are the honest numbers: new wording, one run, engine frozen. After a 
 | Trick lines 2 (`adversarial2.txt`), after fixing 1 | 40 of 47 | **5** |
 | Trick lines 3 (`adversarial3.txt`), after fixing 2 | 26 of 33 | **6** |
 
-**The target of 0 wrong saves on new wording was not met.** Set C missed both of its targets. The trick lines are written to deceive and are not normal golf talk, but rounds 2 and 3 still saved something wrong on about one line in nine. In set 3, three lines had been labelled with the wrong expected card (they told no putts). The labels were corrected after the run, and the row above counts them as right.
+**The target of 0 wrong saves on new wording was not met.** Set C missed both of its targets. The trick lines are written to deceive and are not normal golf talk, but rounds 2 and 3 still saved something wrong on about one line in seven (11 of 80). In set 3, three lines had been labelled with the wrong expected card (they told no putts). The labels were corrected after the run, and the row above counts them as right.
 
 Causes behind the later misses:
 
