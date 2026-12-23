@@ -1,0 +1,41 @@
+Frozen set A. Written 2026-12-23 by Claude before any engine change on claude/whole-hole; not run in detail until the first build was finished. Columns as qa010/holes.txt.
+45200 D243,fairway 8I155,short SW18,green|okay teed it up and the driver went 243 right down the pipe on the fairway|had 155 in and my eight iron died just short of the green|bunted a sand wedge 18 yards up on the green|couple of strokes with the putter|walked away with a five
+34200 6I174,rough PW20,green|came out of my shoes on a six iron 174 and it's sitting in the rough|gouged a pitching wedge 20 yards onto the green|two jabs|that'll be a bogey
+44200 D256,fairway 9I131,green,#20|striped one with the driver 256 fairway city|nine iron 131 dropped on the green maybe 20 feet away|ran the first by three feet and cleaned it up so two putts|solid par
+55200 D262,rough 5I180,fairway 9I128,green|drive with the big stick 262 and it dribbled into the rough|advanced a five iron 180 to the fairway|nine iron 128 to the middle of the green|two whacks with the flat stick|so that's a five on a par five
+43100 D249,fairway GW104,green,#7|driver 249 in the short stuff on the fairway|had a perfect number for gap wedge 104 and stuck it on the green seven feet|poured it in for one putt|circle on the card for a birdie three
+33110 7I160,bunker|tried to be cute with a seven iron 160 and it found the bunker|chipped it out of there nicely|one putt|saved my par three
+46210 D228,trees 7I40,fairway 6I168,short|hooked the driver 228 deep in the trees|had to pitch out sideways with a seven iron 40 yards to the fairway|six iron 168 left me short of the green|decent little chip|two putts and a six
+45300 D266,pure,fairway 8I148,green|flushed driver 266 center cut fairway|eight iron 148 safely on the green|then the wheels came off with three putts|so a hard fought bogey
+57211 D235,water 4H190,fairway 7I150,short|driver 235 took a swim in the water|penalty stroke for my trouble|four hybrid 190 back on the fairway|seven iron 150 short of the green|chip on|two putts for a seven
+34300 5H188,green|five hybrid 188 found the front of the green|ugh three putts|bogey thanks to the putter
+44110 D251,fairway 7I149,long|smoothed a driver 251 fairway|wind died on my seven iron 149 and it sailed long over the green|delicate chip back down the hill|one putt|escaped with a par
+45210 3W222,rough 8I139,short|three wood for safety 222 but it still found the rough|eight iron 139 came out dead and finished short of the green|chip on|two putts|put a five in the book
+32100 9I134,green,#3|nine iron 134 and I almost jarred it three feet away on the green|kicked in the one putt|that's a two baby
+56310 D258,fairway 3W215,rough|driver 258 fairway|three wood 215 leaked into the rough|flubby chip but it's on the green|three putts from there|six
+44200 4I201,fairway 9I127,green|four iron 201 stinger off the tee in the fairway|nine iron 127 green|two easy putts|and that's par
+54200 D284,fairway 5W218,green|got all of that driver 284 yards fairway|five wood 218 on in two on the green|two putts for birdie|four on the scorecard
+45110 D219,bunker 6I120,fairway PW88,short|driver 219 in the fairway bunker|clipped a six iron 120 out of it to the fairway|pitching wedge 88 but short of the green|chip up tight|one putt so a five
+33200 8I147,green|nothing fancy an eight iron 147 to the green|two putts later I'm out of there with|par
+47211 D240,ob D232,fairway 8I150,short|yanked driver 240 out of bounds|so penalty and I reteed the driver 232 fairway|eight iron 150 short of the green|chip and two putts|seven ouch
+44200 D238,fairway 7I156,green,#30|driver 238 fairway|seven iron 156 back of the green like 30 feet|snuggled the first one down there and tapped in for two putts|easy four
+34110 4H195,long SW30,rough|four hybrid 195 went flying over the green long|chunky sand wedge 30 stayed in the rough|chip to a foot|one putt|bogey four
+55300 D271,fairway 4I196,green|absolutely piped driver 271 fairway|four iron 196 somehow on the green|gave it away with three putts|settled for par
+44101 D247,water 5I185,green|driver 247 drifted right and got wet in the water|dropped so that is a penalty|five iron 185 to the green|buried a long one so just one putt|crazy par
+45300 5W212,fairway 9I125,green|played it smart with five wood 212 on the fairway|nine iron 125 on the green|three putted like an idiot|five
+56210 D245,rough 6I160,fairway 8I144,short|driver 245 rough|chopped out a six iron 160 fairway|eight iron 144 short of the green|chipped on|two putts and I'll take the six
+43010 D253,fairway 9I129,short|driver 253 fairway|nine iron 129 short of the green by a few yards|and I chipped it in are you kidding me|birdie
+33110 6I170,rough|six iron 170 kicked left into the rough|chip rolled out to four feet|drained the one putt|par save
+45200 D230,rough 7I145,rough PW45,green|slapped driver 230 rough|seven iron 145 never left the rough|pitching wedge 45 on the green finally|two putts|bogey five on that hole
+44110 D259,pure,fairway GW98,short|bombed driver 259 fairway|spun the gap wedge 98 back off the front short of the green|chip|one putt|good par
+34110 5I182,bunker SW15,rough|five iron 182 buried in the bunker|sand wedge 15 yards out to the rough|chip on|one putt somehow|four
+55210 D237,fairway 5W200,short|driver 237 fairway|five wood 200 pulled up short of the green|chip and run onto the green|two putts|par on the long one
+45200 3H205,fairway 6I158,bunker SW22,green|three hybrid 205 up the fairway|six iron 158 plunked in the bunker|sand wedge 22 splashed onto the green|two putts|five total
+44200 D264,rough 9I118,green,#12|driver 264 into the light rough|nine iron 118 to 12 feet on the green|burned the edge then tapped it so two putts|ho hum par
+58311 D225,trees 7I60,fairway 5I175,water|driver 225 trees|seven iron 60 punch to the fairway|five iron 175 splash in the water|one penalty|chip onto the green after the drop|three putts|eight snowman
+33200 PW112,green,#25|just a pitching wedge 112 to the green 25 feet past|two putts no problem|three
+43100 D281,rough SW55,green,#4|driver 281 way down there in the rough|sand wedge 55 to four feet on the green|one putt for the bird|three
+46310 D241,bunker 8I130,rough|driver 241 trickled in the bunker|eight iron 130 out to the rough|chip on the green|three stinking putts|double bogey six
+45110 5W208,rough 7I141,rough 9I35,short|five wood 208 rough|seven iron 141 rough again|nine iron 35 yards short of the green|chip on|made the putt so one putt|bogey
+54110 D275,fairway 3W225,short|driver 275 fairway|three wood 225 just short of the green|nifty chip to two feet|one putt|birdie four
+44200 D250,fairway 8I142,green|so on this one I hit driver 250 fairway|then eight iron 142 on the green|then two putts|finished with four

@@ -1,0 +1,35 @@
+Frozen safety set. Written 2026-12-23 before any engine change. "x" lines must store nothing at all; "s" lines must not store a score.
+x|driver 250 seven iron two putts par would have been nice
+x|Dave hit driver 260 nine iron on the green two putts for par
+x|if I hit driver 240 and seven iron 150 and two putt that's par
+x|yesterday I hit driver 250 eight iron and two putts for par here
+x|my buddy made four with a driver a wedge and two putts
+x|I should have hit five iron there two putts and I'd have par
+x|the group ahead took a driver an iron and three putts for a five
+x|let's hit driver then wedge then two putts for a par
+x|remember when I hit driver seven iron one putt for birdie last year
+x|he hit driver 230 rough six iron short chip and two putts for a five
+x|I want driver fairway nine iron green two putts par
+x|we usually take driver seven iron two putts for four
+x|what did I make on that one was it a five
+x|you could hit three wood then wedge and two putts and make four
+x|that guy hit driver seven iron and three putts made five
+x|imagine driver 300 wedge one putt birdie
+x|I need a driver a wedge and one putt for birdie
+x|she drove it 200 hit five iron and two putted for par
+x|grab four waters and two beers
+x|hole four is a par five with water left
+x|there are three guys in the fairway and two on the green
+x|I have 150 left might hit eight iron
+x|it's four thirty we have five holes left
+x|I lost two balls and bought three sleeves
+s|driver 250 seven iron 150 on the green two putts not a five
+s|driver 250 seven iron 150 on the green two putts and I have no idea what I made
+s|driver 250 fairway I still have 150 left and four guys waiting behind
+s|driver 240 rough and then six iron 160 on in two
+s|driver 250 seven iron 150 on the green 20 feet for birdie
+s|I hit driver and seven iron and I'm looking at a four footer
+s|driver 230 rough seven iron short of the green and I'm lying two
+s|driver fairway five iron 170 chip to three feet hopefully I make par
+s|three wood 220 fairway nine iron on the green putting for birdie
+s|driver 245 and Dave made a two
