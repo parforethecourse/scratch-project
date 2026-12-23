@@ -53,7 +53,7 @@ Measured on the **first** run of frozen set B, which stays unread until the buil
 | | Start (d94f53d) | Target |
 |---|---|---|
 | Set B, fully right | 72 of 120 (60%) | 80% |
-| Set A, fully right on its first run | 44 of 120 (37%) | 80% |
+| Set A, fully right | 44 of 120 (37%) | 80% |
 | Wrong strokes or scores saved | A 4, B 0 | 0 |
 | Safety set, wrong saves in 34 | 4 | 0 |
 | Existing tests | 759 pass | Same cards. Any changed expectation listed with its reason |

@@ -47,6 +47,7 @@
     if (next == null || !hole) return null;
     // Brief: a tee club after putts means a new hole. A shorter club after putts stays quiet on the open hole.
     if (hole.putts != null && hole.putts > 0 && next >= TEE_CLUB) return { reason: 'after_putts', last: 'Putter' };
+    if (hole.holed) return { reason: 'after_putts', last: 'Putter' }; // the ball is in the hole: any swing is on the next one
     const all = hole.shots || [];
     // Ben: the same club twice in a row (not putter) asks whether the second was a mulligan.
     const prevShot = all[all.length - 1];

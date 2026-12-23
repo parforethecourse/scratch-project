@@ -197,17 +197,17 @@
     }
     const tallies = strokes != null && n === strokes && memo.items.length >= 2;
     if (JSON.stringify(acts) === before && !change.none) delete change.acts;
-    let blocker = joined.repeats && H.count(acts) === strokes ? 'repeat_shot' : null;
+    let tally_ = null, blocker = joined.repeats && H.count(acts) === strokes ? 'repeat_shot' : null;
     // The hole was told to the end with no score: the count on this same list is read back.
     const last = lastSwing(H.counted(acts)), holed = !!last && (last.holed === true || (last.made === true && !last.madeGuess));
-    if (open && !hasResult && !order && own && !memo.fix && n >= 1 && ((putts && memo.items.some(a => a.type === 'swing')) || (holed && n >= (par ?? 4) - 1))) { change.strokes = n; blocker = 'inferred_total'; }
+    if (open && !hasResult && !order && own && !memo.fix && n >= 1 && ((putts && memo.items.some(a => a.type === 'swing')) || (holed && n >= (par ?? 4) - 1))) { if (memo.items.some(a => a.type === 'swing')) { change.strokes = n; blocker = 'inferred_total'; } else tally_ = n; }
     if (ace && EV.who(frame, said.find(r => r.ace)) !== 'self') blocker = blocker || 'ace_needs_subject';
     if (h.score != null && strokes != null) {
       if (h.score === strokes) { delete change.strokes; if (!change.acts) return { change: { ...change, strokes, noop: true } }; change.strokes = strokes; change.replace = true; }
       else { change.replace = true; change.before = h.score; if (o.forced == null && !frame.replaceTarget && !frame.correction.length) blocker = blocker || 'occupied'; }
     }
     if (!change.acts && change.strokes == null && change.relative == null && !change.none) return { change: { ...change, noop: true } };
-    return { change, blocker, tallies, order, carry };
+    return { change, blocker, tallies, order, carry, ...(tally_ ? { soFar: tally_ } : {}) };
   }
 
   /** The told part of a change, for the words spoken back. */
@@ -236,10 +236,13 @@
     if (saidNext && items.length && R.nextOpen(card, hole) != null) found = { reason: 'next_hole', id: items[0].id, club: items[0].club };
     for (const a of acts) {
       if (a.status !== 'counted') { if (a.status === 'replay') sim.shots.push({ club: a.club, mulligan: true }); continue; }
-      if (a.type === 'putt') { sim.putts++; continue; }
+      if (a.type === 'putt') { sim.putts++; if (a.made === true && !a.madeGuess && !a.inferred) sim.holed = true; continue; }
+      if (a.type === 'penalty') sim.again = true;
       if (a.type === 'penalty' || !a.club) { if (a.type !== 'penalty') sim.shots.push({ club: null }); continue; }
       const brk = !found && fresh.has(a.id) && (a.type === 'swing' || (sim.shots.length && sim.shots[sim.shots.length - 1].club === a.club)) ? SEQ.breaks(sim, a.club) : null;
-      if (brk) { found = { ...brk, club: a.club, id: a.id }; }
+      const retee = brk && brk.reason === 'same_club' && sim.again; // a penalty already says why the club was hit again
+      sim.again = false;
+      if (brk && !retee) { found = { ...brk, club: a.club, id: a.id }; }
       sim.shots.push({ club: a.club });
     }
     if (!found) return null;
@@ -280,6 +283,7 @@
       return read('question', { readHole: hole, say: SP.answer(card, hole) });
     }
     if (frame.invalidNumber) return ask('ask_result', 'invalid_number', 'Please repeat the hole and result in whole numbers.', {});
+    if (forced == null && !o.whole) { const w = wholeHole(frame, card, o); if (w) return w; }
     const adv = card.lastAdvance, justLeft = adv && adv.to === cur && !H.strokes(H.actsOf(card.holeData[cur])).length && closed(card, adv.from);
     if (forced == null && ['ambiguous', 'there'].includes(frame.deictic) && !frame.holes.length) {
       // "That hole", "there": with a stroke on the open hole, or a whole hole told, it is the open one. Right after a score
@@ -292,6 +296,11 @@
     // "I hit driver on that hole" just after a score: the finished hole or the new one, and nothing on the card says which.
     if (forced == null && justLeft && frame.deictic && !frame.results.length && frame.shots.length && !frame.holes.length && !frame.correction.length)
       return ask('ask_target', 'after_advance', say.askTarget(null, [adv.from, cur]), { frame, candidates: [adv.from, cur] });
+    // While a hole is being played, "from way back there" or "by the trees" says where the ball was, not which hole.
+    if (forced == null && cur && !frame.results.length && !frame.correction.length && H.count(H.actsOf(card.holeData[cur]))) {
+      const real = (x) => POINTER.test(x.quote.text), history = frame.history.filter(real), locations = frame.locations.filter(real);
+      if (history.length < frame.history.length || locations.length < frame.locations.length) frame = { ...frame, history, locations, requiresTarget: !!(history.length || locations.length || frame.times.length || frame.deictic === 'ambiguous' || frame.unexplained.length) };
+    }
     const f = ownFacts(frame), others = FACTS.some(k => (frame[k] || []).some(x => EV.who(frame, x) === 'other'));
     const bare = forced == null && cur && !card.complete && !frame.holes.length;
 
@@ -328,8 +337,8 @@
 
     // Hopes and plans cancel the facts in their own statement only.
     const plans = frame.futures.filter(x => !x.notDone);
-    if (plans.length) {
-      const planned = (x) => plans.some(p => EV.statementOf(frame, p) === EV.statementOf(frame, x) && !(p.at > x.at && p.seg !== x.seg)); // "hit 7 iron, want a beer"
+    if (plans.length || frame.wish) {
+      const planned = (x) => frame.wish && x.at > frame.wish.from && x.at < frame.wish.to || plans.some(p => EV.statementOf(frame, p) === EV.statementOf(frame, x) && !(p.at > x.at && p.seg !== x.seg)); // "hit 7 iron, want a beer"
       for (const k of [...FACTS, 'indexedPutts']) f[k] = f[k].filter(x => !planned(x));
       if (!any(f)) return read('intent');
     }
@@ -354,7 +363,7 @@
         if (!cur) return which('no_cursor');
         const late = afterScore(f, frame, card, o); if (late) return late;
         if (recent && saidTwice(f, frame, card, recent, o)) return which('repeated_score', [recent.from, recent.to]);
-        const two = openElsewhere(f, card); if (two) return which(two.reason, two.holes);
+        const two = o.whole ? null : openElsewhere(f, card); if (two) return which(two.reason, two.holes);
         targets = [{ hole: cur, f, current: true }];
       }
       if (frame.unexplained.length) blockers.push('unexplained_number');
@@ -365,12 +374,12 @@
     if (frame.leadingAffirm && !frame.leadingAffirm.exclaim && !o.answering) blockers.push('unprompted_yes');
 
     // ---- the next card
-    const changes = []; let tallies = true, order = null, waiting = false;
+    const changes = []; let tallies = true, order = null, waiting = false, soFar = null;
     for (const t of targets) {
       const onOpen = !!t.current || (t.hole === cur && !card.complete && !closed(card, cur) && forced != null);
       const r = plan(t.hole, t.f, frame, card, { ...o, forced });
       if (r.ask) { for (const c of r.ask.save || []) Object.assign(c, authority(t.hole, onOpen, frame, o)); return r.ask; }
-      if (r.blocker) blockers.push(r.blocker);
+      if (r.blocker) blockers.push(r.blocker); if (r.soFar) soFar = r.soFar;
       tallies = tallies && !!r.tallies; order = order || r.order; waiting = waiting || !!r.waiting;
       const brought = changes.findIndex(c => c.brought === t.hole); // strokes carried here by the hole before it
       changes.push({ ...r.change, ...(brought >= 0 && !r.change.acts ? { acts: changes[brought].acts } : {}), ...authority(t.hole, onOpen, frame, o) });
@@ -384,8 +393,34 @@
     if (tallies && live.length === 1 && !frame.correction.length) for (const b of blockers.includes('repeat_shot') ? [] : ['unfamiliar', 'qualifying_remark']) { const k = blockers.indexOf(b); if (k >= 0) blockers.splice(k, 1); }
     if (blockers.length) { const q = readBack(live, blockers, o); if (blockers.join() === 'repeat_shot') q.question.same = { frame, forced, auth: o.auth || null }; return q; }
     if (live.every(c => c.pendingPar)) return { kind: 'pending_par', reason: 'par_unknown', changes: live, say: say.pendingPar(live[0]) };
-    const d = { kind: 'commit', reason: waiting ? 'waiting' : 'recognised', changes: live, say: say.saved(live, null) };
+    const d = { kind: 'commit', reason: waiting ? 'waiting' : 'recognised', changes: live, say: say.saved(live, null), ...(soFar ? { soFar } : {}) };
     return tooMany(d, card, o) || d;
+  }
+
+  /** Words that send a report to another hole or time. Other places and asides do not. */
+  const POINTER = /\b(hole|one|previous|previously|last|prior|earlier|turn|nine|before|ago|were|already|forgot|just finished)\b/i;
+  /**
+   * The strokes and the score check each other. When what was told, with what is on the card, puts the ball in the hole in
+   * exactly the score told, that is the hole, and no odd word beside it makes it less so. A number nothing else explains
+   * ("four thank you", "par five" on a par five) is the score when it is exactly that count.
+   * Only words that change who, when, whether or which hole stand in the way.
+   */
+  function wholeHole(frame, card, o) {
+    const cur = card.cursor, f = ownFacts(frame);
+    if (!cur || card.complete || closed(card, cur) || frame.question || frame.readCommand || frame.moods.length || frame.othersNamed || frame.wish || frame.leadingDeny || frame.moves.length) return null;
+    if (f.negated.length || frame.aggregate.length || frame.mulligans.length || frame.holes.some(h => h.hole !== cur) || frame.futures.some(x => !x.notDone) || frame.hedges.some(h => !h.unfamiliar)) return null;
+    if ([...frame.history, ...frame.locations].some(x => POINTER.test(x.quote.text)) || frame.times.length) return null;
+    const par = card.holeData[cur].par ?? null, spare = [...frame.unexplained, ...frame.parDescriptors.filter(d => d.value === par)];
+    const told = [...new Set(f.results.map(r => r.kind === 'strokes' ? r.value : par != null ? par + r.value : null))];
+    if (told.length > 1 || told[0] === null || !told.length && spare.length !== 1) return null;
+    if (!told.length && !STROKES.some(k => f[k].length) && frame.tokens.filter(t => !t.p).length > 8) return null; // a number in a longer remark
+    const x = spare[0], results = told.length ? f.results : [{ seg: x.seg, kind: 'strokes', value: x.value, quote: x.quote, via: 'whole', at: x.at ?? frame.tokens.findIndex(t => t.s >= x.quote.s) }];
+    const value = told.length ? told[0] : x.value;
+    const clean = { ...frame, results, unexplained: [], parDescriptors: [], history: [], locations: [], hedges: [], correction: [], holes: [], ambiguousRemark: false, deictic: null, requiresTarget: false, leadingAffirm: null, replaceTarget: false, futures: [] };
+    const r = plan(cur, { ...f, results }, clean, card, o); if (!r.change || r.blocker || r.carry) return null;
+    const acts = r.change.acts || H.actsOf(card.holeData[cur]), last = lastSwing(H.counted(acts));
+    if (H.count(acts) !== value || !last || !H.counted(acts).some(a => a.type === 'swing' || a.type === 'chip') || !(last.type === 'putt' ? last.made !== false : last.holed)) return null;
+    return core(clean, card, { ...o, whole: true });
   }
 
   function authority(hole, onOpen, frame, o) {

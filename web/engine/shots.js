@@ -138,8 +138,13 @@
         const end = tk.num == null ? i : isDrive || next === 'degree' && w(i + 2) === 'wedge' ? i + 2 : i + 1;
         if (hypo) { rejected.add(s); hypo = false; i = Math.max(i, end); continue; }
         const withClub = prevIs(i, set('with, using'));
+        // "My drive with the driver", "drove the green with my 3 wood": the club of the stroke being told, not another one.
+        if (withClub && cur && cur.kind === 'full' && cur.club && (cur.club.quote == null || cur.club.club === s.club) && person === cur.who && !T.slice(cur.last + 1, i).some(x => x.p || L.SOFT_BREAK.has(x.t) || L.MULLIGAN_WORDS.has(x.t))) { cur.club = s; if (isDrive) { cur.total = s.total; cur.unit = s.unit; } mark(i, Math.max(i, end)); i = Math.max(i, end); continue; }
         const verbless = cur && ['full', 'sand', 'chip'].includes(cur.kind) && !cur.club && (withClub || (cur.holed && cur.last >= i - 3) || (!ended(cur) && cur.total == null && (cur.kind !== 'chip' || cur.last >= i - 1 || prev === 'my')));
-        if (verbless) cur.club = s; else open(i, 'full', { club: s });
+        // "Split the fairway with driver": the ending came first.
+        const early = withClub && cur && cur.kind === 'orphan' && !strokes.length ? detail(cur) : null;
+        if (verbless) cur.club = s; else open(i, 'full', { club: s, ...(early ? { ...early, verb: 'hit' } : {}) });
+        if (early) lead = null;
         if (isDrive) { cur.total = s.total; cur.unit = s.unit; }
         mark(i, Math.max(i, end)); i = Math.max(i, end); continue;
       }
@@ -180,13 +185,14 @@
             else { c.leaveFt = v; if (c.made == null) c.made = false; }
           }
         } else if (feet || inches != null) { if (c.pinFt == null) c.pinFt = v; }
-        else if (FROM.has(prev) || (['about', 'around'].includes(prev) && FROM.has(w(i - 2))) || w(after) === 'out' && w(after + 1) !== 'of') c.fromYd = v;
+        else if (FROM.has(prev) || (['about', 'around'].includes(prev) && FROM.has(w(i - 2))) || w(after) === 'out' && !['of', 'to', 'into', 'onto', 'on'].includes(w(after + 1))) c.fromYd = v;
         else if (w(after) === 'left' && (c.total != null || c.kind === 'orphan' && d.value > 30 || ['had', 'have', 'got', 'leaving', 'about', 'only'].includes(prev))) { c.pinYd = v; mark(after); numbers.add(i); i = after; continue; } // "had 140 left"
         else if (rel && toward && !['away', 'from'].includes(w(after)) && c.total == null && !(prev === 'about' ? [w(i - 2)] : [prev]).some(x => ['finished', 'ended', 'ended up', 'landed', 'came'].includes(x))) {
           // "75 yards short of the green": how far it went, or how far it was from the green? Compare with the club.
           const usual = c.club ? SEQ.carry(c.club.club) : null, part = usual ? v / usual : null;
           if (part != null && part >= 0.5 || part == null && v >= 100) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; } else if (part != null && part < 0.35) c.pinYd = v; else c.aboutYd = v;
         }
+        else if (prev === 'to' && ['out', 'up', 'all the way', 'way'].includes(w(i - 2)) && c.club && c.total == null && !toward && v >= 100) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; } // "ran out to 253"
         else if (toward || ['left', 'leaving', 'to'].includes(prev) && !(prev === 'left' && c.miss === 'left' && c.total == null)) c.pinYd = v;
         else if (c.total == null) { c.total = v; c.unit = d.unit === 'm' ? 'm' : 'yd'; }
         mark(i, after - 1); if (footer && w(after) === 'putt') mark(after); i = after - 1 + (footer && w(after) === 'putt' ? 1 : 0); continue;
@@ -235,14 +241,16 @@
       }
       if (HOLED.has(t)) {
         let j = skip(i + 1, set('the, it, my, a, an, that, them, both, next')), n = w(j); const direct = w(i + 1), nextOne = w(j - 1) === 'next' && n === 'one';
+        if (n !== 'putt' && w(j + 1) === 'putt' && ['the', 'my'].includes(w(j - 1)) && T[j].role == null && !resultAt.has(j)) { j++; n = 'putt'; } // "made my only putt"
         if (resultAt.has(j) && w(j + 1) === 'putt') n = 'putt'; // "made my birdie putt" 
+        if (n === 'in' && ['the', 'my', 'a', 'that'].includes(w(j + 1)) && (w(j + 2) === 'putt' || resultAt.has(j + 2) && w(j + 3) === 'putt')) { n = 'putt'; j += 2; } // "knocked in the putt"
         const inWord = n === 'in' && !['the', 'a', 'my'].includes(w(j + 1)) || direct === 'in' && !['the', 'a'].includes(w(i + 2)) || direct === 'up' && t === 'cleaned';
         const footer = T[j] && T[j].num != null && /^foot/.test(w(j + 1));
         const puttObj = footer || n === 'putt' || nextOne && puttTalk() || (direct === 'it' && (puttTalk() || ['from', 'for'].includes(w(i + 2)))) || direct === 'both' || (T[j] && T[j].ord != null && w(j - 1) === 'the' && ['', 'from', 'putt', 'one', 'and', 'then', 'for'].includes(w(j + 1)) && !L.RESULT_NOUNS[w(j + 1)]) || (direct === 'from' && puttTalk()) || t === 'gimme';
         const holedClub = clubAt.has(j) && ['holed', 'sank', 'canned', 'jarred'].includes(t);
         const strong = ['sank', 'drained', 'holed', 'canned', 'jarred'].includes(t);
         if (n === 'green' && t === 'made') { const c = target(i); c.lie = 'green'; mark(i, j); i = j; continue; }
-        const isPutt = t === 'putted' ? true : NEEDS_IN.has(t) ? (inWord || (puttObj && t === 'rolled' && footer)) : (puttObj || (strong && !holedClub));
+        const isPutt = t === 'putted' ? true : NEEDS_IN.has(t) ? (inWord || n === 'putt' || (puttObj && t === 'rolled' && footer)) : (puttObj || (strong && !holedClub));
         if (isPutt && completed(T, i) && !holedClub) {
           const holedOut = t !== 'putted' || inWord;
           const offGreen = cur && ['full', 'chip', 'sand'].includes(cur.kind) && !ended(cur) && t !== 'putted' && !['tapped', 'tap', 'brushed', 'gimme'].includes(t) && !footer && n !== 'putt';
@@ -272,6 +280,7 @@
       // ---- short game
       if (L.CHIP_WORDS.has(t) && !['pitches', 'chips'].includes(t)) {
         const noun = !/ed$/.test(t);
+        if (noun && cur && (cur.kind === 'chip' && prevIs(i, set('with')) || prev === 'the' && ['after', 'before', 'following', 'from', 'off'].includes(w(i - 2)))) { mark(i); continue; } // the chip already told
         if (!completed(T, i, modals)) { hypo = true; rejected.add('chip:' + i); continue; }
         if (noun && cur && cur.kind === 'chip' && !ended(cur) && cur.last >= i - 3 && prev !== 'to') { mark(i); continue; }
         if (noun && next === 'shot') mark(i + 1);
@@ -303,6 +312,8 @@
         if (full && ahead < 0 && !cur.strike && cur.club && (it || adj) && (q || adj) && !(ownFacts(i) && (ended(cur) || adj && ended(cur))) && prev !== 'then' && prev !== 'and then') { if (q) cur.strike = q; mark(i); continue; }
         const joined = T.slice(cur ? cur.last : i, i).some(x => ['and', 'then', 'and then'].includes(x.t));
         if (full && cur.verb && !cur.club && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
+        // One event, one stroke. After "8 iron 133", a verb with no "I", no "and", no club and no break says what that ball did.
+        if (full && ahead < 0 && cur.club && !ended(cur) && !joined && !it && !T.slice(cur.last + 1, i).some(x => x.p || L.SELF.has(x.t)) && cur.at < i && T[cur.at].stmt === tk.stmt) { if (q && !cur.strike && !LIE.has(n)) cur.strike = q; mark(i); continue; }
         const strikeOnly = SELECT.has(t) && q && !(MISS.has(w(ahead + 1)) || MISS.has(w(ahead + 2)) || it);
         open(i, 'full', { verb: t, ...(q && !strikeOnly ? { strike: q } : {}), ...(CLUB_VERB[t] ? { club: { club: CLUB_VERB[t], quote: null } } : {}), ...(['out', 'out of'].includes(w(skip(i + 1, set('it, that, one')))) ? { out: true, ...(q === 'pure' ? { strike: undefined } : {}) } : {}) }); mark(i); continue;
       }
@@ -312,7 +323,7 @@
         if (!(cur && cur.kind === 'full' && !ended(cur) && cur.last >= i - 3)) open(i, 'full', { noun: true, ...(t === 'drive' ? { club: { club: 'Driver', quote: null } } : {}) }); mark(i); continue;
       }
       // ---- strike adjectives, endings
-      if (STRIKE_ADJ.has(t) && cur && ['full', 'chip', 'sand'].includes(cur.kind) && !cur.strike && !ended(cur)) { cur.strike = STRIKE_ADJ.get(t); mark(i); continue; }
+      if (STRIKE_ADJ.has(t) && !LIE.has(next) && cur && ['full', 'chip', 'sand'].includes(cur.kind) && !cur.strike && !ended(cur)) { cur.strike = STRIKE_ADJ.get(t); mark(i); continue; }
       if (FROM.has(t) || (t === 'out' && next === 'of')) {
         const j = skip(i + (t === 'out' ? 2 : 1), set('the, a, that, my, left, right, front, greenside, fairway')), fairwayOnly = w(j - 1) === 'fairway' && !LIE.has(w(j));
         const lie = LIE.get(w(j)) || (fairwayOnly ? 'fairway' : null);
@@ -327,7 +338,7 @@
         if (t === 'left' && (['it', 'me', 'myself', 'a', 'about'].includes(next) || (next === 'with' && T[i + 2] && T[i + 2].num != null && !clubAt.has(i + 2)) || (at(i + 1) && T[i + 1].num != null && !curved))) { mark(i); continue; } // "left it short", "left me 80"
         if (t === 'right' && ['at', 'down', 'next to', 'by', 'there', 'up', 'on', 'in', 'to', 'over', 'now'].includes(next)) { mark(i); continue; } // "right down the middle"
         const over = side === 'long' && t !== 'long';
-        if (over && !TARGET.has(n)) { if (LIE.has(n)) { mark(i, j); i = j; } continue; }          // "over the water": carried it
+        if (over && (!TARGET.has(n) || n === 'fairway')) { if (LIE.has(n)) { mark(i, j); i = j; } continue; }          // "over the water": carried it
         if (person === 'other') continue;
         const c = target(i);
         if (c.kind === 'putt') { if (side === 'short' || side === 'long') c.miss = side; if (c.made == null) c.made = false; mark(i); continue; }
@@ -339,7 +350,11 @@
       }
       if (LIE.has(t)) {
         const c0 = cur, lie = LIE.get(t), mid = ['middle', 'center', 'centre'].includes(t);
-        const leftTok = w(i - 1), prep = INTO.has(leftTok) || PLACE_DET.has(leftTok) && (INTO.has(w(i - 2)) || PLACE_DET.has(w(i - 2)) && INTO.has(w(i - 3))) || /^(the|a|of)$/.test(leftTok) && ['of', 'found', 'side', 'edge', 'the'].includes(w(i - 2)) || prevIs(i, INTO) || mid && prevIs(i, set('down, up, right'));
+        const leftTok = w(i - 1), prep = INTO.has(leftTok) || PLACE_DET.has(leftTok) && (INTO.has(w(i - 2)) || PLACE_DET.has(w(i - 2)) && INTO.has(w(i - 3))) || /^(the|a|of)$/.test(leftTok) && ['of', 'found', 'side', 'edge', 'the'].includes(w(i - 2)) || prevIs(i, INTO) || mid && prevIs(i, set('down, up, right')) ||
+          !c0 && next === 'with' && leftTok === 'the' && person === 'self' && i > 1 && w(i - 2) !== 'at' ||
+          !!c0 && c0.kind === 'full' && !ended(c0) && !L.SOFT_BREAK.has(leftTok) && INTO.has(w(i - 2)) && /^[a-z]+$/.test(leftTok) && !['not', 'never'].includes(leftTok) ||
+          // In the words of a stroke, a place is where it finished unless it is what the ball came from or passed.
+          !!c0 && c0.kind === 'full' && !ended(c0) && T[c0.at].stmt === tk.stmt && ['the', 'a'].includes(leftTok) && !['from', 'off', 'over', 'past', 'across', 'near', 'by', 'behind', 'next to', 'beside', 'toward', 'towards', 'out of', 'of', 'missed', 'around', 'under', 'short', 'at', 'cleared', 'carried'].includes(w(i - 2));
         const adjacent = c0 && c0.last >= i - 2;
         if (lie === 'fairway' && ['middle', 'center', 'centre'].includes(t) && next === 'of') { mark(i); continue; }
         if ((t === 'hazard' || t === 'water' || t === 'drink') && !prep && !adjacent) continue;

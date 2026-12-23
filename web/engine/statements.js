@@ -57,6 +57,7 @@
       // "Mike with a birdie", "nice par Mike", "good birdie buddy"
       if (unknown(i) && (!at(i - 1) || JOIN.has(w(i - 1))) && ['with', 'for'].includes(w(i + 1)) && at(i + 2) && (T.slice(i + 2, i + 5).some(x => L.RESULT_NOUNS[x.t] != null))) return { actor: 'other', from: i };
       if (PEOPLE.has(t) && !(t === 'guys' && !DET.has(w(i - 1))) && !(t === 'dude' && !DET.has(w(i - 1))) && !(t === 'man' && !DET.has(w(i - 1)) && !DET.has(w(i - 2))) && (does || BASE.has(w(v)) && L.RESULT_NOUNS[w(v)] == null)) return { actor: w(i + 1) === 'and' ? 'group' : 'other', from: DET.has(w(i - 1)) ? i - 1 : DET.has(w(i - 2)) ? i - 2 : i };
+      if (unknown(i) && does && w(v + 1) === 'my' && !(i > 0 && /^[A-Z]/.test(T[i].raw))) return null; // "absolutely nuked my driver": the golfer's own
       if (unknown(i) && does && !['will', 'would', 'could', 'can', 'may', 'might', 'should', 'who'].includes(w(v))) {
         // "Wind is howling", "the cart went": a thing can be or go. Only a person makes, hits or scores.
         const thing = /^(is|was|went|has|came|ran|fell|left|landed|rolled|started|set|kept|needed)$/.test(w(v)) || /ed$/.test(w(v)) && L.RESULT_VERBS[w(v)] == null && !S.SWING.has(w(v)) && !L.PUTT_WORDS.has(w(v)) && !L.CHIP_WORDS.has(w(v)) && !PAST.has(w(v));

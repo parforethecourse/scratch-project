@@ -40,6 +40,8 @@
     let pending = null, context = null;
     /** The last stroke whose club or distance was not understood: { id, what }. */
     let missed = null;
+    /** The count was just said after a holed putt: { version }. */
+    let soFar = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -84,14 +86,17 @@
       if (!text) return out('read', 'empty', null);
       let frame = EV.check(A.analyze(text));
 
-      const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length;
+      const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length && !frame.unexplained.length;
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
         if (r) frame = r.fresh;
         pending = null;
         if (late && bareYes) return out('reject', 'nothing_to_confirm', null);
-      } else if (bareYes) return out('reject', 'nothing_to_confirm', null);
+      } else if (bareYes) return out('reject', 'nothing_to_confirm', soFar && soFar.version === card.version ? `Say the score to finish hole ${card.cursor}.` : null); // "yes" to "That's 5."
+      // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
+      const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
+      if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
       return fresh(frame, text, c, card);
     }
 
@@ -207,6 +212,8 @@
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
       const strokes = Object.values(res.card.holeData).flatMap(h => H.actsOf(h)).filter(a => a.src && a.src.c === c.id && a.type === 'swing');
       missed = d.unheard && strokes.length ? { id: strokes[strokes.length - 1].id, what: d.unheard } : null;
+      soFar = d.soFar ? { version: res.card.version } : null;
+      if (d.soFar && said) said += ` That's ${d.soFar}.`;
       if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
