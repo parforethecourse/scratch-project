@@ -5,17 +5,18 @@
  * from. Every number must receive a role (hole, strokes, putts, club, distance, time, streak, ...).
  * A number with no role is reported in `unexplained` and blocks automatic saving.
  *
- * Nothing here decides what to save. See policy.js.
+ * Nothing here decides what to save. See evidence.js and decide.js.
  */
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
   const lex = node ? require('./lexicon.js') : root.ScratchVoice.lexicon;
   const shots = node ? require('./shots.js') : root.ScratchVoice.shots;
+  const st = node ? require('./statements.js') : root.ScratchVoice.statements;
   const dm = node ? require('./vendor/double-metaphone.js').doubleMetaphone : root.ScratchVoice.doubleMetaphone;
-  const api = factory(lex, dm, shots);
+  const api = factory(lex, dm, shots, st);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.ScratchVoice = root.ScratchVoice || {}; root.ScratchVoice.analyze = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (L, doubleMetaphone, SH, ST) {
   'use strict';
 
   /**
@@ -71,7 +72,8 @@
     'remind', 'read', 'show', 'how', 'did', 'whats', "what's", 'hey', 'claude', 'caddie', 'thanks', 'thank', 'you', 'please',
     'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'and', 'but', 'or', 'though', 'because', 'after',
     'before', 'with', 'without', 'using', 'off', 'onto', 'into', 'out', 'over', 'under', 'back', 'front', 'side', 'way', 'lay', 'laid',
-    'try', 'attempt', 'chance', 'look', 'save', 'saved', 'sank', 'holed', 'missed', 'made', 'make', 'makes', 'making'
+    'try', 'attempt', 'chance', 'look', 'save', 'saved', 'sank', 'holed', 'missed', 'made', 'make', 'makes', 'making',
+    'now', 're', 'retee', 'unplayable', 'lateral', 'provisional', 'relief', 'moving', 'moved', 'skip', 'skipped', 'skipping', 'starting', 'heading', 'snowman', 'once', 'twice', "can't", "couldn't", 'cannot', 'believe', 'sideways', 'backwards', 'forward', 'straight', 'low', 'high', 'hard', 'soft', 'clean', 'close', 'dead', 'cause', ...L.COMPARE, ...L.OFF_ROUND, ...L.PRACTICE
   ]);
 
   // ---------------------------------------------------------------- tokens
@@ -88,7 +90,20 @@
       else if (/^[#.,;:!?—–]$/.test(raw)) tok.p = true;
       out.push(tok);
     }
-    return mergeMulti(out);
+    return hundreds(mergeMulti(out));
+  }
+
+  /** "Two hundred and forty", "a hundred ten": one number. */
+  function hundreds(T) {
+    for (let i = 1; i < T.length; i++) {
+      if (T[i].p || T[i].t !== 'hundred') continue;
+      const a = T[i - 1]; if (a.p || !(a.t === 'a' || a.num >= 1 && a.num <= 9)) continue;
+      let k = i + 1; if (T[k] && !T[k].p && T[k].t === 'and' && T[k + 1] && T[k + 1].num < 100) k++;
+      const tail = T[k] && !T[k].p && T[k].num != null && T[k].num < 100 && Number.isInteger(T[k].num) ? T[k] : null;
+      const last = tail || T[i], num = 100 * (a.t === 'a' ? 1 : a.num) + (tail ? tail.num : 0);
+      T.splice(i - 1, (tail ? k : i) - i + 2, { raw: a.raw, t: String(num), num, s: a.s, e: last.e });
+    }
+    return T;
   }
 
   function mergeMulti(tokens) {
@@ -102,6 +117,7 @@
         for (let k = 0; k < words.length; k++) if (tokens[i + k].p || tokens[i + k].t !== words[k]) { ok = false; break; }
         if (ok) { hit = words; break; }
       }
+      if (hit && hit.join(' ') === 'back then' && i && tokens[i - 1].t === 'the') hit = null; // "rolled off the back, then I chipped"
       if (hit) {
         const first = tokens[i], last = tokens[i + hit.length - 1];
         out.push({ raw: first.raw, t: hit.join(' '), s: first.s, e: last.e, multi: true });
@@ -130,7 +146,7 @@
       const tk = out[i];
       if (tk.num !== 1 || tk.t !== 'one') continue;
       const prev = out[i - 1], next = out[i + 1];
-      if ((prev && !prev.p && PRONOUN_ONE_BEFORE.has(prev.t)) || (next && !next.p && PRONOUN_ONE_AFTER.has(next.t) && !(prev && ['on', 'hole', 'number', 'at'].includes(prev.t)))) {
+      if ((prev && !prev.p && (PRONOUN_ONE_BEFORE.has(prev.t) || prev.ord != null && prev.t !== '1st')) || (next && !next.p && PRONOUN_ONE_AFTER.has(next.t) && !(prev && ['on', 'hole', 'number', 'at'].includes(prev.t)))) {
         delete tk.num; tk.t = 'one'; tk.pronoun = true;
       }
     }
@@ -169,8 +185,11 @@
    */
   function fixSpeech(text, soundAlike) {
     text = text
+      .replace(/\b(should|could|would|might|must)(?:['’]ve|ve|a)\b/gi, '$1 have')
       .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
       .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
+      // "putts" heard as "puts": nothing else can follow a small number.
+      .replace(/\b(one|two|three|four|five|[1-5])[ -]puts?\b/gi, (_, n) => `${n} putts`)
       // "wood" heard as "would" (the silent L defeats phonetic codes): only right after a club number.
       .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b(?!\s+(?:you|i|he|she|we|they|it|be|have|like|love|do|rather|that|not|never|ya|y'all)\b)/gi, (_, n) => `${n} wood`);
     return soundAlikes(text, soundAlike);
@@ -251,10 +270,11 @@
     const frame = {
       text, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
-      parDescriptors: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
+      parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
-      leadingAffirm: null, leadingDeny: null, subjects: {}, retractedSegs: [], chipMentions: [], unknownPeople: [], ace: [], roles: []
+      leadingAffirm: null, leadingDeny: null, subjects: {}, retractedSegs: [], chipMentions: [], ace: [], roles: []
     };
+    const strange = (k) => !!k && !k.p && /^[a-z]+$/.test(k.t) && !k.role && !KNOWN.has(k.t);
     const role = (i, r, extra) => { T[i].role = r; frame.roles.push({ i, role: r, quote: q(i), ...(extra || {}) }); };
 
     // Leading interjections, affirmations and denials.
@@ -275,11 +295,16 @@
     const opener = W(content);
     if (opener && L.QUESTION_OPENERS.has(opener.t) && !isWord(W(content + 1), 'a', 'an') && !(opener.t === 'was' && isWord(W(content + 1), 'a', 'an', 'my')))
       frame.question = true;
+    // "Can you put me down for a five" is a request to record, not a question.
+    const asksToRecord = T.some((t, i) => !t.p && ['can', 'could', 'would', 'will'].includes(t.t) && isWord(W(i + 1), 'you') && T.slice(i + 2, i + 5).some(x => ['put', 'mark', 'write', 'log', 'record', 'add', 'save', 'make', 'enter'].includes(x.t)));
     if (opener && L.READ_COMMANDS.has(opener.t)) frame.readCommand = true;
 
     // A trailing question can reverse an apparent assertion, even without ASR punctuation.
     if (T.some((t,i) => i > content && ['did','do','does','was','were','is','am','are','can','could','would','should'].includes(t.t)
       && W(i+1) && ['i','we','he','she','they','you'].includes(W(i+1).t))) frame.question = true;
+
+    const wonder = isWord(opener, 'can', 'could', 'would') && isWord(W(content + 1), 'you') && isWord(W(content + 2), 'believe') || isWord(opener, 'how', 'what') && isWord(W(content + 1), 'about', 'a', 'an');
+    if ((asksToRecord || wonder) && !T.some(t => t.t === '?')) frame.question = false;
 
     const hasReplaceVerb = T.some(t => !t.p && REPLACE_IMPERATIVE.has(t.t));
     // ---------- numbers: every number gets exactly one role
@@ -291,8 +316,10 @@
       const n = tk.num != null ? tk.num : tk.ord;
       if (tk.num != null) {
         // Following-word roles first: they are the strongest evidence.
+        if (next && L.CLUB_KINDS.has(next.t) && n > 15) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; } // "driver 252 hybrid 188"
         if (next && L.CLUB_KINDS.has(next.t)) { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: clubName(n, next.t === 'rescue' || next.t === 'utility' ? 'hybrid' : next.t), quote: q(prev && (prev.t === 'number' || prev.t === '#') ? i - 1 : i, i + 1), at: i }); next.used = true; if (prev && (prev.t === 'number' || prev.t === '#')) prev.used = true; continue; }
         if (next && next.t === 'degree' && next2 && next2.t === 'wedge') { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: `${n} Degree Wedge`, quote: q(i, i + 2), at: i }); next.used = next2.used = true; continue; }
+        if (next && next.t === 'degree' && n >= 44 && n <= 64) { role(i, 'club'); frame.shots.push({ seg: tk.seg, club: `${n} Degree Wedge`, quote: q(i, i + 1), at: i }); next.used = true; continue; }
         if (next && L.DISTANCE_UNITS[next.t]) {
           role(i, 'distance');
           frame.distances.push({ seg: tk.seg, value: n, unit: L.DISTANCE_UNITS[next.t], quote: q(i, i + 1), at: i });
@@ -301,20 +328,38 @@
           continue;
         }
         if (next && L.TIME_UNITS.has(next.t)) { role(i, 'time'); frame.times.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
-        if (next && L.PUTT_WORDS.has(next.t)) { role(i, 'putts'); frame.putts.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
-        if (next && (next.t === 'chips' || next.t === 'chip' || next.t === 'chipped' || next.t === 'pitches')) { role(i, 'chips'); frame.chips.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
-        if (next && L.PENALTY_WORDS.has(next.t)) { role(i, 'penalties'); frame.penalties.push({ seg: tk.seg, value: n, quote: q(i, i + 1) }); next.used = true; continue; }
+        // The whole noun phrase decides what a number counts: "one stroke penalty" is a penalty, "two more putts" adds two.
+        if (next && ['stroke', 'strokes', 'shot', 'shots'].includes(next.t) && next2 && L.PENALTY_WORDS.has(next2.t)) { role(i, 'penalties'); frame.penalties.push({ seg: tk.seg, value: n, more: true, quote: q(i, i + 2), at: i }); next.used = next2.used = true; continue; }
+        const extra = next && ['more', 'extra', 'additional'].includes(next.t) ? 1 : 0, noun = extra ? next2 : next, more = extra || isWord(prev, 'another') ? { more: true } : {};
+        if (extra && noun && !noun.p) for (const [kind, words, r] of [['putts', L.PUTT_WORDS, 'putts'], ['chips', L.CHIP_WORDS, 'chips'], ['penalties', L.PENALTY_WORDS, 'penalties']]) if (words.has(noun.t)) { role(i, r); frame[kind].push({ seg: tk.seg, value: n, more: true, quote: q(i, i + 2), at: i }); next.used = noun.used = true; break; }
+        if (tk.role) continue;
+        if (n > 30 && next && (next.t === 'left' || next.t === 'to' && isWord(next2, 'go'))) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; } // "I had 150 left"
+        // "a five dollar beer": the number belongs to the thing named.
+        if (prev && ARTICLES.has(prev.t) && next && next2 && !next.p && !next2.p && /^[a-z]+$/.test(next.t) && !KNOWN.has(next.t)) { role(i, 'quantity'); next.used = true; continue; }
+        if (isWord(next, 'of') && isWord(next2, 'us', 'them', 'you', 'those', 'these', 'my', 'our', 'the')) { role(i, 'quantity'); continue; } // "three of us"
+        // A count this big before "chip" or "putt" is how far the shot before it went ("8 iron 130 chip and a putt").
+        if (n > 15 && next && (L.PUTT_WORDS.has(next.t) || L.CHIP_WORDS.has(next.t)) && frame.shots.length) { role(i, 'distance'); frame.distances.push({ seg: tk.seg, value: n, unit: 'yd', quote: q(i), at: i }); continue; }
+        if (next && next.t === 'times') { role(i, 'times'); continue; }
+        if (next && L.PUTT_WORDS.has(next.t)) { role(i, 'putts'); frame.putts.push({ seg: tk.seg, value: n, ...more, quote: q(i, i + 1), at: i }); next.used = true; continue; }
+        if (next && (next.t === 'chips' || next.t === 'chip' || next.t === 'chipped' || next.t === 'pitches')) { role(i, 'chips'); frame.chips.push({ seg: tk.seg, value: n, ...more, quote: q(i, i + 1), at: i }); next.used = true; continue; }
+        if (next && L.PENALTY_WORDS.has(next.t)) { role(i, 'penalties'); frame.penalties.push({ seg: tk.seg, value: n, ...more, quote: q(i, i + 1), at: i }); next.used = true; continue; }
         if (next && (next.t === 'strokes' || next.t === 'shots' || next.t === 'stroke')) { role(i, 'strokes'); frame.results.push({ seg: tk.seg, kind: 'strokes', value: n, quote: q(i, i + 1), via: 'count', at: i }); continue; }
         if (next && (next.t === 'holes' || next.t === 'hole') && next2 && ['ago', 'back', 'earlier', 'previously', 'before'].includes(next2.t)) { role(i, 'history'); frame.history.push({ seg: tk.seg, quote: q(i, i + 2) }); continue; }
         if (next && next.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
         if (next && ['consecutive', 'different', 'straight', 'more', 'other', 'separate', 'whole'].includes(next.t) && next2 && next2.t === 'holes') { role(i, 'aggregate'); frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 2) }); continue; }
+        // A number that counts something golf has no word for ("two weddings") counts that, whatever comes near it.
+        // So does a number of everyday things that only sound like golf ("two pans").
+        if (next && !next.p && soundAlike.some(x => x.everyday && x.outAt === next.s) && !L.PUTT_WORDS.has(next.t)) { role(i, 'quantity'); next.used = true; continue; }
+        // "I had two birdies" counts birdies over a round. It is not a score of two.
+        if (next && !next.p && n !== 1 && /s$/.test(next.t) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] != null) { role(i, 'aggregate'); next.used = true; next.role = 'modifier'; frame.aggregate.push({ seg: tk.seg, quote: q(i, i + 1) }); continue; }
+        if (next && !next.p && /^[a-z]{3,}s$/.test(next.t) && (!KNOWN.has(next.t) || L.PERSON_NOUNS.has(next.t)) && L.RESULT_NOUNS[next.t.replace(/s$/, '')] == null || next && !next.p && strange(next) && next2 && !next2.p && /^[a-z]{3,}s$/.test(next2.t) && strange(next2)) { role(i, 'quantity'); next.used = true; continue; }
         if (next && (next.t === 'over' || next.t === 'under' || next.t === 'over par' || next.t === 'under par')) {
           role(i, 'relative'); const sign = next.t.startsWith('under') ? -1 : 1;
           frame.results.push({ seg: tk.seg, kind: 'relative', value: sign * n, quote: q(i, i + 1), via: 'over-under', at: i }); next.used = true;
           if (W(i + 2) && W(i + 2).t === 'par') W(i + 2).used = true;
           continue;
         }
-        if (prev && prev.t === 'par' && !prev.used) { role(i, 'par'); prev.used = true; prev.descriptor = true; frame.parDescriptors.push({ seg: tk.seg, value: n, quote: q(i - 1, i) }); continue; }
+        if (prev && prev.t === 'par' && !prev.used && !(next && L.DISTANCE_UNITS[next.t])) { role(i, 'par'); prev.used = true; prev.descriptor = true; frame.parDescriptors.push({ seg: tk.seg, value: n, quote: q(i - 1, i) }); continue; }
         if (prev && (prev.t === 'number' || prev.t === '#')) { role(i, 'hole'); prev.used = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
         if (prev && (prev.t === 'hole' || (prev.t === 'number' && prev2 && prev2.t === 'hole'))) { role(i, 'hole'); prev.used = true; frame.holes.push({ seg: tk.seg, hole: n, quote: q(i - 1, i), at: i }); continue; }
         if (prev && (Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, prev.t) || L.CLUB_KINDS.has(prev.t) || prev.t === 'from') || (next && next.t === 'out' && !isWord(W(i + 2), 'of'))) {
@@ -365,38 +410,63 @@
       }
     }
 
+    /**
+     * A golf word used as an everyday one: something seen ("I saw an eagle"), a noun in front of another noun ("an ace
+     * bandage"), a verb with an object that is not golf ("I doubled my bet"), or a picture on something ("on my shirt").
+     */
+    // "Missed again", "hit driver again": another stroke, not an earlier hole.
+    const strokeSaid = (i) => T.slice(0, i).some(x => !x.p && x.clause === T[i].clause && x.seg === T[i].seg && (SH.SWING.has(x.t) || L.NAMED_CLUBS[x.t] != null || x.role === 'club' || SH.MISSED.has(x.t) || SH.HOLED.has(x.t) && x.t !== 'made'));
+    const notAScore = (i) => {
+      let j = i - 1; while (W(j) && ARTICLES.has(T[j].t)) j--;
+      if (W(j) && L.SEEING.has(T[j].t) || W(j) && T[j].t === 'there' && isWord(W(j + 1), 'is', 'was')) return true;
+      const a = W(i + 1), b = W(i + 2);
+      if (L.RESULT_VERBS[T[i].t] != null) return !!a && ['my', 'the', 'his', 'her', 'our', 'their'].includes(a.t) && (strange(b) || isWord(b, 'bet'));
+      if (ARTICLES.has((W(i - 1) || {}).t) && a && b == null && strange(a) && T[i].t === 'ace') return true;
+      return isWord(a, 'on', 'in') && isWord(b, 'my', 'his', 'her') && strange(W(i + 3)) && !T[i + 4];
+    };
+
     // ---------- words: results, clubs, stats, references, modality
     for (let i = 0; i < T.length; i++) {
       const tk = T[i];
       if (tk.p || tk.used || tk.role) continue;
       const prev = W(i - 1), next = W(i + 1);
       const t = tk.t;
+      if (L.TOTAL_NOUNS[t] != null) { frame.results.push({ seg: tk.seg, kind: 'strokes', value: L.TOTAL_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue; }
+      if ((L.ACE.has(t) || L.RESULT_NOUNS[t] != null || L.RESULT_VERBS[t] != null) && notAScore(i)) { tk.role = 'modifier'; continue; }
       if (L.ACE.has(t)) {
         frame.results.push({ seg: tk.seg, kind: 'strokes', value: 1, ace: true, quote: q(i), via: 'ace', at: i });
         frame.ace.push({ seg: tk.seg, quote: q(i) }); continue;
       }
       if (L.RESULT_NOUNS[t] != null && !tk.descriptor) {
-        if (t === 'par' && next && (isNum(next) || isWord(next, 'three', 'four', 'five', 'six'))) continue; // descriptor handled above
-        if (next && !next.p && L.RESULT_MODIFIED_BY.has(next.t)) { tk.role = 'modifier'; continue; }
+        if (t === 'par' && next && (isNum(next) || isWord(next, 'three', 'four', 'five', 'six')) && !['club', 'distance', 'putts', 'chips'].includes(next.role)) continue; // descriptor handled above
+        if (next && !next.p && L.RESULT_MODIFIED_BY.has(next.t) && !(next.t === 'hole' && W(i + 2) && (isNum(W(i + 2)) || W(i + 2).role === 'hole'))) { tk.role = 'modifier'; continue; }
         if ((t === 'double' || t === 'triple' || t === 'quad' || t === 'quadruple') && next && !next.p && !['bogey', 'on', 'for', 'there', 'again', 'and', 'then', 'so', 'with', 'but', 'which', 'to', 'my'].includes(next.t) && !L.HISTORY.has(next.t) && !L.SELF.has(next.t) && !SH.SWING.has(next.t) && L.NAMED_CLUBS[next.t] == null) continue;
         frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_NOUNS[t], quote: q(i), via: 'noun', at: i }); continue;
       }
       if (L.RESULT_VERBS[t] != null) { frame.results.push({ seg: tk.seg, kind: 'relative', value: L.RESULT_VERBS[t], quote: q(i), via: 'verb', at: i }); continue; }
       if (Object.prototype.hasOwnProperty.call(L.NAMED_CLUBS, t) && !(t === 'putter')) { frame.shots.push({ seg: tk.seg, club: L.NAMED_CLUBS[t], quote: q(i), at: i }); continue; }
       if (t === 'a couple of' || t === 'a couple' || t === 'couple of' || t === 'couple') {
-        if (next && L.PUTT_WORDS.has(next.t)) { frame.putts.push({ seg: tk.seg, value: 2, quote: q(i, i + 1) }); next.used = true; continue; }
-        if (next && (next.t === 'chips' || next.t === 'chip')) { frame.chips.push({ seg: tk.seg, value: 2, quote: q(i, i + 1) }); next.used = true; continue; }
+        if (next && L.PUTT_WORDS.has(next.t)) { frame.putts.push({ seg: tk.seg, value: 2, quote: q(i, i + 1), at: i }); next.used = true; continue; }
+        if (next && (next.t === 'chips' || next.t === 'chip')) { frame.chips.push({ seg: tk.seg, value: 2, quote: q(i, i + 1), at: i }); next.used = true; continue; }
       }
       if (L.CHIP_WORDS.has(t)) { frame.chipMentions.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
-      if (L.PENALTY_WORDS.has(t) && prev && (prev.t === 'a' || prev.t === 'one')) { frame.penalties.push({ seg: tk.seg, value: 1, quote: q(i - 1, i) }); continue; }
+      if (L.PENALTY_WORDS.has(t)) { // "a penalty", "took another penalty", "plus penalty": one more event
+        if (!prev || prev.p || !['no', 'the', 'without', 'any', 'zero', 'that', 'my', 'his', 'her', 'their', 'avoid', 'avoided'].includes(prev.t) && !frame.negations?.length) frame.penalties.push({ seg: tk.seg, value: 1, event: true, quote: prev && !prev.p ? q(i - 1, i) : q(i), at: i });
+        continue;
+      }
+      // "Took a drop": a penalty only if the score says so (decide.js); a free drop costs nothing.
+      if ((t === 'drop' && prev && ['a', 'my', 'the'].includes(prev.t) && isWord(W(i - 2), 'took', 'taking', 'take', 'had', 'with')) || t === 'dropped' && !isWord(next, 'it', 'in', 'the', 'my', 'that', 'a') ) frame.drops = [...(frame.drops || []), i];
       if (t === 'hole' && prev && prev.t === 'the' && next && !next.p && ['we', 'i', 'that', 'where', 'you', 'they', 'he', 'she', 'which', 'when'].includes(next.t)) { frame.locations.push({ seg: tk.seg, quote: q(i - 1, i + 1) }); continue; }
       if (t === 'this hole' || t === 'current hole' || t === 'this one' || t === 'here') { frame.deictic = frame.deictic === 'ambiguous' ? 'ambiguous' : 'current'; continue; }
       if (t === 'that hole' || t === 'that one') { frame.deictic = 'ambiguous'; frame.deicticQuote = q(i); continue; }
       if (L.HISTORY.has(t)) {
+        if (L.COMPARE.has((prev || {}).t)) continue; // "unlike yesterday", "better than last time": about today
+        if (t === 'forgot to' && isWord(next, 'tell', 'say', 'mention', 'log', 'add')) continue;
         // "holed the last one", "my last putt" describe this hole, not an earlier one.
         if (t === 'last' && next && (next.pronoun || L.PUTT_WORDS.has(next.t) || next.t === 'shot' || next.t === 'chip') && (OBJECT_VERBS.has(prev && prev.t) || OBJECT_VERBS.has(W(i - 2) && W(i - 2).t) || (prev && prev.t === 'my'))) continue;
-        if (t === 'there' && prev && ['is', 'was', 'are', 'were', 'out', 'get', 'got', 'in', 'up'].includes(prev.t) && !(prev.t === 'in')) continue;
-        if (t === 'again' && prev && L.CHIP_WORDS.has(prev.t)) continue;
+        // "Bogey there", "hit driver there": the hole being talked about. Which one that is, the card decides.
+        if (t === 'there') { if (!frame.deictic && !(prev && ['is', 'was', 'are', 'were', 'out', 'in', 'up', 'from', 'of', 'get', 'over', 'back'].includes(prev.t))) frame.deictic = 'there'; continue; }
+        if (t === 'again' && prev && !prev.p && (L.CHIP_WORDS.has(prev.t) || strokeSaid(i) || L.PUTT_WORDS.has(prev.t) || L.RESULT_NOUNS[prev.t] != null || L.RESULT_VERBS[prev.t] != null || prev.role === 'strokes')) continue; // "par again" is a new par
         // "I just finished with a bogey" reports this hole; "the hole I just finished" points back.
         if (['just finished', 'just played', 'just completed'].includes(t)) {
           let modifiesNoun = false;
@@ -428,6 +498,7 @@
         }
         continue;
       }
+      if (t === 'believe' && (T.slice(Math.max(0, i - 3), i).some(x => ['can', "can't", 'cannot', "couldn't", "don't", 'not'].includes(x.t)))) continue; // "can't believe it"
       if (L.HEDGE.has(t)) { frame.hedges.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if (L.NOT_DONE.has(t)) { frame.futures.push({ seg: tk.seg, quote: q(i), at: i, notDone: true }); continue; }
       if (L.FUTURE.has(t)) {
@@ -438,8 +509,9 @@
         if ((t === 'need' || t === 'needed' || t === 'want' || t === 'wanted') && !frame.results.length && false) continue;
         frame.futures.push({ seg: tk.seg, quote: q(i), at: i }); continue;
       }
-      if (L.NEGATION.has(t) && !(t === 'no' && i === first)) { frame.negations = frame.negations || []; frame.negations.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
+      if (L.NEGATION.has(t) && !(t === 'no' && (i === first || T.slice(0, i).every(x => x.p || L.CORRECTION.has(x.t) || L.INTERJECTIONS.has(x.t) || x.t === 'wait')))) { frame.negations = frame.negations || []; frame.negations.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if ((t === 'wait' || t === 'sorry') && prev && !prev.p && !L.INTERJECTIONS.has(prev.t)) continue; // "after a long wait"
+      if (t.startsWith('my ') && isWord(next, 'was', 'is') && L.CORRECTION.has(t)) continue; // "my mistake was the chip"
       if (L.CORRECTION.has(t)) { frame.correction.push({ seg: tk.seg, quote: q(i), at: i }); continue; }
       if (REPLACE_VERBS.has(t) && next && (next.t === 'hole' || next.t === 'the' || next.t === 'number')) {
         // "make the third a bogey", "change hole 3 to par"
@@ -477,6 +549,10 @@
 
     // "not the 7 iron": that club was not the one.
     for (const s of frame.shots) { let j = s.at - 1; while (W(j) && !T[j].p && ['the', 'a', 'my'].includes(T[j].t)) j--; if (isWord(W(j), 'not')) { s.notThis = true; frame.deniedClub = s.club; } }
+    // Statements: who and when, for every fact (statements.js).
+    const stated = ST.cut(T, (w) => KNOWN.has(w));
+    frame.subjects = stated.subjects; frame.othersNamed = stated.othersNamed;
+    frame.moods = stated.moods.map(m => ({ ...m, quote: q(m.at) }));
     // The stroke grammar: cuts the words into strokes (start, club, distance, end) and rewrites the shot facts.
     SH.apply(frame, T);
 
@@ -539,65 +615,16 @@
       }
     }
 
-    // Subjects per segment: the words before the first fact decide who the fact is about.
-    const factAt = new Map();
-    const factStarts = [...frame.results.map(r => r.at), ...frame.shots.map(s => s.at), ...frame.chipMentions.map(c => c.at)];
-    for (const p of [...frame.putts, ...frame.chips, ...frame.penalties]) factStarts.push(T.findIndex(t => t.s === p.quote.s));
-    for (const at of factStarts) { if (at == null || at < 0) continue; const sg = T[at].seg; if (!factAt.has(sg) || factAt.get(sg) > at) factAt.set(sg, at); }
-    let lastSubject = null;
-    const segIds = [...new Set(T.filter(t => !t.p).map(t => t.seg))];
-    for (const sg of segIds) {
-      const stop = factAt.has(sg) ? factAt.get(sg) : Infinity;
-      let subj = null;
-      for (let i = 0; i < T.length && i < stop; i++) {
-        const tk = T[i];
-        if (tk.seg !== sg || tk.p) continue;
-        if (L.OTHER.has(tk.t) || /'s$/.test(tk.t) && !['that\'s', "it's", "what's", "there's", "here's", "let's", "he's", "she's"].includes(tk.t) && !KNOWN.has(tk.t)) { subj = 'other'; break; }
-        // "the group ahead", "my team", "that guy": a person noun after a determiner is someone else.
-        if (L.PERSON_NOUNS.has(tk.t) && i > 0 && !T[i - 1].p && L.DETERMINERS.has(T[i - 1].t)) { subj = 'other'; break; }
-        if (L.GROUP.has(tk.t)) { subj = 'group'; break; }
-        if (L.SELF.has(tk.t) || (tk.t === 'my' && !(T[i + 1] && (L.OTHER.has(T[i + 1].t) || L.PERSON_NOUNS.has(T[i + 1].t))))) { subj = 'self'; break; }
-        if (isName(tk, i, T, first)) { subj = 'unknown'; frame.unknownPeople.push({ seg: sg, quote: q(i) }); break; }
-      }
-      // A reported speaker supersedes the narrator. A postposed beneficiary
-      // also owns the result. Never let their hole qualify the narrator's score.
-      if (factAt.has(sg)) {
-        for (let i=0; i<T.length; i++) {
-          const tk=T[i];
-          if (tk.seg!==sg || tk.p) continue;
-          if (L.OTHER.has(tk.t) && (i<stop || isWord(W(i-1),'for','to') ||
-              (isWord(W(i-1),'my','the','our') && isWord(W(i-2),'for','to')))) subj='other';
-          else if (subj!=='other' && (isName(tk,i,T,first) ||
-              (i>stop && isWord(W(i-1),'for') && !KNOWN.has(tk.t) && !tk.role))) subj='unknown';
-        }
-      }
-      if (subj == null && factAt.has(sg)) subj = lastSubject; // "I one-putted and bogeyed it"
-      if (subj != null) lastSubject = subj; // "My partner: eagle" carries the subject forward
-      frame.subjects[sg] = subj || 'implicit';
-    }
-    // The stroke grammar already gave each stroke its owner.
-    if (frame.rich) for (const sg of frame.ownedSegs) if (frame.subjects[sg] === 'other' || frame.subjects[sg] === 'unknown') frame.subjects[sg] = 'self';
     frame.requiresTarget = !!(frame.history.length || frame.locations.length || frame.times.length ||
       frame.deictic === 'ambiguous' || frame.correction.length || frame.unexplained.length);
-    frame.holes = frame.holes.filter(h => frame.subjects[h.seg] !== 'other');
+    frame.holes = frame.holes.filter(h => frame.subjects[T[h.at].stmt] !== 'other');
     frame.offRound = T.filter(t => !t.p && L.OFF_ROUND.has(t.t)).map(t => t.t);
-    // ---- QA-007 evidence (layer 1). Facts are not removed here; layer 2 (validate.js) decides.
-    const words = T.filter(t => !t.p);
-    // Mood: talk about another round ("that round", "the first time I played here") or imagined play.
-    frame.moods = [];
-    for (let i = 0; i < T.length; i++) {
-      const tk = T[i]; if (tk.p) continue;
-      if (L.OFF_ROUND.has(tk.t)) frame.moods.push({ kind: 'other_round', clause: tk.clause, quote: q(i) });
-      else if (L.HYPOTHETICAL.has(tk.t)) frame.moods.push({ kind: 'hypothetical', clause: tk.clause, quote: q(i) });
-      // "(the first) time / when / day I played here": a past occasion, not this shot.
-      else if (['time', 'when', 'day', 'year'].includes(tk.t) && W(i + 1) && ['i', 'we'].includes(W(i + 1).t) && W(i + 2) && /^(played|was|were|came|last)$/.test(W(i + 2).t))
-        frame.moods.push({ kind: 'other_round', clause: tk.clause, quote: q(i, i + 2) });
-    }
     // Verb evidence for each club: the nearest verb before it in its clause. A swing verb is an action;
     // owning, buying or losing it is possession ("I bought a new driver").
     for (const sh of frame.shots) {
       sh.verb = null;
-      if (sh.proven) { sh.verb = 'action'; continue; }
+      // "Lost my 7 iron right", "left my wedge short": a club with a miss was swung.
+      if (sh.proven || (sh.detail && (sh.detail.miss || sh.detail.missed))) { sh.verb = 'action'; continue; }
       for (let j = sh.at - 1; j >= 0 && T[j].clause === T[sh.at].clause; j--) {
         const w = T[j]; if (w.p) continue;
         if (L.SHOT_VERBS.has(w.t) || ['took', 'grabbed', 'pulled', 'tried', 'with'].includes(w.t)) { sh.verb = 'action'; break; }
@@ -606,14 +633,16 @@
       }
     }
     // Putter swings ("hit my putter", "putter again") are putts: one stroke each.
-    frame.putterSwings = [];
-    // Putts described one by one ("missed from 25 feet, made it from 3") are one stroke each, unless a count was said.
-    if (frame.rich) frame.putterSwings = frame.putts.length ? [] : frame.puttEvents;
-    else for (let i = 0; i < T.length; i++) if (!T[i].p && T[i].t === 'putter') {
-      const before = T.slice(0, i).filter(t => !t.p && t.clause === T[i].clause);
+    frame.putterSwings = [...frame.puttEvents];
+    for (let i = 0; i < T.length; i++) if (!T[i].p && T[i].t === 'putter' && !frame.puttEvents.some(e => T[e.at].stmt === T[i].stmt)) {
+      const before = T.slice(0, i).filter(t => !t.p && t.stmt === T[i].stmt);
       if (before.some(t => L.POSSESSION.has(t.t))) continue;
-      if (before.some(t => L.SHOT_VERBS.has(t.t) || ['took', 'used', 'grabbed'].includes(t.t)) || before.every(t => L.INTERJECTIONS.has(t.t) || ['my', 'the'].includes(t.t)))
-        frame.putterSwings.push({ seg: T[i].seg, quote: q(i), at: i });
+      if (before.some(t => L.SHOT_VERBS.has(t.t) || ['took', 'used', 'grabbed'].includes(t.t)) || before.every(t => L.INTERJECTIONS.has(t.t) || L.AFFIRM.has(t.t) || L.DENY.has(t.t) || ['my', 'the'].includes(t.t)))
+      {
+        // "hit my putter twice", "putter three times"
+        const x = T[i + 1], y = T[i + 2], n = !x ? 1 : x.t === 'twice' ? 2 : x.num != null && y && y.t === 'times' ? x.num : 1;
+        for (let k = 0; k < Math.min(n, 9); k++) frame.putterSwings.push({ seg: T[i].seg, quote: q(i), at: i });
+      }
     }
     // Mulligan words, with their polarity, each bound to one shot: the first club after it in its segment run
     // ("took a mulligan with driver"), else the last club before it in its clause ("driver, that was a mulligan").
@@ -625,39 +654,65 @@
       const after = frame.shots.find(sh => sh.at > i && T[sh.at].clause === tk.clause && sh.seg - tk.seg <= 1);
       const beforeShot = [...frame.shots].reverse().find(sh => sh.at < i && T[sh.at].clause === tk.clause);
       const shot = after || beforeShot || null;
-      frame.mulligans.push({ negated, quote: q(i), at: i, shot: shot ? frame.shots.indexOf(shot) : null });
+      // "That was a mulligan", with no shot in the same words, is about the last shot on the card.
+      const said = !shot && !negated && T.every(t => t.p || L.MULLIGAN_WORDS.has(t.t) || L.INTERJECTIONS.has(t.t) || MULLIGAN_TALK.has(t.t));
+      if (!shot && !negated && T.every(t => t.p || L.MULLIGAN_WORDS.has(t.t) || L.INTERJECTIONS.has(t.t) || MULLIGAN_TALK.has(t.t) || MULLIGAN_NEXT.has(t.t))) frame.announces = T.some(t => MULLIGAN_NEXT.has(t.t)) ? 'next' : T.some(t => t.t === 'took' || t.t === 'take') ? 'maybe' : null;
+      frame.mulligans.push({ negated, said, quote: q(i), at: i, shot: shot ? frame.shots.indexOf(shot) : null });
       if (shot && !negated) shot.mulligan = true;
     }
     // Golf words that make a remark worth a note on the open hole (lexicon REMARK_WORDS).
     const PLACE_LEAD = new Set(['the', 'in', 'into', 'on', 'onto', 'over', 'past', 'off', 'from', 'of', 'near', 'by', 'behind', 'through', 'under', 'my', 'that', 'this', 'good', 'bad', 'nice', 'great', 'tough', 'ugly', 'perfect']);
     frame.remarkWords = T.filter((t, i) => !t.p && L.REMARK_WORDS.has(t.t) &&
       (!L.REMARK_PLACES.has(t.t) || (i > 0 && !T[i - 1].p && PLACE_LEAD.has(T[i - 1].t)))).map(t => t.t);
+    frame.undo = wholeUndo(T);
+    frame.moves = movesIn(frame, T);
+    // "Next hole, driver 240": the strokes that follow are on the next one.
+    const w0 = T.filter(t => !t.p && !L.INTERJECTIONS.has(t.t) && !['on', 'to', 'the', 'onto', 'then', 'now', 'moving', 'at'].includes(t.t));
+    frame.nextHole = !frame.question && (w0[0] || {}).t === 'next' && ['hole', 'one', 'tee'].includes((w0[1] || {}).t) || (w0[0] || {}).t === 'next hole';
+    const only = (ws) => T.every(t => t.p || ws.has(t.t) || L.INTERJECTIONS.has(t.t));
+    frame.pointer = only(THIS_ONE) && T.some(t => ['this', 'this one', 'this hole', 'here', 'current hole', 'current'].includes(t.t)) ? 'this'
+      : only(LAST_ONE) && T.some(t => ['last', 'previous', 'before', 'one before', 'just finished', 'just played'].includes(t.t)) ? 'last' : null;
+    frame.aboutRound = T.some(t => ROUND_WORDS.has(t.t));
     return frame;
   }
 
-  // Only an answer consisting entirely of the requested role may inherit
-  // a pending target. Keep questions and new reports independent.
-  function replyRole(frame, kind) {
-    const words = frame.tokens.filter(t=>!t.p);
-    if (frame.question || frame.readCommand) return 'new';
-    if (frame.invalidNumber) return 'ambiguous';
-    if (frame.leadingAffirm) {
-      const rest = words.slice(1);
-      return !frame.leadingAffirm.exclaim && (!rest.length ||
-        (rest.length===1 && Number.isInteger(rest[0].num) && rest[0].role==='unexplained')) ? 'affirm' : 'ambiguous';
+  const words = (s) => new Set(s.split(',').map(x => x.trim()));
+  const MULLIGAN_TALK = words("that, that's, thats, was, it, is, a, my, call, count, the, last, one, shot, took, i, as, hit, for, just, please, that one, this one, this, swing, drive");
+  const MULLIGAN_NEXT = words("taking, i'll, i'm, going to, gonna, let me, let's, need, having, using, gotta, will, another");
+  const ROUND_WORDS = words('score, scores, total, card, scorecard, par, hole, holes, doing, standing, strokes, putts, over, under, shoot, shooting, record, recorded, saved, make, made, get, got, do, did, round, front, back, nine');
+  const THIS_ONE = words('this, this one, this hole, here, current hole, current, the, one, hole, on, it, was, that, for, i, mean, meant, i mean'), LAST_ONE = words("last, previous, before, one before, just finished, just played, the, one, hole, on, it, was, that, for, i, mean, meant, i mean, that's, we, prior");
+  // Undo is a verb of taking back plus something already said, and nothing else in the sentence.
+  const TAKE_BACK = words('undo, scratch, delete, erase, remove, cancel, strike'), TAKE = words('take, took, get, rid, drop'), AWAY = words('back, off, away, out, rid');
+  const TAKEN = words("that, it, this, the, my, last, one, thing, shot, swing, stroke, putt, chip, club, entry, score, hole, please, just, can, could, you, of, those, previous, penalty, wrong, for, me");
+  function wholeUndo(T) {
+    const w = T.filter(t => !t.p).flatMap(t => t.t.split(' ')), body = w.filter((x, i) => !(i === 0 && ['no', 'nope', 'oops', 'sorry', 'wait'].includes(x)) && !L.INTERJECTIONS.has(x));
+    if (!body.length || body.length > 9) return false;
+    const plain = body.some(x => TAKE_BACK.has(x)), pair = body.some(x => TAKE.has(x)) && body.some(x => AWAY.has(x));
+    return (plain || pair) && body.every(x => TAKE_BACK.has(x) || TAKEN.has(x) || (pair && (TAKE.has(x) || AWAY.has(x)))) && (body.length > 1 || body[0] === 'undo');
+  }
+  const START = words("start, starting, started, begin, beginning, began, teeing"), SKIP = words('skip, skipping, skipped'), NOW_ON = words("now, moved, moving, moved on, heading, headed, playing, i'm, we're, im, onto, already");
+  const GO = words('go, going, head, heading, headed, jump, jumping, move, moving, moved, went, straight, over');
+  /** Where play is, said out loud: "starting on hole five", "we're on hole four now", "skipping two". */
+  function movesIn(frame, T) {
+    const unplayed = (frame.negations || []).some(n => T.slice(n.at + 1, n.at + 3).some(t => ['play', 'playing', 'played', 'do'].includes(t.t)));
+    if (frame.question || frame.moods.length || frame.negations?.length && !unplayed) return [];
+    const has = (stmt, ws) => T.some(t => !t.p && t.stmt === stmt && ws.has(t.t)), out = [];
+    // "Skip this one", "skip it and go to hole three".
+    const at = T.findIndex(t => !t.p && SKIP.has(t.t)), object = at < 0 ? [] : T.slice(at + 1, at + 2).map(t => t.t);
+    const thisOne = object.some(t => ['this', 'it', 'this one', 'this hole', 'that one', 'current hole'].includes(t));
+    const to = frame.holes.find(h => T.slice(Math.max(0, h.at - 4), h.at).some(t => ['to', 'onto', 'over to', 'on'].includes(t.t)) && T.slice(Math.max(0, h.at - 7), h.at).some(t => GO.has(t.t)));
+    if (thisOne || to && at >= 0) return [...(thisOne ? [{ kind: 'skip', hole: null, quote: quoteOf(frame.text, T[at], T[Math.min(at + 1, T.length - 1)]) }] : []), ...(to ? [{ kind: 'start', hole: to.hole, quote: to.quote }] : [])];
+    if (to && !frame.results.length) return [{ kind: 'start', hole: to.hole, quote: to.quote }];
+    const refs = [...frame.holes, ...frame.unexplained.filter(u => u.value >= 1 && u.value <= 36).map(u => ({ hole: u.value, at: T.findIndex(t => t.s === u.quote.s), quote: { ...u.quote, text: String(u.value) }, bare: true }))];
+    for (const h of refs) {
+      if (h.bare && T[h.at].ord != null && refs.some(x => x !== h && !x.bare)) continue; // "on number four first"
+      const s = T[h.at].stmt, prev = T.slice(Math.max(0, h.at - 3), h.at);
+      if (unplayed && !h.bare) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
+      else if (has(s, SKIP) && (!h.bare || prev.some(t => SKIP.has(t.t)))) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
+      else if (has(s, START) && (!h.bare || prev.some(t => ['on', 'at', 'from', 'with'].includes(t.t)))) out.push({ kind: 'start', hole: h.hole, quote: h.quote });
+      else if (!h.bare && has(s, NOW_ON) && !frame.history.length) out.push({ kind: 'at', hole: h.hole, quote: h.quote });
     }
-    if (frame.holes.length) {
-      if (kind==='ask_target' && frame.holes.length===1 && words.every(t=>t.role==='hole'||['hole','number','the','on'].includes(t.t))) return 'target';
-      return frame.leadingDeny ? 'ambiguous' : 'new';
-    }
-    if (frame.leadingDeny && words.length===1) return 'deny';
-    if (frame.hedges.length || frame.history.length || frame.locations.length || frame.negations?.length ||
-        Object.values(frame.subjects).some(s=>!['implicit','self'].includes(s))) return 'ambiguous';
-    if (frame.unexplained.length===1 && words.every(t=>t.role==='unexplained'||['a','an'].includes(t.t))) return 'number';
-    if (frame.unexplained.length) return 'ambiguous';
-    if (kind==='ask_target') return 'ambiguous';
-    if (frame.leadingDeny && frame.results.length!==1) return 'ambiguous';
-    return 'answer';
+    return out.length === 1 ? out : [];
   }
 
   // Check the role in the original transcript, not a fragment stripped
@@ -679,15 +734,6 @@
       return false;
     }
     return true;
-  }
-
-  function isName(tk, i, T, first) {
-    if (!/^[a-z]+$/.test(tk.t) || KNOWN.has(tk.t)) return false;
-    // One adverb may sit between a name and its verb ("Mike just birdied it", "Sam finally made par").
-    let next = T[i + 1];
-    if (next && !next.p && (['just', 'also', 'then', 'even', 'still', 'finally', 'actually', 'somehow'].includes(next.t) || /^[a-z]{3,}ly$/.test(next.t))) next = T[i + 2];
-    const VERBS = ['made', 'got', 'had', 'scored', 'shot', 'carded', 'took', 'finished', 'holed', 'sank', 'hit', 'is', 'was', 'has', 'makes', 'gets'];
-    return !!next && !next.p && (VERBS.includes(next.t) || L.RESULT_VERBS[next.t] != null || L.ACE.has(next.t) || (/ed$/.test(next.t) && !L.CHIP_WORDS.has(next.t)));
   }
 
   /** Find where a verbatim quote occurs in the transcript (case and spacing tolerant). Returns null if absent or ambiguous. */
@@ -716,5 +762,5 @@
     return { s, e, text: text.slice(s, e) };
   }
 
-  return Object.freeze({ analyze, tokenize, locateQuote, replyRole, supportsValue });
+  return Object.freeze({ analyze, tokenize, locateQuote, supportsValue });
 });

@@ -26,6 +26,8 @@
   function carry(club) {
     const c = String(club || '').toLowerCase().trim();
     if (c in NAMED) return NAMED[c];
+    const loft = c.match(/^(\d{2}) degree wedge$/);
+    if (loft) return Math.max(50, Math.round(105 - 2.8 * (Number(loft[1]) - 46)));   // 46 pitching wedge, 60 lob wedge
     const m = c.match(/^(\d{1,2})\s*(iron|wood|hybrid|rescue|utility)$/);
     if (!m) return null;
     const n = Number(m[1]);
@@ -113,5 +115,8 @@
     return /\b(next|new|different|moved\s+on|teed\s+off|already\s+on|on\s+to)\b/i.test(String(text || ''));
   }
 
-  return Object.freeze({ carry, breaks, tooMany, pickUpLine, mulliganLine, saysMulligan, saysCounts, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, TEE_CLUB, PICK_UP });
+  /** "pick up", "I'm done", "give me the max": finished with this hole. */
+  function gaveUp(text) { return /\b(pick(?:ed|ing)?\s+(?:it\s+)?up|give\s+up|gave\s+up|done|quit|max)\b/i.test(String(text || '')) && !/\bnot\s+done\b/i.test(String(text || '')); }
+
+  return Object.freeze({ gaveUp, carry, breaks, tooMany, pickUpLine, mulliganLine, saysMulligan, saysCounts, movedCount, staysOnHole, laterHole, ONE_CLUB, FULL_CLUB, TEE_CLUB, PICK_UP });
 });

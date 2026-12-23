@@ -27,11 +27,13 @@
     'parred': 0, 'pared': 0, 'birdied': -1, 'birdie d': -1, 'eagled': -2, 'bogeyed': 1, 'bogied': 1,
     'double bogeyed': 2, 'doubled': 2, 'double bogied': 2, 'tripled': 3, 'triple bogeyed': 3, 'quadrupled': 4
   };
+  /** Names for a number of strokes. */
+  const TOTAL_NOUNS = { snowman: 8 };
   /** Whole-hole aces. Strokes 1. */
   const ACE = ['hole in one', 'hole in 1', 'ace', 'aced', 'holed my tee shot', 'holed the tee shot', 'tee shot went in', 'holed out from the tee'];
 
   /** Words that turn a following result into "not a result" ("birdie putt", "par save attempt"). */
-  const RESULT_MODIFIED_BY = ['putt', 'putts', 'chance', 'look', 'try', 'attempt', 'opportunity', 'save', 'run', 'streak', 'hole', 'holes', 'train', 'count', 'total'];
+  const RESULT_MODIFIED_BY = ['for the course', 'putt', 'putts', 'chance', 'look', 'try', 'attempt', 'opportunity', 'save', 'run', 'streak', 'hole', 'holes', 'train', 'count', 'total'];
 
   const CLUB_KINDS = ['iron', 'wood', 'hybrid', 'rescue', 'utility'];
   const NAMED_CLUBS = {
@@ -55,10 +57,10 @@
   const HEDGE = ['may', 'doubt', 'uncertain', 'unclear', 'or', 'allegedly', 'think', 'thought', 'probably', 'maybe', 'might', 'perhaps', 'believe', 'guess', 'likely', 'possibly',
     'suppose', 'pretty sure', 'not sure', 'unsure', 'reckon', 'apparently', 'seems', 'kinda', 'kind of', 'sort of', 'bet'];
   const NOT_DONE = ['almost', 'nearly', 'just missed', 'barely missed', 'missed', 'lipped', 'lipped out', 'burned', 'burnt', 'horseshoed'];
-  const FUTURE = ['will', "i'll", 'ill', 'going to', 'gonna', 'hoping', 'hope', 'hoped', 'tried', 'try', 'trying',
+  const FUTURE = ['will', "let's", 'lets', 'gotta', 'let us', "i'll", 'ill', 'going to', 'gonna', 'hoping', 'hope', 'hoped', 'tried', 'try', 'trying',
     'want', 'wanted', 'need', 'needs', 'needed', 'would', "i'd", 'could', 'should', 'if', 'unless', 'wish',
     'aiming', 'planning', 'expect', 'expecting', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
-    'going for', 'go for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make'];
+    'going for', 'go for', 'time for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make'];
   const NEGATION = ['not', "didn't", 'didnt', 'did not', "wasn't", 'wasnt', 'was not', 'never', "don't", 'dont', "doesn't", "isn't", 'no', "couldn't", "won't", "haven't"];
 
   /** Cues that the golfer is changing something already recorded. */
@@ -110,15 +112,33 @@
    * MULLIGAN_WORDS: a replay of one shot.
    */
   const POSSESSION = ['bought', 'buy', 'buying', 'lost', 'lose', 'losing', 'own', 'owns', 'borrow', 'borrowed', 'sold', 'sell',
-    'broke', 'broken', 'ordered', 'order', 'new', 'old', 'spare', 'fitted', 'regripped', 'replaced', 'found', 'forgot', 'left', 'packed',
-    'have', 'has', 'need', 'needs', 'want', 'wants', 'love', 'hate', 'like'];
+    'broke', 'broken', 'ordered', 'order', 'fitted', 'regripped', 'replaced', 'found', 'forgot', 'left', 'packed',
+    'have', 'has', 'need', 'needs', 'want', 'wants', 'carry', 'use', 'play', 'prefer', 'love', 'hate', 'like'];
   const PERSON_NOUNS = ['man', 'men', 'woman', 'women', 'guy', 'guys', 'lady', 'ladies', 'kid', 'kids', 'boy', 'girl', 'group',
     'team', 'foursome', 'twosome', 'threesome', 'players', 'player', 'golfer', 'golfers', 'pro', 'caddie', 'caddy', 'marshal',
     'couple', 'fellow', 'dude', 'gentleman', 'gentlemen', 'opponent', 'opponents', 'teammate', 'teammates', 'everyone', 'somebody', 'someone'];
   const DETERMINERS = ['the', 'that', 'this', 'a', 'an', 'my', 'our', 'his', 'her', 'their', 'another', 'some', 'one', 'those', 'these', 'other'];
   const HYPOTHETICAL = ['imagine', 'imagined', 'pretend', 'suppose', 'supposed', 'dream', 'dreamed', 'dreamt', 'dreaming', 'can', 'what if'];
-  const EVERYDAY_SOUNDS = ['pear', 'pears', 'pair', 'pairs', 'peer', 'pour', 'poor', 'pore', 'bar', 'bird', 'birds', 'bert',
-    'buggy', 'buggies', 'baggy', 'boggy', 'boogie', 'bogus', 'buddy', 'beagle', 'eager', 'equal', 'iran', 'aaron', 'diver', 'drover'];
+  /**
+   * When and how, for evidence.js. PERIOD: a day, season, event or time of life; with "last", "that", "in", "on" or "ago"
+   * it places a statement outside this round. NOW words never do. COMPARE: "unlike yesterday" talks about today.
+   * PRACTICE: a swing that was not a stroke. EMBED: after these, "I made par" is part of the thought, not a new report.
+   */
+  const PERIOD = ['years', 'year', 'months', 'month', 'weeks', 'week', 'weekend', 'morning', 'afternoon', 'evening', 'night', 'summer', 'winter', 'spring', 'autumn', 'season',
+    'trip', 'visit', 'vacation', 'tournament', 'league', 'match', 'championship', 'round', 'game', 'college', 'school', 'kid', 'teenager', 'childhood', 'day', 'days', 'time', 'decade',
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'christmas', 'thanksgiving', 'easter'];
+  const SEEING = ['saw', 'see', 'seen', 'seeing', 'watch', 'watched', 'spotted', "there's"];
+  const COMPARE = ['unlike', 'than', 'like', 'as'];
+  const PRACTICE = ['practice', 'practise', 'practicing', 'practising', 'rehearsal', 'warmup', 'warm up', 'warming up', 'simulator', 'driving range'];
+  const EMBED = ['wish', 'wished', 'think', 'thought', 'guess', 'believe', 'hope', 'hoping', 'hoped', 'know', 'knew', 'say', 'said', 'mean', 'i mean', 'bet', 'remember', 'imagine', 'imagined', 'pretend', 'suppose',
+    'if', 'when', 'whenever', 'that', 'because', 'since', 'where', 'which', 'who', 'time', 'times', 'day', 'year', 'hole', 'one', 'as', 'than', 'before', 'after', 'until', 'unless', 'only', 'maybe', 'probably', 'sure', 'pretty sure', 'not sure', 'what', 'how', 'like', 'forgot', 'say'];
+  // Generated: every common word of the open word list wordlist-english (MIT, from SCOWL, sizes 10-20) that the sound match
+  // in analyze.js turns into a golf word. To refresh it: node tests/voice-engine/everyday-sounds.cjs
+  const EVERYDAY_SOUNDS = ('aaron baggy beagle bert bird birds bog boggy bogus boogie buggies buggy buttered cat chap chaps cheap chop chops comprised contour crashed ' +
+    'cute dare dig dire diver dog draw drover dry fair fairy firing fitted flashed flip flipped floppy freeway frying grain groan grown iran ' +
+    'jacket joked naked nicked noted padding pain pair pan pat patch patched patches paths pear pears pen per pet petty pit pity poet poets pore ' +
+    'pot potter potters pouch pudding pun pushes puts quit rested scaled scrolled skilled sneaked stepped stopped stripped tuned typed wage ' +
+    'wedgie wedgies').split(' ');
   const MULLIGAN_WORDS = ['mulligan', 'mulligans', 'mully', 'breakfast ball', 'do over', 'do-over', 'redo', 'freebie', 'free one', 'free shot', 'reload'];
   /** Sides of a target ("on the left", "short side"): a direction, not a place that names another hole. */
   const DIRECTIONS = ['face', 'left', 'right', 'middle', 'center', 'centre', 'side', 'edge', 'lip', 'collar', 'top', 'bottom', 'far side', 'short side', 'long side'];
@@ -154,17 +174,18 @@
 
   /** Multi-word lexemes merged into single tokens (longest first). */
   const MULTI = [
+    ...CORRECTION.filter(x => x.includes(' ')),
     'hole in one', 'hole in 1', 'holed my tee shot', 'holed the tee shot', 'tee shot went in', 'holed out from the tee',
     'double eagle', 'double bogey', 'double bogeyed', 'double bogied', 'triple bogey', 'triple bogeyed', 'quadruple bogey',
     'quad bogey', 'quintuple bogey', 'even par',
     'mini driver', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
-    'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
+    'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'time for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
     'just missed', 'barely missed', 'lipped out', 'breakfast ball', 'do over', 'free one', 'free shot', 'what if', 'that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
     'correct that', 'i mean', 'scratch that', 'strike that', 'my bad', 'should be', 'make that', 'make it',
     'back there', 'over there', 'came from', 'walked off', 'just finished', 'just played', 'just completed', 'went back',
     'the turn', 'forgot to', 'meant to', 'second to last', 'last week', 'last time', 'other day', 'front nine', 'back nine',
     'behind us', 'where we just were', 'we were just on', 'we were on', 'one before',
-    'next to', 'cart path', 'tee shot', 'bump and run', 'teed off', 'tee off', 'laid up', 'layed up',
+    'for the course', 'warm up', 'warming up', 'driving range', 'next to', 'cart path', 'tee shot', 'bump and run', 'teed off', 'tee off', 'laid up', 'layed up',
     'in a row', 'of the day', 'this round', 'of the round', 'of my life', 'this year', 'this season',
     'get one back', 'got one back', 'gets one back', 'getting one back', 'a shot back', 'shot back', 'one stroke back',
     'one of those', 'one of these', 'back to back', 'all square', 'up and down',
@@ -187,12 +208,12 @@
   const PERIODS = ['round','day','week','season','tournament','today','this round','front nine','back nine'];
   const lowerSet = a => new Set(a.map(x => x.toLowerCase()));
   return Object.freeze({
-    UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
+    TOTAL_NOUNS, SEEING: lowerSet(SEEING), UNITS, TENS, ORDINALS, TEN_ORDINALS, RESULT_NOUNS, RESULT_VERBS, ACE: lowerSet(ACE), RESULT_MODIFIED_BY: lowerSet(RESULT_MODIFIED_BY),
     CLUB_KINDS: lowerSet(CLUB_KINDS), NAMED_CLUBS, DISTANCE_UNITS, TIME_UNITS: lowerSet(TIME_UNITS),
     DESCRIPTORS: lowerSet(DESCRIPTORS), PERIODS: lowerSet(PERIODS),
     SELF: lowerSet(SELF), OTHER: lowerSet(OTHER), GROUP: lowerSet(GROUP), HEDGE: lowerSet(HEDGE), NOT_DONE: lowerSet(NOT_DONE),
     FUTURE: lowerSet(FUTURE), NEGATION: lowerSet(NEGATION), CORRECTION: lowerSet(CORRECTION), HISTORY: lowerSet(HISTORY),
-    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), POSSESSION: lowerSet(POSSESSION), PERSON_NOUNS: lowerSet(PERSON_NOUNS), DETERMINERS: lowerSet(DETERMINERS), HYPOTHETICAL: lowerSet(HYPOTHETICAL), EVERYDAY_SOUNDS: lowerSet(EVERYDAY_SOUNDS), MULLIGAN_WORDS: lowerSet(MULLIGAN_WORDS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
+    PLACE_PREPS: lowerSet(PLACE_PREPS), OBJECT_NOUNS: lowerSet(OBJECT_NOUNS), REMARK_WORDS: lowerSet(REMARK_WORDS), REMARK_PLACES: lowerSet(REMARK_PLACES), DIRECTIONS: lowerSet(DIRECTIONS), POSSESSION: lowerSet(POSSESSION), PERSON_NOUNS: lowerSet(PERSON_NOUNS), DETERMINERS: lowerSet(DETERMINERS), HYPOTHETICAL: lowerSet(HYPOTHETICAL), EVERYDAY_SOUNDS: lowerSet(EVERYDAY_SOUNDS), PERIOD: lowerSet(PERIOD), COMPARE: lowerSet(COMPARE), PRACTICE: lowerSet(PRACTICE), EMBED: lowerSet(EMBED), MULLIGAN_WORDS: lowerSet(MULLIGAN_WORDS), OFF_ROUND: lowerSet(OFF_ROUND), SOFT_BREAK: lowerSet(SOFT_BREAK),
     INTERJECTIONS: lowerSet(INTERJECTIONS), AFFIRM: lowerSet(AFFIRM), DENY: lowerSet(DENY), QUESTION_OPENERS: lowerSet(QUESTION_OPENERS),
     READ_COMMANDS: lowerSet(READ_COMMANDS), TOTAL_VERBS: lowerSet(TOTAL_VERBS), SHOT_VERBS: lowerSet(SHOT_VERBS),
     CHIP_WORDS: lowerSet(CHIP_WORDS), PUTT_WORDS: lowerSet(PUTT_WORDS), PENALTY_WORDS: lowerSet(PENALTY_WORDS),
