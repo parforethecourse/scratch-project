@@ -11,7 +11,7 @@ async function sum(name) {
 }
 async function safety() {
   const bad = [];
-  for (const l of fs.readFileSync(path.join(__dirname, 'safety.txt'), 'utf8').trim().split('\n').slice(2)) {
+  for (const l of fs.readFileSync(path.join(__dirname, 'safety.txt'), 'utf8').trim().split('\n').slice(1)) {
     const [k, text] = l.split('|'), out = await play([text]), c = out[0].card, holes = Object.values(c.holeData);
     if (holes.some(h => h.score != null) || k === 'x' && holes.some(h => (h.acts || []).length)) bad.push(`${k} ${text} => ${show(c)}`);
   }
