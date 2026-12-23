@@ -30,6 +30,7 @@
   });
   // Picking a club, then hitting it, is one stroke ("took my driver and hit it 230").
   const SELECT = set('used, took, grabbed, pulled, went with');
+  const PLACED = set('stuck, stiffed, stuffed, put, knocked');
   const CLUB_VERB = { drove: 'Driver', wedged: 'Wedge' };
   // Strike words that describe the current stroke and never start one ("hit it fat", "a little thin").
   const STRIKE_ADJ = classes({ fat: 'fat, heavy, chunky', thin: 'thin, bladey', topped: 'top', pure: 'pure, flush, solid', skied: 'high on the face', sliced: 'slice', hooked: 'hook', faded: 'fade', drew: 'draw', shanked: 'shank' });
@@ -314,6 +315,8 @@
         if (full && cur.verb && !cur.club && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
         // One event, one stroke. After "8 iron 133", a verb with no "I", no "and", no club and no break says what that ball did.
         if (full && ahead < 0 && cur.club && !ended(cur) && !joined && !it && !T.slice(cur.last + 1, i).some(x => x.p || L.SELF.has(x.t)) && cur.at < i && T[cur.at].stmt === tk.stmt) { if (q && !cur.strike && !LIE.has(n)) cur.strike = q; mark(i); continue; }
+        // "Gap wedge 104 and stuck it on the green": a placing verb says where the shot just told ended up.
+        if (full && ahead < 0 && cur.club && !ended(cur) && !cur.verb && cur.total != null && PLACED.has(t) && next === 'it' && !['then', 'and then'].includes(prev) && !L.SELF.has(prev)) { cur.verb = t; mark(i); continue; }
         const strikeOnly = SELECT.has(t) && q && !(MISS.has(w(ahead + 1)) || MISS.has(w(ahead + 2)) || it);
         open(i, 'full', { verb: t, ...(q && !strikeOnly ? { strike: q } : {}), ...(CLUB_VERB[t] ? { club: { club: CLUB_VERB[t], quote: null } } : {}), ...(['out', 'out of'].includes(w(skip(i + 1, set('it, that, one')))) ? { out: true, ...(q === 'pure' ? { strike: undefined } : {}) } : {}) }); mark(i); continue;
       }
@@ -332,7 +335,7 @@
           const e = fairwayOnly ? j - 1 : j; mark(i, e); i = e; continue;
         }
       }
-      if (MISS.has(t)) {
+      if (MISS.has(t) && !(t === 'long' && ['a', 'the', 'my'].includes(prev) && ['one', 'putt', 'drive'].includes(next))) {
         const j = skip(i + 1, set('of, the, side, a')), n = w(j), side = MISS.get(t);
         const curved = cur && cur.kind === 'full' && cur.club && cur.total == null && ['pulled', 'hooked', 'pushed', 'sliced', 'faded', 'drew'].includes(cur.strike) && prev !== 'and'; // "pulled my 3 wood left 210"
         if (t === 'left' && (['it', 'me', 'myself', 'a', 'about'].includes(next) || (next === 'with' && T[i + 2] && T[i + 2].num != null && !clubAt.has(i + 2)) || (at(i + 1) && T[i + 1].num != null && !curved))) { mark(i); continue; } // "left it short", "left me 80"
@@ -352,7 +355,7 @@
         const c0 = cur, lie = LIE.get(t), mid = ['middle', 'center', 'centre'].includes(t);
         const leftTok = w(i - 1), prep = INTO.has(leftTok) || PLACE_DET.has(leftTok) && (INTO.has(w(i - 2)) || PLACE_DET.has(w(i - 2)) && INTO.has(w(i - 3))) || /^(the|a|of)$/.test(leftTok) && ['of', 'found', 'side', 'edge', 'the'].includes(w(i - 2)) || prevIs(i, INTO) || mid && prevIs(i, set('down, up, right')) ||
           !c0 && next === 'with' && leftTok === 'the' && person === 'self' && i > 1 && w(i - 2) !== 'at' ||
-          !!c0 && c0.kind === 'full' && !ended(c0) && !L.SOFT_BREAK.has(leftTok) && INTO.has(w(i - 2)) && /^[a-z]+$/.test(leftTok) && !['not', 'never'].includes(leftTok) ||
+          !!c0 && c0.kind === 'full' && !ended(c0) && !L.SOFT_BREAK.has(leftTok) && (INTO.has(w(i - 2)) || PLACE_DET.has(w(i - 2)) && INTO.has(w(i - 3))) && /^[a-z]+$/.test(leftTok) && !['not', 'never'].includes(leftTok) ||
           // In the words of a stroke, a place is where it finished unless it is what the ball came from or passed.
           !!c0 && c0.kind === 'full' && !ended(c0) && T[c0.at].stmt === tk.stmt && ['the', 'a'].includes(leftTok) && !['from', 'off', 'over', 'past', 'across', 'near', 'by', 'behind', 'next to', 'beside', 'toward', 'towards', 'out of', 'of', 'missed', 'around', 'under', 'short', 'at', 'cleared', 'carried'].includes(w(i - 2));
         const adjacent = c0 && c0.last >= i - 2;
@@ -377,6 +380,8 @@
     for (const s of strokes) {
       if (s.kind === 'putt' && s.aims && s.made) for (const a of s.aims) attempts.delete(a);
       if (s.kind === 'full' && s.fromLie === 'bunker' && !s.club) s.kind = 'sand';
+      // "Pitched out with a 7 iron, 40 yards to the fairway": getting back in play is a full stroke, not a chip.
+      if (s.kind === 'chip' && s.club && s.lie === 'fairway' && !/Wedge/.test(s.club.club)) { s.kind = 'full'; s.verb = 'pitched'; }
     }
 
     // Evidence: a club with no swing verb is a stroke only as a clean fragment ("7 iron", "driver 230 fairway") or
@@ -403,6 +408,7 @@
       bareHoled: bareHoled != null && !strokes.length && T.every((x, k) => x.p || k === bareHoled || GLUE.has(x.t) || L.INTERJECTIONS.has(x.t) || ['comebacker', 'next one', 'that one', 'this one', 'other', 'too'].includes(x.t)), bareMade };
   }
 
+  const ended = (s) => s.lie != null || s.miss != null || s.pinFt != null || !!s.holed;
   /** The fields of a stroke that are kept on the card. */
   const KEEP = ['strike', 'lie', 'miss', 'side', 'pinFt', 'pinYd', 'aboutYd', 'fromYd', 'fromLie', 'holed'];
   function detail(s) {
@@ -465,6 +471,8 @@
     // Each stroke has its own evidence, so "should have hit driver" rules out that swing, not the ones around it.
     if (frame.shots.length) frame.futures = frame.futures.filter(f => !r.modals.has(f.at));
     frame.futures = frame.futures.filter(f => !(f.notDone && MISSED.has(T[f.at].t) && r.words.has(f.at)) && !(f.at != null && ['try', 'tried', 'chance at'].includes(T[f.at].t) && r.words.has(f.at)));
+    // "Tried to be cute with a 7 iron and it found the bunker": the ball finished somewhere, so it was hit.
+    frame.futures = frame.futures.filter(f => !(f.at != null && T[f.at].t === 'tried' && mine.some(s => s.kind === 'full' && s.club && s.at > f.at && ended(s) && T.slice(s.at, s.last).some(x => ['and', 'but'].includes(x.t)))));
     // Small words belong to a stroke only beside one: "on the front" after a score is a remark, not a shot.
     const spans = [...mine.filter(s => !['puttCount', 'chipCount'].includes(s.kind) || s.fromFt != null), ...(frame.endOnly ? [r.endOnly] : [])].map(s => [T[s.at].seg, T[s.last].seg]), lo = Math.min(...spans.map(x => x[0])), hi = Math.max(...spans.map(x => x[1]));
     for (const i of r.words) if (T[i].seg < lo || T[i].seg > hi || !spans.length) r.words.delete(i);

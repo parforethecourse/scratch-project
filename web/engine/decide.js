@@ -406,9 +406,21 @@
    * Only words that change who, when, whether or which hole stand in the way.
    */
   function wholeHole(frame, card, o) {
+    // "Two jabs", in a hole that ends on the green exactly that many strokes short of its score: the sum says they were putts.
+    const t = frame.tallied || [];
+    if (t.length === 1 && !(frame.putts.length || (frame.puttEvents || []).length)) {
+      const d = believed({ ...frame, tallied: [], putts: [{ seg: t[0].seg, value: t[0].value, quote: t[0].quote, at: t[0].at }] }, card, o); if (d) return d;
+    }
+    const d = believed(frame, card, o); if (d) return d;
+    // "Two putts for a seven, driver in the water, ...": the end of the hole was told first. Putts still come last.
+    const p = frame.putts, first = Math.min(...frame.shots.map(x => x.at));
+    if (p.length === 1 && p[0].at != null && p[0].at < first && first < Infinity) return believed({ ...frame, putts: [{ ...p[0], at: frame.tokens.length }] }, card, o);
+    return null;
+  }
+  function believed(frame, card, o) {
     const cur = card.cursor, f = ownFacts(frame);
     if (!cur || card.complete || closed(card, cur) || frame.question || frame.readCommand || frame.moods.length || frame.othersNamed || frame.wish || frame.leadingDeny || frame.moves.length) return null;
-    if (f.negated.length || frame.aggregate.length || frame.mulligans.length || frame.holes.some(h => h.hole !== cur) || frame.futures.some(x => !x.notDone) || frame.hedges.some(h => !h.unfamiliar)) return null;
+    if (f.negated.length || frame.aggregate.length || frame.mulligans.length || frame.holes.some(h => h.hole !== cur) || frame.futures.some(x => !x.notDone && !['tried', 'trying', 'try'].includes(frame.tokens[x.at].t)) || frame.hedges.some(h => !h.unfamiliar)) return null;
     if ([...frame.history, ...frame.locations].some(x => POINTER.test(x.quote.text)) || frame.times.length) return null;
     const par = card.holeData[cur].par ?? null, spare = [...frame.unexplained, ...frame.parDescriptors.filter(d => d.value === par)];
     const told = [...new Set(f.results.map(r => r.kind === 'strokes' ? r.value : par != null ? par + r.value : null))];

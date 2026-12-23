@@ -37,7 +37,7 @@
 
   const CLUB_KINDS = ['iron', 'wood', 'hybrid', 'rescue', 'utility'];
   const NAMED_CLUBS = {
-    'driver': 'Driver', 'mini driver': 'Mini Driver', 'putter': 'Putter',
+    'driver': 'Driver', 'mini driver': 'Mini Driver', 'putter': 'Putter', 'flat stick': 'Putter', 'flatstick': 'Putter',
     'pitching wedge': 'Pitching Wedge', 'gap wedge': 'Gap Wedge', 'approach wedge': 'Approach Wedge',
     'sand wedge': 'Sand Wedge', 'lob wedge': 'Lob Wedge', 'wedge': 'Wedge', 'pw': 'Pitching Wedge', 'sw': 'Sand Wedge',
     'lw': 'Lob Wedge', 'gw': 'Gap Wedge', 'hybrid': 'Hybrid', 'rescue': 'Hybrid', 'utility': 'Hybrid'
@@ -181,7 +181,7 @@
     'hole in one', 'hole in 1', 'holed my tee shot', 'holed the tee shot', 'tee shot went in', 'holed out from the tee',
     'double eagle', 'double bogey', 'double bogeyed', 'double bogied', 'triple bogey', 'triple bogeyed', 'quadruple bogey',
     'quad bogey', 'quintuple bogey', 'even par',
-    'mini driver', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
+    'mini driver', 'flat stick', 'pitching wedge', 'gap wedge', 'approach wedge', 'sand wedge', 'lob wedge',
     'pretty sure', 'not sure', 'kind of', 'sort of', 'going to', 'going for', 'go for', 'time for', 'trying for', 'looking for', 'looking at', 'chance at', 'chance for', 'shot at', 'to win', 'to make', 'shooting for', 'playing for', 'putting for', 'chipping for', 'lining up',
     'just missed', 'barely missed', 'lipped out', 'breakfast ball', 'do over', 'free one', 'free shot', 'what if', 'that round', 'previous round', 'other round', 'another round', 'that day', 'back then', 'every time', 'most times', 'last year', 'last month', 'last round', 'did not', 'was not',
     'correct that', 'i mean', 'scratch that', 'strike that', 'my bad', 'should be', 'make that', 'make it',

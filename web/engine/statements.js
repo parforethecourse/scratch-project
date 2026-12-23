@@ -40,7 +40,10 @@
     const WHERE = set('over there, over here, back there, there, here, in front, ahead, behind us, next to us');
     const next = (i) => { let j = i + 1; if (PEOPLE.has(w(i))) while (WHERE.has(w(j))) j++; while (at(j) && (ADVERB.has(w(j)) || /^[a-z]{3,}ly$/.test(w(j)))) j++; return j; };
     const isFact = (i) => { const k = T[i]; return !k.p && (k.role != null && !['streak', 'unexplained', 'time', 'history', 'quantity', 'modifier', 'idiom'].includes(k.role) || L.RESULT_NOUNS[k.t] != null || L.RESULT_VERBS[k.t] != null || L.NAMED_CLUBS[k.t] != null || L.PUTT_WORDS.has(k.t) || L.CHIP_WORDS.has(k.t) || L.PENALTY_WORDS.has(k.t) || L.ACE.has(k.t)); };
-    const unknown = (i) => { const k = at(i); return !!k && /^[a-z]+$/.test(k.t) && k.t.length > 1 && !k.role && !known(k.t); };
+    // A name can be any word golf does not know, except one that is built like an adverb or a finished action
+    // ("absolutely", "settled", "escaped"), unless it is one of the few names built that way.
+    const NAME_LIKE = /^(beverly|kimberly|emily|ashly|mo\w*med|mu\w*med|ah\w*ed|jared|\w*fred|\w*alfred)$/;
+    const unknown = (i) => { const k = at(i); return !!k && !(k.t.length >= 6 && /(ly|ed)$/.test(k.t) && !NAME_LIKE.test(k.t)) && /^[a-z]+$/.test(k.t) && k.t.length > 1 && !k.role && !known(k.t); };
 
     /** The subject whose verb phrase starts here: { actor, from } or null. */
     function subject(i) {

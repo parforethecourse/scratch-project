@@ -69,6 +69,7 @@ function valid(card, r) {
   return s >= 1 && (r.putts == null || r.putts <= s - 1);
 }
 
+const H = require('../../web/engine/history.js');
 test('generated reports save the right total on the right hole (or read back an occupied hole)', () => {
   fc.assert(fc.property(scenario, ([card, r]) => {
     fc.pre(valid(card, r));
@@ -104,6 +105,14 @@ test('uncertainty never saves: hedges, questions, other golfers, history words, 
   fc.assert(fc.property(scenario, wrap, ([card, r], w) => {
     const text = w(r.text);
     const d = P.decide(A.analyze(text), card, { now: T0 });
+    // docs/Whole-Hole.md: a place ("by the lake", "back there") does not stop a finished hole on the open hole whose
+    // strokes are exactly its score. Every other uncertainty still stops everything.
+    if (d.kind === 'commit' && / (by the lake|back there)$/.test(text)) {
+      const c = d.changes[0];
+      assert.ok(d.changes.length === 1 && c.hole === card.cursor && c.strokes === r.strokes(card.holeData[c.hole].par), text);
+      assert.equal(H.count(c.acts), c.strokes, text);
+      return;
+    }
     assert.ok(!['commit', 'pending_par'].includes(d.kind), `${text} -> ${d.kind}/${d.reason}`);
   }), opts);
 });
