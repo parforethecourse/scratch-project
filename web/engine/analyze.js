@@ -547,6 +547,7 @@
       if (L.NOT_DONE.has(t)) { frame.futures.push({ seg: tk.seg, quote: q(i), at: i, notDone: true }); continue; }
       if (L.FUTURE.has(t)) {
         if (t === 'needed' && next && (next.role === 'putts' || next.role === 'chips')) continue; // "needed three putts": they were taken
+        if (t === 'will' && isWord(next, 'be') && isWord(prev, 'that', 'it')) continue; // "that'll be a bogey" announces the score
         if (t === 'try' && prev && (prev.ord != null || prev.t === 'first')) continue;
         // "I'll take the bogey" accepts a result; "I want to change it to a 6" is a command.
         if (["i'll", 'ill', 'will'].includes(t) && next && ['take', 'record', 'log', 'write'].includes(next.t)) continue;

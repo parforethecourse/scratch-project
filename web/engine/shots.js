@@ -294,7 +294,7 @@
       }
       // Out of the sand: "splashed out", "got it out", "blasted out to 6 feet".
       if (SAND_OUT.has(t)) {
-        const o = skip(i + 1, set('it, that, one, right, them')), out = w(o) === 'out' || w(o) === 'out of', inBunker = cur && cur.lie === 'bunker' || from === 'bunker';
+        const o = skip(i + 1, set('it, that, one, right, them')), out = w(o) === 'out' || w(o) === 'out of', inBunker = cur && cur.lie === 'bunker' || from === 'bunker' || !cur && t === 'splashed' && ['onto', 'on', 'to'].includes(next) && person === 'self';
         const ofLie = out && w(o + 1) === 'of' ? LIE.get(w(skip(o + 2, set('the, that, a, my')))) : null;
         if ((out || inBunker && /^splash|^expl/.test(t)) && ofLie !== 'ob' && (['splashed', 'splash', 'exploded'].includes(t) || inBunker || ofLie === 'bunker') && completed(T, i)) { open(i, 'sand', { fromLie: 'bunker' }); if (out) { mark(i, o); i = o; } else mark(i); continue; }
       }
@@ -315,6 +315,8 @@
         if (full && cur.verb && !cur.club && !cur.out && !ended(cur) && cur.total == null && (!joined || /^(teed|tee|went)|^(used|took|grabbed)$/.test(cur.verb))) { cur.verb = t; if (q) cur.strike = q; mark(i); continue; }
         // One event, one stroke. After "8 iron 133", a verb with no "I", no "and", no club and no break says what that ball did.
         if (full && ahead < 0 && cur.club && !ended(cur) && !joined && !it && !T.slice(cur.last + 1, i).some(x => x.p || L.SELF.has(x.t)) && cur.at < i && T[cur.at].stmt === tk.stmt) { if (q && !cur.strike && !LIE.has(n)) cur.strike = q; mark(i); continue; }
+        // "Finally hit one", "hit it well", once the shot has been told: talk about that shot.
+        if (full && ended(cur) && ahead < 0 && !joined && ['one', 'it', 'that'].includes(next) && !ownFacts(i + 1) && !L.SELF.has(prev) && !cur.out && !(q && it && T[i + 2] && !T[i + 2].p && L.SOFT_BREAK.has(w(i + 2)))) { mark(i, i + 1); continue; }
         // "Gap wedge 104 and stuck it on the green": a placing verb says where the shot just told ended up.
         if (full && ahead < 0 && cur.club && !ended(cur) && !cur.verb && cur.total != null && PLACED.has(t) && next === 'it' && !['then', 'and then'].includes(prev) && !L.SELF.has(prev)) { cur.verb = t; mark(i); continue; }
         const strikeOnly = SELECT.has(t) && q && !(MISS.has(w(ahead + 1)) || MISS.has(w(ahead + 2)) || it);
@@ -381,7 +383,7 @@
       if (s.kind === 'putt' && s.aims && s.made) for (const a of s.aims) attempts.delete(a);
       if (s.kind === 'full' && s.fromLie === 'bunker' && !s.club) s.kind = 'sand';
       // "Pitched out with a 7 iron, 40 yards to the fairway": getting back in play is a full stroke, not a chip.
-      if (s.kind === 'chip' && s.club && s.lie === 'fairway' && !/Wedge/.test(s.club.club)) { s.kind = 'full'; s.verb = 'pitched'; }
+      if (s.kind === 'chip' && s.club && s.lie === 'fairway') { s.kind = 'full'; s.verb = 'pitched'; }
     }
 
     // Evidence: a club with no swing verb is a stroke only as a clean fragment ("7 iron", "driver 230 fairway") or
