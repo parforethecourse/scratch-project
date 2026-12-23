@@ -137,7 +137,7 @@ Memory is the whole test program, model included. The rules alone saved wrong st
 
 "Hole one" keeps the score and adds any new details. A whole hole told after only its putts now joins them instead of counting them twice.
 
-**Tests.** `repeated-score.test.cjs`: every pair of 20 ways to say a 3, 4 or 5, 14 single cases, and a normal nine-hole round of pars with no questions. Suite 710 of 710, app 204 of 204, Ben's log 0 of 15 questions.
+**Tests.** `repeated-score.test.cjs`: 20 ways to say a 3, 4 or 5, paired with every way to say the same score, 15 single cases, and a normal nine-hole round of pars with no questions. Suite 710 of 710, app 204 of 204, Ben's log 0 of 15 questions.
 
 **Cost.** Entering several equal scores in a row within two minutes, without naming holes, now asks each time. Four labelled phrases with that timing moved from saved to asked. The labels still hold once the hole is named.
 
