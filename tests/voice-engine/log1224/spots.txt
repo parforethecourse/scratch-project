@@ -1,0 +1,15 @@
+Yardage worked out from two spoken distances to the hole (Ben, 2026-12-24: straight shots). Written before the engine change, run once at the end. card at the end | memos split by " > "
+1 7 Iron 150 @1|I hit my 7 iron > I was at 200 yards and now I'm at 50 yards
+1 7 Iron 150 @1|I'm hitting my 7 iron > I was at 200 now I'm at 50
+1 7 Iron 150 @1|I was at 200, hit my 7 iron, and now I'm at 50
+1 7 Iron 150 @1|hit my 7 iron > okay I had 200 and now I've got 50 left
+1 7 Iron 155 @1|hit my 7 iron > I was at 200 and now I'm at 50 I hit my 7 iron 155
+1 7 Iron @1|hit my 7 iron > now I'm at 50 yards
+1 7 Iron @1|hit my 7 iron > I was at 200 yards
+1 Driver 230, 7 Iron 145 @1|driver 230 > hitting 7 iron > I was 160 out and now I'm 15 yards out
+1 Driver 230, 7 Iron 150 @1|driver 230 > I'm at 200 hitting 7 iron > now I'm at 50
+1 Driver 230, 7 Iron 150 @1|driver 230 > I'm at 200 yards > hit my 7 iron > now I'm at 50 yards
+1 7 Iron @1|hit my 7 iron > I was at 50 and now I'm at 200
+1 8 Iron 143 @1|hit my 8 iron > I was at 150 now I'm 20 feet from the pin
+empty @1|I was at 200 and now I'm at 50
+1 Driver 240, 7 Iron 150 @1|driver 240 > 7 iron 150 > I was at 200 and now I'm at 50
