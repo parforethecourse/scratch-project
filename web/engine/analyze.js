@@ -188,6 +188,7 @@
    */
   function fixSpeech(text, soundAlike) {
     text = text
+      .replace(/\b(\w+(?:\s+\w+){3,})[\s,.]+\1(?=[\s.!]*$)/i, '$1') // the phone wrote the same words down twice
       .replace(/\b(should|could|would|might|must)(?:['’]ve|ve|a)\b/gi, '$1 have')
       .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
       .replace(/\b(my|a|the|his|her|hit|hitting|with|grab|grabbed|pull|pulled|use|used)\s+([3-9])00\b(?!\s*(?:yards?|yds|feet|foot|ft|meters?|metres?|m)\b)/gi, (_, w, n) => `${w} ${n} iron`)
@@ -203,12 +204,64 @@
       .replace(/\b(one|two|three|four|five|[1-5])[ -]puts?\b/gi, (_, n) => `${n} putts`)
       // "wood" heard as "would" (the silent L defeats phonetic codes): only right after a club number.
       .replace(/\b([2-9]|three|four|five|seven|nine)\s+would\b(?!\s+(?:you|i|he|she|we|they|it|be|have|like|love|do|rather|that|not|never|ya|y'all)\b)/gi, (_, n) => `${n} wood`);
-    return soundAlikes(wedges(text), soundAlike);
+    return soundAlikes(wedges(putts(places(text))), soundAlike);
   }
+
+  const HOLING = new Set(['made', 'make', 'missed', 'miss', 'sank', 'sunk', 'drained', 'holed', 'canned', 'buried', 'lipped']);
+  const COUNTING = new Set([...HOLING, 'took', 'hit', 'needed']), DETS = new Set(['my', 'the', 'a', 'that', 'his', 'her']);
+  const GREEN_ADJ = new Set(['long', 'short', 'little', 'easy', 'tough', 'foot', 'footer', 'last', 'next']);
+  const codesOf = (w) => doubleMetaphone ? doubleMetaphone(w.replace(/[^a-z]/g, '')) : [];
+  /** Heard as "part", "pet", "pot", "plate": P, maybe L or R, then T. "But" only as the memo's last word, where no conjunction can stand. */
+  const puttSound = (w, last) => !!w && (/^p/.test(w) && !/y$/.test(w) || last && w === 'but') && !(L.RESULT_NOUNS[w] != null) && codesOf(w).some(c => /^P[RL]?T$/.test(c));
+
+  /**
+   * "Putt" by its place in the sentence: what was made or missed is a putt ("missed my first pet", "made my birdie part"),
+   * and so is what is counted or listed after it. The word itself only has to sound like one.
+   */
+  function putts(text) {
+    if (!doubleMetaphone) return text;
+    text = text.replace(/\b(?:threw|through|free|tree)[ -]putt?ed\b/gi, 'three putted').replace(/\b(?:to|too)[ -]putt?ed\b/gi, 'two putted');
+    const M = [...text.matchAll(/[A-Za-z0-9][\w'-]*/g)], W = M.map(m => m[0].toLowerCase()), fix = new Map();
+    const ordinal = (w) => L.ORDINALS.includes(w) || /^\d+(st|nd|rd|th)$/.test(w || ''), small = (w) => /^[1-9]$/.test(w || '') || L.UNITS.slice(1, 10).includes(w);
+    const parSound = (w) => !!w && w !== 'par' && /^p/.test(w) && codesOf(w).includes('PR');
+    const free = (i) => W[i + 1] !== 'of'; // "a pot of coffee"
+    let told = false;
+    for (let i = 0; i < W.length; i++) {
+      const list = told && ['and', 'then', 'but'].includes(W[i]);
+      if (HOLING.has(W[i]) || list) {
+        let j = i + 1, slot = false; const par = [];
+        if (DETS.has(W[j])) { j++; slot = !list; }
+        for (; j < W.length; j++) {
+          if (ordinal(W[j]) || L.RESULT_NOUNS[W[j]] != null || !list && GREEN_ADJ.has(W[j]) || /^\d+$/.test(W[j]) && ['foot', 'footer'].includes(W[j + 1])) slot = true;
+          else if (slot && parSound(W[j]) && j + 1 < W.length) par.push(j);
+          else break;
+        }
+        if (HOLING.has(W[i])) told = told || ['putt', 'putts'].includes(W[j]);
+        if (slot && free(j) && puttSound(W[j], j === W.length - 1)) { fix.set(j, 'putt'); par.forEach((k, n) => fix.set(k, n ? '' : 'par')); told = true; i = j; continue; }
+      }
+      if (small(W[i]) && /s$/.test(W[i + 1] || '') && free(i + 1) && puttSound(W[i + 1].replace(/s$/, '')) && (told || COUNTING.has(W[i - 1]))) fix.set(i + 1, 'putts');
+    }
+    let out = '', at = 0;
+    M.forEach((m, i) => { if (!fix.has(i)) return; out += text.slice(at, m.index) + fix.get(i); at = m.index + m[0].length; });
+    return out + text.slice(at);
+  }
+
+  /** "Tee" written as T, "hole" written as whole, "wait for" written as weight for: each only where nothing else can stand. */
+  function places(text) {
+    const n = `(?:1[0-8]|[1-9]|${L.UNITS.slice(1, 19).join('|')})`;
+    return text
+      .replace(/\b(off|from|on)((?:\s+the)?)\s+T\s?(\d{2,3})\b/g, '$1$2 tee $3')
+      .replace(/\bweight\s+for\b/gi, 'wait for')
+      .replace(new RegExp(`(^|\\b(?!the\\b)[a-z']+\\s+)whole(?=\\s+(?:number\\s+)?${n}\\b(?!\\s+(?:yards?|feet|holes|days?|[a-z]+s)\\b(?<!\\bwas)))`, 'gi'), '$1hole')
+      .replace(/\b(previous|last|prior|this|that|next)\s+whole\b(?=\s*(?:$|[.,!?;:]|(?:on|i|i'm|my|was|it|we|the|and|hit|with|for)\b))/gi, '$1 hole');
+  }
+  /** "Off the T2 154 yards": the tee took a digit of the distance, so how far it went is not known. */
+  const splitTee = (text) => { const out = text.replace(/\b(off|from)((?:\s+the)?)\s+T\s?\d\s+\d{2,3}(?:\s+yards?)?\b/g, '$1$2 tee'); return { text: out, lost: out !== text }; };
 
   /** "Sand wedge" heard as "sandwich": only as what a stroke was hit with. "Had a sandwich" and "grabbed a sandwich" are lunch. */
   function wedges(text) {
     return text.replace(/\bsandwich\b/gi, (word, at) => {
+      const far = /^sandwich\s+(\d{2,3})\b(?!\s*(?:dollars|bucks|cents|minutes))/i.exec(text.slice(at)); if (far && +far[1] >= 20) return 'sand wedge'; // lunch has no yardage
       const w = text.slice(0, at).toLowerCase().split(/[^a-z']+/).filter(Boolean);
       while (w.length && ['my', 'a', 'the', 'with', 'it', 'that', 'one', 'using', 'on', 'out', 'up', 'then', 'another'].includes(w[w.length - 1])) w.pop();
       const verb = w[w.length - 1], food = ['took', 'grabbed', 'used', 'lost', 'put', 'sent', 'got', 'killed', 'destroyed', 'crushed', 'murdered', 'cut'];
@@ -278,10 +331,52 @@
     return last ? out + text.slice(last) : text;
   }
 
+  /**
+   * "I'm hitting my 7 iron", "going with driver here": the club, said as it is hit. How far it went is known later, at the ball.
+   * Only when that is the whole memo; anything told beside it is read as before.
+   */
+  const ABOUT_TO = /^((?:(?:ok|okay|all right|alright|so|now|and|then|actually|no|well|yeah)[\s,]+)*)(?:(?:i'm|im|i am|i'll be)\s+)?(?:hitting|using|playing|swinging|going with|going|teeing off with|pulling)\s+(?=(?:my|a|the)?\s*\S)/i;
+  const JUST_NOW = /[\s,]+(?:here|now|this time|from here|off the tee|on this one|for this one|into the green)[\s.!]*$/i;
+  /**
+   * "I was at 200 and now I'm at 50": where the golfer stood, before and after, as distances to the hole. Both numbers come out
+   * of the memo, so neither is taken for a hole, a score or the length of a shot. One alone is taken only when it is said with
+   * "at" or "out" and cannot be a hole number; every other way of saying where the ball is stays with the stroke (shots.js).
+   */
+  const SPOT = (() => {
+    const tail = "\\s*(yards?|yds?|meters?|metres?|feet|foot|ft)?(?:\\s+(?:out|left|away|to go))?(?:\\s+(?:from|to)\\s+(?:the\\s+)?(?:pin|hole|flag|green|cup|middle|center))?(?=\\s*(?:$|[.,!?;:]|(?:and|so|now|i|i'm|i've|but|then|hit|hitting|with|here|in|on|going|using)\\b))";
+    const lead = "(?:\\b(?:and|but|so|then)\\s+)*", fill = "(?:(?:at|about|around|like|only|just|sitting|down to|out)\\s+)*";
+    return { before: new RegExp(`${lead}\\b(?:i|we)\\s+(was|were|had|started)\\s+(${fill})(\\d{1,3})\\b${tail}`, 'i'),
+      now: new RegExp(`${lead}(?:\\bnow\\s+)?(?:\\b(?:i'm|im|i am|i've got|i have|i've|i got|we're)\\s+(?:now\\s+)?|\\bnow\\s+)(${fill})(\\d{1,3})\\b${tail}`, 'i') };
+  })();
+  const yards = (n, unit) => /^f/i.test(unit || '') ? Math.round(n / 3) : Number(n);
+  function spots(text) {
+    const b = SPOT.before.exec(text), rest = b ? text.slice(0, b.index) + ' ' + text.slice(b.index + b[0].length) : text, a = SPOT.now.exec(rest);
+    const before = b && Number(b[3]) > 20 ? yards(b[3], b[4]) : null, now = a ? yards(a[2], a[3]) : null, alone = (m) => /\b(at|out|away)\b/i.test(m[0]) && (Number(m[m.length - 2]) > 20 || /^[ym]/i.test(m[m.length - 1] || ''));
+    if (before != null && a) return { before, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
+    if (before != null && alone(b)) return { before, now: null, text: rest };
+    if (!b && a && alone(a)) return { before: null, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
+    return null;
+  }
   function analyze(text) {
+    const order = String(text || '').replace(/[’]/g, "'"), found = spots(order);
+    if (!found) return whole(order);
+    const left = found.text.replace(/\s+/g, ' ').replace(/^[\s,.;]+|[\s,.;]+$/g, ''), f = whole(left);
+    if (f.shots.length > 1 || f.results.length) return whole(order); // a longer recap is read as before
+    return { ...f, spots: { before: found.before, now: found.now }, bareSpots: !f.shots.length };
+  }
+  function whole(text) {
+    const said = String(text || '').trim();
+    if (ABOUT_TO.test(said)) {
+      const f = read(said.replace(JUST_NOW, '').replace(ABOUT_TO, '$1I hit ')), s = f.shots[0];
+      const plain = f.tokens.every(t => t.p || t.used || t.role === 'club' || L.INTERJECTIONS.has(t.t) || ['i', 'hit', 'my', 'a', 'the', 'now', 'then', 'and', 'so', 'no', 'actually', 'well', 'yeah', 'one', 'wedge', 'driver'].includes(t.t) || L.NAMED_CLUBS[t.t] != null);
+      if (f.shots.length === 1 && s.club && s.club !== 'Putter' && s.total == null && !Object.keys(s.detail || {}).length && plain && !f.unexplained.length && !f.results.length && !f.holes.length && !f.open.length && !f.scope) return { ...f, text: said, announced: s.club };
+    }
+    return read(text);
+  }
+  function read(text) {
     const soundAlike = [];
     const order = AC.command(String(text || '').normalize('NFC')); // "save it" at the end is an order, not part of the report
-    text = fixSpeech(order.text, soundAlike);
+    const tee = splitTee(order.text); text = fixSpeech(tee.text, soundAlike);
     const open = AC.read(text);
     // What the words govern, before what they say: remarks beside the report come out, a plan or a "cancel that" stops it.
     const heard = text, scope = SC.read(text, tokenize(text)); text = scope.text;
@@ -293,7 +388,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, heard, open, saveIt: order.save, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
+      text, heard, open, ownDoubt: AC.doubts(open, heard), saveIt: order.save, lostDistance: tee.lost, refused: !!order.refused, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
@@ -756,7 +851,7 @@
     const plain = body.some(x => TAKE_BACK.has(x)), pair = body.some(x => TAKE.has(x)) && body.some(x => AWAY.has(x));
     return (plain || pair) && body.every(x => TAKE_BACK.has(x) || TAKEN.has(x) || (pair && (TAKE.has(x) || AWAY.has(x)))) && (body.length > 1 || body[0] === 'undo');
   }
-  const START = words("start, starting, started, begin, beginning, began, teeing"), SKIP = words('skip, skipping, skipped'), NOW_ON = words("now, moved, moving, moved on, heading, headed, playing, i'm, we're, im, onto, already");
+  const START = words("start, starting, started, begin, beginning, began, teeing"), RESUME = words('play, playing, resume, continue, continuing, pick'), SKIP = words('skip, skipping, skipped'), NOW_ON = words("now, moved, moving, moved on, heading, headed, playing, i'm, we're, im, onto, already");
   const GO = words('go, going, head, heading, headed, jump, jumping, move, moving, moved, went, straight, over');
   /** Where play is, said out loud: "starting on hole five", "we're on hole four now", "skipping two". */
   function movesIn(frame, T) {
@@ -776,6 +871,9 @@
       if (unplayed && !h.bare) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
       else if (has(s, SKIP) && (!h.bare || prev.some(t => SKIP.has(t.t)))) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
       else if (has(s, START) && (!h.bare || prev.some(t => ['on', 'at', 'from', 'with'].includes(t.t)))) out.push({ kind: 'start', hole: h.hole, quote: h.quote });
+      // "Play from hole two", "I am on hole two".
+      else if (!h.bare && prev.some(t => t.t === 'from') && has(s, RESUME)) out.push({ kind: 'start', hole: h.hole, quote: h.quote });
+      else if (!h.bare && T.slice(Math.max(0, h.at - 4), h.at).some((t, k, l) => ['i', 'we'].includes(t.t) && l[k + 1] && ['am', 'are'].includes(l[k + 1].t)) && !frame.history.length) out.push({ kind: 'at', hole: h.hole, quote: h.quote });
       else if (!h.bare && has(s, NOW_ON) && !frame.history.length) out.push({ kind: 'at', hole: h.hole, quote: h.quote });
     }
     return out.length === 1 ? out : [];

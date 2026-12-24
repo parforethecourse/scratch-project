@@ -8,7 +8,7 @@
  * other parts leave out as a remark can be forgotten here.
  *
  *   read(text, repaired)   words that are open, [] when there are none. `repaired`: heard words analyze.js read as golf words
- *   command(text)          { text, save }: "save it" at the end, spoken as an order of its own, taken off the memo
+ *   command(text)          { text, save, refused }: "save it" at the end, spoken as an order of its own, taken off the memo
  */
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
@@ -46,10 +46,20 @@
   const wordsOf = (text) => String(text).toLowerCase().replace(/[’]/g, "'").split(/[^a-z0-9']+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
   const number = (w) => /^\d{1,3}$/.test(w || '') || L.UNITS.includes(w) || L.TENS[w] != null || /^\d+(st|nd|rd|th)$/.test(w || '');
 
+  /** Words that may stand between a refusal or a wish and its "save it": "don't ever save it", "to just save it". */
+  const BETWEEN = (w) => w !== 'only' && /ly$/.test(w || '') || ['you', 'dare', 'ever', 'even', 'just', 'quite', 'somehow'].includes(w);
+  const TOLD = set('say says said'), REFUSE = set(`don't dont never not`);
+
+  /** `text` without the closing order. `save`: it was one. `refused`: the golfer said not to. */
   function command(text) {
     const m = String(text).match(SAVE); if (!m) return { text, save: false };
-    const before = text.slice(0, m.index), last = wordsOf(before), prev = last.at(-1) === 'you' && !['thank', 'can', 'could', 'will', 'would'].includes(last.at(-2)) ? last.at(-2) : last.at(-1);
-    if (/\?\s*$/.test(text) || prev && NOT_AN_ORDER.has(prev) && !/[.,!?;:]\s*$/.test(before + m[1])) return { text, save: false };
+    const before = text.slice(0, m.index), W = wordsOf(before.split(/[.,!?;:]/).pop());
+    if (/\?\s*$/.test(text)) return { text, save: false };
+    if (!/[.,!?;:]\s*$/.test(before + m[1])) {
+      let i = W.length - 1; while (i >= 0 && BETWEEN(W[i])) i--;
+      const prev = W[i], asked = W[i + 1] === 'you' && ['can', 'could', 'will', 'would'].includes(prev); // "can you save it"
+      if (prev && !asked && (NOT_AN_ORDER.has(prev) || TOLD.has(prev) || ['me', 'us'].includes(prev) && ['tell', 'tells', 'told'].includes(W[i - 1]))) return { text, save: false, refused: REFUSE.has(prev) && !['i', 'we', 'he', 'she', 'they'].includes(W[i - 1]) };
+    }
     return { text: before.trim() ? before : 'save it', save: true };
   }
 
@@ -75,5 +85,8 @@
     });
     return open;
   }
-  return Object.freeze({ read, command });
+  /** Is one of the open words the golfer's own doubt about the report ("I might be wrong", "unless I forgot a stroke")? */
+  const OWN_DOUBT = new Set([...single(L.HEDGE), ...set('wrong off recount miscounted forgot forget unless')].filter(w => !['kind', 'sort', 'of', 'or', 'like', 'pretty'].includes(w)));
+  const doubts = (open, text) => open.some(w => OWN_DOUBT.has(w)) || /\bnot (?:really |too |so |quite )?sure\b|\bi could be (?:off|wrong)\b/i.test(text);
+  return Object.freeze({ read, command, doubts });
 });

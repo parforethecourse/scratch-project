@@ -192,7 +192,7 @@
     log('you', text);
     lastHeard = { text, channel: 'typed', answering: !!engine.pending };
     const cur = (await store.load(OWNER, ROUND)).cursor;
-    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', text, startedAt, promptId: engine.pending?.id ?? null, cursorAtCapture: cur });
+    const o = await engine.handle({ id: 'c' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'typed', tapped: true, text, startedAt, promptId: engine.pending?.id ?? null, cursorAtCapture: cur });
     await reply(o);
   }
   $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
@@ -221,14 +221,14 @@
       onText: (text) => {
         over(); log('you', text);
         lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
-        first = engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur });
+        first = engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', tapped: !handsFree, text, startedAt, promptId: promptAtStart, cursorAtCapture: cur });
         first.then(reply);
       },
       // The phone finished the sentence after we had stopped waiting. If the first part saved nothing, hear the whole.
       onLate: async (text) => {
         const r = await first; log('you', text + ' (finished late)');
         if (!r || r.kind !== 'read') return status('The end of that came in late. Nothing more was saved: "' + text + '"', 'error');
-        engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
+        engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', tapped: !handsFree, text, startedAt, promptId: promptAtStart, cursorAtCapture: cur }).then(reply);
       },
       onEnd: () => { over(); if (handsFree) setTimeout(listen, 250); else status('Idle.'); },
       onError: (code) => {

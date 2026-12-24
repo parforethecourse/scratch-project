@@ -362,6 +362,8 @@
           !!c0 && c0.kind === 'full' && !ended(c0) && T[c0.at].stmt === tk.stmt && ['the', 'a'].includes(leftTok) && !['from', 'off', 'over', 'past', 'across', 'near', 'by', 'behind', 'next to', 'beside', 'toward', 'towards', 'out of', 'of', 'missed', 'around', 'under', 'short', 'at', 'cleared', 'carried'].includes(w(i - 2));
         const adjacent = c0 && c0.last >= i - 2;
         if (lie === 'fairway' && ['middle', 'center', 'centre'].includes(t) && next === 'of') { mark(i); continue; }
+        // "Long, on the other side of the green", "over the back of the green": past it, not on it.
+        if (lie === 'green' && c0 && c0.miss === 'long' && leftTok === 'the' && w(i - 2) === 'of' && (w(i - 3) === 'back' || w(i - 3) === 'side' && ['other', 'far', 'back', 'opposite'].includes(w(i - 4)))) { c0.near = true; mark(w(i - 3) === 'side' ? i - 4 : i - 3, i); continue; }
         if ((t === 'hazard' || t === 'water' || t === 'drink') && !prep && !adjacent) continue;
         if (next === 'shot') { mark(i, i + 1); i++; continue; }                                  // "the sand shot"
         if (lie === 'fairway' && LIE.has(next)) { mark(i); continue; }                            // "fairway bunker"

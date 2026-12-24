@@ -110,6 +110,11 @@
     const may = (a) => moved.has(a.id) ? kind !== 'answer' || asked.has(a.id) : unsettled(a) || COUNTS.has(a.type) && (kind !== 'answer' || o.recount);
     return d.removed.every(may) ? null : 'removes_a_stroke';
   }
+  /** The hole play came from: the one just finished, or the one before the open hole. */
+  function previousHole(c) {
+    if (!c.cursor) return null;
+    return c.lastAdvance && c.lastAdvance.to === c.cursor ? c.lastAdvance.from : c.cursor > 1 ? c.cursor - 1 : null;
+  }
   /** Why this event may not touch its hole, or null. `c` is the card as it stands when the event is applied. */
   function authorize(c, e, source, o = {}) {
     const a = e.auth;
@@ -123,6 +128,8 @@
         if (c.complete) return 'round_complete';
         return e.hole !== c.cursor ? 'not_current' : d ? transition(a.kind, d, o, closed) : null;
       case 'spoken_hole': return !mentionsHole(a.quote, e.hole) ? 'unproven_hole' : d ? transition(a.kind, d, o, closed) : null;
+      // "On the previous hole": what is said of a stroke already there, never a new one or the score, and only the hole the card itself says came before.
+      case 'previous_hole': return !/^(previous|last|prior) hole$/.test(a.quote || '') || previousHole(c) !== e.hole || !d ? 'unproven_hole' : d.added.length || d.removed.length || d.settled.length ? 'closed_hole' : null;
       case 'answer': {
         const g = liveGrant(o, a, e, 'answer');
         if (!g) return 'no_grant';
@@ -391,5 +398,5 @@
 
   function reject(reason) { return { status: 'rejected', reason }; }
 
-  return Object.freeze({ newCard, toEvents, beforeImage, apply, preview, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, holeStats, authorize, mentionsHole, EXPLICIT_YES });
+  return Object.freeze({ newCard, toEvents, beforeImage, apply, preview, undo, invariant, reconcile, cardDigest, digest, stable, isClosed, nextOpen, totals, holeTotals, holeStats, authorize, mentionsHole, previousHole, EXPLICIT_YES });
 });
