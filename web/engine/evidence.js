@@ -86,7 +86,7 @@
     if (frame.leadingDeny) return says && !denies && real ? 'unclear' : false;
     if (!real) return lead ? 'unclear' : null;
     if (denies) return false;
-    const extra = words(frame).some(t => !YES.has(t.t) && !GLUE.has(t.t) && !L.INTERJECTIONS.has(t.t) && !L.MULLIGAN_WORDS.has(t.t) && t.role !== 'club' && !L.NAMED_CLUBS[t.t] && !["doesn't", "didn't", 'mully', 'does', 'not'].includes(t.t));
+    const extra = !frame.mulligans.some(m => m.said) && words(frame).some(t => !YES.has(t.t) && !GLUE.has(t.t) && !L.INTERJECTIONS.has(t.t) && !L.MULLIGAN_WORDS.has(t.t) && t.role !== 'club' && !L.NAMED_CLUBS[t.t] && !["doesn't", "didn't", 'mully', 'does', 'not'].includes(t.t));
     if (says) return extra ? 'unclear' : true;
     if (frame.results.length || frame.shots.length || frame.putts.length || frame.chipMentions.length || frame.putterSwings.length) return null;
     if (casual) return YES.has(lead) && !extra ? true : 'unclear';

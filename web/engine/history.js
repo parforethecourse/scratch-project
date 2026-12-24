@@ -5,7 +5,8 @@
  *   replay      a mulligan: kept, never a stroke
  *   unresolved  told, but waiting for the golfer: why 'replay' (was that a mulligan?), 'hole' (this hole or the next?),
  *               'next' (the golfer said it was on the next hole; it moves when this hole gets its score) or
- *               'tally' (the strokes and the score told with them disagree)
+ *               'tally' (the strokes and the score told with them disagree) or 'words' (told with words that have no
+ *               role, account.js: outside the count, holding up nothing, until "save it" or a yes)
  *   announced   type mulligan only: "taking a mulligan", said before the swing. Not a stroke; the next swing uses it up
  *
  * Shots, putts, chips, penalties, their details and the stroke count are always worked out from that list by view().
@@ -35,7 +36,8 @@
   const distance = (s) => s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {};
   const counted = (acts) => acts.filter(a => a.status === 'counted');
   const count = (acts) => counted(acts).length;
-  const unresolved = (acts, why) => acts.filter(a => a.status === 'unresolved' && (!why || a.why === why));
+  /** Strokes waiting on a question. Those held for their words are only listed when asked for by name. */
+  const unresolved = (acts, why) => acts.filter(a => a.status === 'unresolved' && (why ? a.why === why : a.why !== 'words'));
   /** Everything that was hit, whatever its status. */
   const strokes = (acts) => acts.filter(a => a.type !== 'mulligan');
   const announced = (acts) => acts.find(a => a.type === 'mulligan') || null;
@@ -76,7 +78,7 @@
 
   /** What follows from the order: sand after a bunker, a first putt from where the ball stopped, a miss before another putt. */
   function derive(acts) {
-    const live = acts.filter(a => a.status !== 'replay' && a.type !== 'mulligan');
+    const live = acts.filter(a => a.status !== 'replay' && a.type !== 'mulligan' && a.why !== 'words');
     live.forEach((a, k) => {
       const p = live[k - 1];
       if ((a.type === 'swing' || a.type === 'chip') && a.fromGuess) { delete a.fromLie; delete a.fromGuess; }
@@ -237,7 +239,7 @@
       if (!a || typeof a.id !== 'string' || !a.id || ids.has(a.id)) return 'act_id';
       ids.add(a.id);
       if (!TYPES.includes(a.type) || !['counted', 'replay', 'unresolved', 'announced'].includes(a.status) || (a.type === 'mulligan') !== (a.status === 'announced')) return 'act_type';
-      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally'].includes(a.why)) return 'act_why';
+      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally', 'words'].includes(a.why)) return 'act_why';
       if (!(a.club == null || typeof a.club === 'string')) return 'shot';
       if (a.total != null && !(a.total > 0 && a.total < 1000)) return 'shot';
     }

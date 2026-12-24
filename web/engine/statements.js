@@ -40,7 +40,10 @@
     const WHERE = set('over there, over here, back there, there, here, in front, ahead, behind us, next to us');
     const next = (i) => { let j = i + 1; if (PEOPLE.has(w(i))) while (WHERE.has(w(j))) j++; while (at(j) && (ADVERB.has(w(j)) || /^[a-z]{3,}ly$/.test(w(j)))) j++; return j; };
     const isFact = (i) => { const k = T[i]; return !k.p && (k.role != null && !['streak', 'unexplained', 'time', 'history', 'quantity', 'modifier', 'idiom'].includes(k.role) || L.RESULT_NOUNS[k.t] != null || L.RESULT_VERBS[k.t] != null || L.NAMED_CLUBS[k.t] != null || L.PUTT_WORDS.has(k.t) || L.CHIP_WORDS.has(k.t) || L.PENALTY_WORDS.has(k.t) || L.ACE.has(k.t)); };
-    const unknown = (i) => { const k = at(i); return !!k && /^[a-z]+$/.test(k.t) && k.t.length > 1 && !k.role && !known(k.t); };
+    // A name can be any word golf does not know, except one that is built like an adverb or a finished action
+    // ("absolutely", "settled", "escaped"), unless it is one of the few names built that way.
+    const NAME_LIKE = /^(beverly|kimberly|emily|ashly|mo\w*med|mu\w*med|ah\w*ed|jared|\w*fred|\w*alfred)$/;
+    const unknown = (i) => { const k = at(i); return !!k && !(k.t.length >= 6 && /(ly|ed)$/.test(k.t) && !NAME_LIKE.test(k.t)) && /^[a-z]+$/.test(k.t) && k.t.length > 1 && !k.role && !known(k.t); };
 
     /** The subject whose verb phrase starts here: { actor, from } or null. */
     function subject(i) {
@@ -57,6 +60,7 @@
       // "Mike with a birdie", "nice par Mike", "good birdie buddy"
       if (unknown(i) && (!at(i - 1) || JOIN.has(w(i - 1))) && ['with', 'for'].includes(w(i + 1)) && at(i + 2) && (T.slice(i + 2, i + 5).some(x => L.RESULT_NOUNS[x.t] != null))) return { actor: 'other', from: i };
       if (PEOPLE.has(t) && !(t === 'guys' && !DET.has(w(i - 1))) && !(t === 'dude' && !DET.has(w(i - 1))) && !(t === 'man' && !DET.has(w(i - 1)) && !DET.has(w(i - 2))) && (does || BASE.has(w(v)) && L.RESULT_NOUNS[w(v)] == null)) return { actor: w(i + 1) === 'and' ? 'group' : 'other', from: DET.has(w(i - 1)) ? i - 1 : DET.has(w(i - 2)) ? i - 2 : i };
+      if (unknown(i) && does && w(v + 1) === 'my' && !(i > 0 && /^[A-Z]/.test(T[i].raw))) return null; // "absolutely nuked my driver": the golfer's own
       if (unknown(i) && does && !['will', 'would', 'could', 'can', 'may', 'might', 'should', 'who'].includes(w(v))) {
         // "Wind is howling", "the cart went": a thing can be or go. Only a person makes, hits or scores.
         const thing = /^(is|was|went|has|came|ran|fell|left|landed|rolled|started|set|kept|needed)$/.test(w(v)) || /ed$/.test(w(v)) && L.RESULT_VERBS[w(v)] == null && !S.SWING.has(w(v)) && !L.PUTT_WORDS.has(w(v)) && !L.CHIP_WORDS.has(w(v)) && !PAST.has(w(v));

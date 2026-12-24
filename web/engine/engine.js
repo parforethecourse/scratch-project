@@ -38,6 +38,10 @@
     const newId = cfg.newId || (() => `v${now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     /** The open question: { id, issuedAt, armedAt, version, cursor, question, grant, savedFirst }. */
     let pending = null, context = null;
+    /** The last stroke whose club or distance was not understood: { id, what }. */
+    let missed = null;
+    /** The count was just said after a holed putt: { version }. */
+    let soFar = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -82,15 +86,31 @@
       if (!text) return out('read', 'empty', null);
       let frame = EV.check(A.analyze(text));
 
-      const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length;
+      const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length && !frame.unexplained.length;
+      // "Save it", with no question open: the strokes held on this hole count.
+      if (!pending && bareYes && frame.saveIt) { const d = D.saveHeld(card); if (d) return act(d, card, c, {}); }
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
         if (r) frame = r.fresh;
         pending = null;
         if (late && bareYes) return out('reject', 'nothing_to_confirm', null);
-      } else if (bareYes) return out('reject', 'nothing_to_confirm', null);
-      return fresh(frame, text, c, card);
+      } else if (bareYes) return out('reject', 'nothing_to_confirm', soFar && soFar.version === card.version ? `Say the score to finish hole ${card.cursor}.` : null); // "yes" to "That's 5."
+      // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
+      const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
+      if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
+      return owned(await fresh(frame, text, c, card), frame, card);
+    }
+
+    /** Nothing heard is dropped in silence: a club said with its distance is on the card, or the golfer is told it is not. */
+    function owned(r, frame, card) {
+      if (!(frame.told || []).length || frame.scope || frame.wish || frame.moods.length || frame.question || frame.othersNamed || Object.values(frame.subjects).some(s => s === 'other' || s === 'group')) return r;
+      if (r.kind !== 'commit' && !(r.kind === 'read' && !r.say)) return r;
+      const on = Object.values((r.card || card).holeData).flatMap(h => H.actsOf(h)).filter(a => a.type === 'swing' || a.type === 'chip');
+      const lost = frame.told.filter(t => !on.some(a => [a.total, a.fromYd, a.pinYd, a.aboutYd].includes(t.total)));
+      if (!lost.length) return r;
+      const names = [...new Set(lost.map(t => `the ${frame.heard.slice(t.s, t.e)} ${t.total}`))].join(' and ');
+      return { ...r, say: `${r.say ? r.say + ' ' : ''}I didn't get ${names}. Please say it again.`, dropped: lost };
     }
 
     // ---------------------------------------------------------------- words said while a question is open
@@ -144,7 +164,7 @@
       return act(d, card, c, {});
     }
 
-    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking });
+    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed });
 
     async function withProposal(d, text, card, c) {
       const hole = d.hole, par = card.holeData[hole]?.par ?? null;
@@ -165,7 +185,7 @@
       if (!QUESTIONS.includes(d.kind)) return { kind: d.kind, reason: d.reason, say: d.say ?? null, decision: d };
       let saved = null;
       if (d.save && d.save.length) { // what is certain is saved before the question is asked
-        saved = await commit({ kind: 'commit', reason: 'recognised', changes: d.save }, card, c, grants);
+        saved = await commit({ kind: 'commit', reason: 'recognised', changes: d.save, unheard: d.unheard }, card, c, grants);
         if (saved.kind !== 'commit' || !saved.card) return saved;
         card = saved.card;
       }
@@ -203,6 +223,14 @@
       const diff = DL.between(card, res.card), changed = DL.speak(diff);
       let said = [own && d.kind !== 'pending_par' ? d.say : null, changed ? `${changed}. ${DL.onlyWaiting(diff) ? '' : 'Saved.'}`.trim() : own || d.kind === 'pending_par' ? null : 'Already have that.', movedTo ? `Now on hole ${movedTo}.` : null].filter(Boolean).join(' ');
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
+      const strokes = Object.values(res.card.holeData).flatMap(h => H.actsOf(h)).filter(a => a.src && a.src.c === c.id && a.type === 'swing');
+      missed = d.unheard && strokes.length ? { id: strokes[strokes.length - 1].id, what: d.unheard } : null;
+      soFar = d.soFar ? { version: res.card.version } : null;
+      const held = res.card.cursor && H.unresolved(H.actsOf(res.card.holeData[res.card.cursor]), 'words').filter(a => a.src && a.src.c === c.id || diff.some(x => x.altered.some(y => y.id === a.id))).length;
+      if (held && said) said += ` Say "save it" to count ${held > 1 ? 'them' : 'it'}.`;
+      if (d.soFar && said) said += ` That's ${d.soFar}.`;
+      if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
+      if (d.reason === 'kept_note') said = d.say;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }

@@ -58,14 +58,16 @@
     for (const k of c.counts) out.push(`no ${k}`);
     for (const a of c.altered) out.push(...altered(a, c.was.find(x => x.id === a.id), c));
     if (c.removed.some(a => a.type === 'mulligan') && !fresh.some(a => a.status === 'replay')) out.push('no mulligan');
-    const off = c.removed.filter(a => a.type !== 'mulligan'); if (off.length) out.push(`took off ${name(off)}`);
+    const none = c.removed.filter(a => a.why === 'words'); if (none.length) out.push(`left out ${name(none)}`);
+    const off = c.removed.filter(a => a.type !== 'mulligan' && a.why !== 'words'); if (off.length) out.push(`took off ${name(off)}`);
     // Strokes that moved are named on the hole they went to.
     const held = [...c.added, ...c.movedIn, ...c.settled].filter(a => a.status === 'unresolved'); if (held.length) out.push(`holding ${name(held)}`);
     if (c.added.some(a => a.type === 'mulligan')) out.push('next swing is a mulligan');
     return out;
   }
   function altered(a, was, c) {
-    if (a.type === 'swing') return [a.club !== was.club ? `${SP.describeShot(swing(a))}, not ${was.club || 'a shot'}` : `${a.club || 'last shot'} now${SP.describeShot({ ...swing(a), club: ' ', kind: undefined }).replace(/\s+/g, ' ').replace(/\s$/, '') || ' plain'}`];
+    if (a.type === 'swing' && a.pinYd !== was.pinYd && a.pinYd != null && ['club', 'total', 'lie', 'miss', 'pinFt', 'strike'].every(k => a[k] === was[k])) return [`${a.pinYd} left after ${a.club || 'that shot'}`];
+    if (a.type === 'swing') return [a.club && !was.club ? `that shot was ${SP.describeShot(swing(a))}` : a.club !== was.club ? `${SP.describeShot(swing(a))}, not ${was.club || 'a shot'}` : `${a.club || 'last shot'} now${SP.describeShot({ ...swing(a), club: ' ', kind: undefined }).replace(/\s+/g, ' ').replace(/\s$/, '') || ' plain'}`];
     if (a.type === 'putt') { const d = SP.describePutts([a]).replace(/^, /, ''); return [d ? `putt ${d}` : a.made ? 'putt made' : 'putt missed']; }
     return [`${a.type}${a.type === 'chip' ? SP.describeChip(a) : ''}`];
   }
@@ -86,7 +88,7 @@
   /** Only an early mulligan call came or went. */
   const markOnly = (c) => plain(c) && strokesIn(c).every(a => a.type === 'mulligan');
   /** Nothing was settled: strokes held for a question, or a mulligan call. "Saved" would say too much. */
-  const onlyWaiting = (changes) => changes.every(c => plain(c) && strokesIn(c).every(a => a.type === 'mulligan' || a.status === 'unresolved') && !c.altered.length);
+  const onlyWaiting = (changes) => changes.every(c => plain(c) && strokesIn(c).every(a => a.type === 'mulligan' || a.status === 'unresolved') && c.altered.every(a => a.why === 'words'));
   const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 
   return Object.freeze({ between, speak, onlyWaiting, phrases, name });
