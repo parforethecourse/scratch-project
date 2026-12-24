@@ -34,7 +34,7 @@ const CASES = [
   ['somebody else in a remark does not take over the strokes after it', ['driver 250 fairway, the marshal waved at us. seven iron 150 green. two putts. par save it'], `${D}, ${S7}, score 4 @2`],
   ['somebody else who plays still does', ['my buddy hit driver 250. then two putts. par'], 'empty @1'],
   ['chatter alone has nothing to save', ['what a day', 'save it'], 'empty @1'],
-  ['"save it" does not make a plan happen', ["I'm going to hit driver save it"], 'empty @1'],
+  ['"save it" does not make a plan a stroke: the club is held until it is hit', ["I'm going to hit driver save it"], '1 waiting Driver @1'],
   ['a place told in a chatty memo changes no shot', ['driver', 'Nice lie in the rough'], '1 Driver @1'],
   ['"to rescue it" is not a club', ['driver 250 fairway', 'one putt to rescue it save it'], `${D}, P1 @1`],
   ['a rescue is', ['rescue 190 fairway'], '1 Hybrid 190 lie=fairway @1'],

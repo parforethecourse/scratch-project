@@ -16,13 +16,13 @@ for (const [remarks, asks] of [[undefined, 2], ['wait', 5], ['save', 2]]) test(`
 });
 
 /** The frozen lines: `card | memos`. A question is right only where the card has a stroke waiting or the memo answers one. */
-for (const [file, questions] of [['fresh', 0], ['later', 2], ['spots', 0]]) test(`log1224/${file}.txt: every card as labelled, nothing silent`, async () => {
+for (const [file, questions] of [['fresh', 0], ['later', 2], ['spots', 0], ['talk', null]]) test(`log1224/${file}.txt: every card as labelled, nothing silent`, async () => {
   const wrong = []; let asked = 0;
   for (const l of fs.readFileSync(path.join(__dirname, 'log1224', file + '.txt'), 'utf8').split('\n').slice(1).filter(Boolean)) {
-    const [want, memos] = l.split('|'), out = await tapped(memos.split(' > ')), got = show(out.at(-1).card); asked += out.filter(o => o.asked).length;
+    const [want, memos] = l.split('|'), out = await tapped(memos.split(' > ')), got = show(out.at(-1).card).replace(/ (?:pinYd|fromYd)=\d+/g, ''); asked += out.filter(o => o.asked).length;
     if (![got, got.replace(/ \[made=true\]/g, '')].includes(want) || out.some(o => !o.result.say)) wrong.push(`${memos} => ${got}`);
   }
-  assert.deepEqual(wrong, []); assert.equal(asked, questions);
+  assert.deepEqual(wrong, []); if (questions != null) assert.equal(asked, questions); // talk.txt is largely about answering questions
 });
 
 test('a yardage told later is said back, and "that was a second shot" makes it one', async () => {
@@ -54,4 +54,37 @@ test("the default setting: a remark holds nothing, a word in the middle of a sho
 });
 test('a tapped memo is always answered, hands-free chatter is not', async () => {
   for (const t of ['nice weather', 'what', 'yes', 'save it']) { assert.ok((await play([t], { tapped: true }))[0].result.say, t); assert.equal((await play([t]))[0].result.say, null, t); }
+});
+
+// ---- Ben's second log of the day: yardages, clubs said before the shot, and talking back to the app
+const strip = (s) => s.replace(/ (?:pinYd|fromYd)=\d+/g, '');
+test("Ben's second log: tee shots worked out, nothing on the wrong hole, no silence", async () => {
+  const out = await tapped(require('./log1224/ben2.json').heard);
+  // Hole 2 was a 3 wood (Ben). Whether hole 4 was 5 or 6 is his to say: the card keeps the six strokes he told.
+  assert.equal(strip(show(out.at(-1).card)), '1 Driver 275, 5 Iron 180, P3, score 5 + 2 3 Wood 155, 7 Iron lie=green, P2 [made=false / made=true], score 5 + ' +
+    '3 C1 [lie=green], P1 [made=false], score 4 + 4 5 Iron, 3 Iron, C1 [lie=green], P3 [made=false / made=false / made=true], score 6 @5');
+  assert.deepEqual(out.filter(o => !o.result.say).map(o => o.text), []);
+  assert.ok(out.filter(o => o.asked).length <= 1);
+});
+test('waiting strokes keep their question open until they are settled', async () => {
+  const wait = ['7 iron', 'driver', 'chipped it', 'two putts'], out = await tapped(wait);
+  assert.ok(out.slice(1).every(o => o.asked && /Are you on hole 2\?/.test(o.result.say)));
+  assert.equal((await end(...wait, 'nice day', 'save it'))[0], '1 7 Iron, Driver, C1, P2 @1');
+  assert.equal((await end('driver', '7 iron', '5 wood', 'skip this hole'))[0], '1 Driver, 7 Iron + 2 5 Wood @2');
+  assert.equal((await end('driver', '6 iron on the green', 'two putts', "I'm gonna hit driver here", 'four'))[0], '1 Driver, 6 Iron lie=green, P2, score 4 + 2 Driver @2');
+});
+test('words to the app never add a stroke by themselves, and one it left out goes where it was hit', async () => {
+  for (const t of ["no you didn't", 'you put me down for driver 240 I hit it 250', 'you should have done the subtraction and seen how far I hit my driver']) assert.equal((await end('driver 240', t))[0], '1 Driver 240 @1', t);
+  assert.equal((await end('driver 240', '7 iron 150 green', 'two putts', 'you forgot my chip'))[0], '1 Driver 240, 7 Iron 150 lie=green, C1, P2 @1');
+});
+test('fewer putts and a lower score fix a finished hole, after a yes', async () => {
+  const hole = ['driver 240', '7 iron 150 green', 'three putts', 'bogey', 'hole one was a par with two putts'];
+  assert.match((await end(...hole))[1], /^Par, 4 on hole 1 instead of 5/);
+  assert.equal((await end(...hole, 'yes'))[0], '1 Driver 240, 7 Iron 150 lie=green, P2, score 4 @2');
+});
+test('yardages stay on the card: hole length, what is left, and undo', async () => {
+  assert.equal(strip((await end('hole one is 380 yards', 'driver', '120 left'))[0]), '1 Driver 260 @1');
+  assert.equal(strip((await end('hole one is 380 yards', 'driver', '120 to the pin', 'undo'))[0]), '1 Driver @1');
+  assert.equal(strip((await end('hole one is 380 yards', '120 to the pin'))[0]), 'empty @1'); // no club was said, so no stroke
+  assert.equal((await end('driver', 'it was 240 yards'))[0], '1 Driver 240 @1');
 });

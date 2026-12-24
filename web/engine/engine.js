@@ -46,8 +46,6 @@
     let lastSaid = null;
     /** A yardage was put on the stroke before: { version, was }. */
     let filled = null;
-    /** Where the ball lay, as the golfer said it: { hole, yards, after } with the strokes told on the hole by then. */
-    let spot = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -66,7 +64,7 @@
     /** Serialise turns. */
     function handle(capture) {
       const run = queue.then(() => turn(capture)).then(result =>
-        current() ? answered(result, capture) : out('reject', 'session_changed', null));
+        current() ? standing(result, capture).then(r => answered(r, capture)) : out('reject', 'session_changed', null));
       queue = run.catch(() => {});
       return run;
     }
@@ -115,15 +113,20 @@
         // Yes to "That's 5.": that is the score, for the open hole and for the strokes just counted out loud.
         frame = { ...frame, leadingAffirm: null, unexplained: [], results: [{ seg: 0, kind: 'strokes', value: soFar.strokes, quote: frame.leadingAffirm.quote, via: 'whole', at: 0 }] };
       }
-      if (frame.spots && !frame.question && card.cursor && !card.complete) {
-        const r = stood(frame, card); if (r.d) return act(r.d, card, c, {});
-        frame = r.frame;
-      }
       // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
       const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
       if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
       const r = owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
-      return r.say ? r : { ...r, heard: { question: frame.question, golf: frame.strokesSeen || frame.shots.length > 0 || EV.hasFacts(frame) || (frame.remarkWords || []).length > 0 } };
+      return r.say ? r : { ...r, heard: { question: frame.question, here: frame.holes.length > 0 && frame.holes.every(h => h.hole === card.cursor) ? D.recite(card) : null, golf: frame.strokesSeen || frame.shots.length > 0 || EV.hasFacts(frame) || (frame.remarkWords || []).length > 0 } };
+    }
+
+    /** Strokes waiting on the card keep their question open: it stands until they are settled, whatever was said in between. */
+    async function standing(r, c) {
+      if (pending || !c || !c.tapped || !r || r.promptId || ['replay', 'reject', 'conflict', 'local_failed'].includes(r.kind) && r.reason !== 'nothing_to_confirm' || ['left_waiting', 'cancelled'].includes(r.reason)) return r;
+      const card = r.card || await cfg.store.load(cfg.owner, cfg.roundId), q = card && card.status === 'active' ? D.standing(card) : null;
+      if (!q || q.reason === 'same_club') return r;
+      const asked = await act(q, card, c, {});
+      return { ...r, say: `${r.say ? r.say + ' ' : ''}${asked.say}`, promptId: asked.promptId };
     }
 
     /**
@@ -139,27 +142,11 @@
         : r.reason === 'empty' ? "I didn't hear anything."
         : r.kind === 'commit' ? 'Noted.'
         : f.question && lastSaid ? `Nothing saved from that. Before that I said: ${lastSaid}`
+        : f.here ? f.here
         : r.reason === 'intent' ? "Nothing saved. Tell me once you've hit it."
         : f.golf ? "I didn't get a shot or a score from that. Nothing saved, say it again."
         : 'No shot or score in that, so nothing saved.';
       return { ...r, say };
-    }
-
-    /** "I was at 200, now I'm at 50": 150 for the stroke between. Only from numbers the golfer said; one missing leaves it blank. */
-    function stood(frame, card) {
-      const hole = card.cursor, told = H.actsOf(card.holeData[hole]).filter(a => a.type !== 'mulligan'), n = told.length, last = told[n - 1], shot = frame.shots[0], { now: at } = frame.spots;
-      const ahead = !!frame.announced, strokes = n + (shot && !ahead ? 1 : 0); // "I'm at 200 hitting 7 iron": the spot comes before the stroke
-      const from = frame.spots.before ?? (at != null && !ahead && spot && spot.hole === hole && spot.after === strokes - 1 ? spot.yards : null)
-        ?? (at != null && !ahead ? (told[strokes - 2] || {}).pinYd ?? null : null); // "150 left" after the stroke before
-     
-      const here = at ?? frame.spots.before; spot = { hole, yards: here, after: at == null || ahead ? (at == null && last && last.total == null && last.type === 'swing' ? n - 1 : n) : strokes };
-      const total = from != null && at != null ? from - at : null;
-      const say = (reason, words) => ({ d: { kind: 'read', reason, say: words, changes: [] } });
-      if (shot) return { frame: { ...frame, shots: shot.total == null && total > 0 ? [{ ...shot, total, unit: 'yd' }] : frame.shots } };
-      if (total != null) return total > 0 ? { d: D.measured(card, total, frame.endOnly) } : say('no_yardage', `You said ${from} and then ${at}, so I can't work out a yardage. Nothing changed.`);
-      if (frame.endOnly && last && last.type === 'swing' && last.total == null && last.lie == null) return { d: D.measured(card, null, frame.endOnly) };
-      const open = last && last.type === 'swing' && last.club && last.total == null;
-      return say('spot', !open ? `Okay, ${here} yards out.` : at != null ? `Okay, ${here} out now. Where did you hit the ${last.club} from?` : `Okay, ${last.club} from ${here}. How far out are you now?`);
     }
 
     /** A call to move that was not followed is answered: play stays where it is, and the golfer has to know. */
@@ -303,7 +290,7 @@
       if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
       const behind = d.changes.some(ch => ch.playFrom) && res.card.cursor !== card.cursor && card.cursor ? H.unresolved(H.actsOf(res.card.holeData[card.cursor]), 'words') : [];
       if (behind.length) said = `${said || ''} Still holding ${DL.name(behind)} on hole ${card.cursor}.`.trim();
-      if (d.reason === 'kept_note' || d.reason === 'announced') said = d.say;
+      if (['kept_note', 'announced', 'spot'].includes(d.reason) && d.say) said = d.say;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }

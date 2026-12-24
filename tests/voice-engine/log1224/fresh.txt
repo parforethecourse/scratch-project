@@ -1,4 +1,4 @@
-Sentences of the same kinds as the misses in Ben's log of 2026-12-24, none taken from it. Written before any engine change, run once at the end. card at the end | memos split by " > ". Every memo was tapped, so none may get silence.
+Sentences of the same kinds as the misses in Ben's log of 2026-12-24, none taken from it. Written before any engine change, run once at the end. card at the end | memos split by " > ". Every memo was tapped, so none may get silence. ("About to hit" was labelled empty at first; since Ben's second log the club said before a shot is held.)
 1 Driver 240 @1|hit my driver off the T240
 1 3 Wood 210 @1|three wood off the T 210 yards
 1 Driver, P1 [made=true] @1|driver > made my pot
@@ -11,7 +11,7 @@ Sentences of the same kinds as the misses in Ben's log of 2026-12-24, none taken
 1 Sand Wedge 74 lie=green @1|sandwich 74 yards on the green
 empty @1|I had a sandwich
 empty @1|what did you say
-empty @1|I'm about to hit my driver
+1 waiting Driver @1|I'm about to hit my driver
 1 9 Iron 140 miss=long @1|nine iron 140 long to the other side of the green
 1 8 Iron 150 lie=green miss=left @1|eight iron 150 left of the pin on the green
 1 Driver 251, 9 Iron 133 lie=green, P2, score 4 @2|driver 250 > nine iron 133 on the green > two putts > par > on the last hole I hit driver 251

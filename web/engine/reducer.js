@@ -15,7 +15,7 @@
   /**
    * @typedef {{type:'WriteActs', hole:number, acts:any[], none?:string[]} | {type:'RecordResult'|'CorrectResult', hole:number, strokes:number}
    *   | {type:'PendingResult', hole:number, relative:number} | {type:'AddNote', hole:number, text:string}
-   *   | {type:'SkipHole', hole:number} | {type:'PlayFrom', hole:number}} Event  each also carries `auth`
+   *   | {type:'SetYards', hole:number, yards:number} | {type:'SkipHole', hole:number} | {type:'PlayFrom', hole:number}} Event  each also carries `auth`
    * @typedef {{batchId:string, owner:string, roundId:string, events:Event[], before:Object<string,any>, cursorBefore:number, source?:any}} Batch
    */
 
@@ -134,7 +134,7 @@
         const g = liveGrant(o, a, e, 'answer');
         if (!g) return 'no_grant';
         if (g.version !== o.version) return 'card_changed';
-        if (e.type === 'AddNote' || e.type === 'SkipHole') return 'answer_not_a_result';
+        if (['AddNote', 'SkipHole', 'SetYards'].includes(e.type)) return 'answer_not_a_result';
         // A score that was already there may change only if the question was about a hole that had one.
         if (e.type === 'CorrectResult' && !(g.closed || []).includes(e.hole)) return 'answer_not_about_that';
         return d ? transition(a.kind, d, { ...o, strokes: new Set(g.strokes || []), recount: !!g.recount }, closed) : null;
@@ -174,6 +174,7 @@
       if (c.playFrom) ev.push({ type: 'PlayFrom', ...t });
       if (c.acts) ev.push({ type: 'WriteActs', ...t, acts: c.acts, ...(c.none ? { none: c.none } : {}) });
       if (c.skip) ev.push({ type: 'SkipHole', ...t }); // closes the hole, so its strokes come first
+      if (c.yards != null) ev.push({ type: 'SetYards', ...t, yards: c.yards });
       if (c.note) ev.push({ type: 'AddNote', ...t, text: c.note });
       if (c.strokes != null) ev.push({ type: c.replace ? 'CorrectResult' : 'RecordResult', ...t, strokes: c.strokes });
       else if (c.relative != null) ev.push({ type: 'PendingResult', ...t, relative: c.relative });
@@ -276,6 +277,7 @@
         if (typeof e.text !== 'string' || !e.text.trim()) return 'bad_note';
         (h.notes = h.notes || []).push(e.text.trim().slice(0, 280)); return null;
       case 'SkipHole': if (isClosed(h)) return 'occupied'; h.closed = true; return null;
+      case 'SetYards': if (!(Number.isInteger(e.yards) && e.yards > 0 && e.yards < 1000)) return 'yards'; h.yards = e.yards; return null;
       case 'PlayFrom': if (isClosed(h)) return 'occupied'; c.start = e.hole; return null;
       default: return 'unknown_event';
     }

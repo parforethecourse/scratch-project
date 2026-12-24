@@ -45,6 +45,8 @@ test('plans, regrets, other players and questions never become shots', () => {
     for (const v of ['hit', 'crushed', 'chunked']) for (const e of ['in the rough', 'short of the green', '']) {
       const text = `${lead} ${v} my 7 iron ${e}`.trim(); const f = A.analyze(text);
       if (['he', 'my buddy', 'you', 'they'].includes(lead)) { const g = A.analyze(text.replace('my 7', 'a 7')); assert.equal(g.shots.length, 0, text); continue; }
+      // The club said right before the shot is announced: held on the card, never counted by itself (Ben's log, 2026-12-24).
+      if (!e && v === 'hit' && ["I'm gonna", "I'm about to", 'let me'].includes(lead)) { assert.equal(f.announced, '7 Iron', text); continue; }
       assert.equal(f.shots.length, 0, text);
     }
 });

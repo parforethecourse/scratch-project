@@ -154,7 +154,7 @@
 "B11":["1:Driver @1","?=","?=","1:Driver,Driver* @1","1:4,Driver,Driver* @2"],
 "B12":["1:Driver @1","?=","1:Driver,Driver @1","1:4,Driver,Driver @2","1:Driver,Driver @1","1:4,Driver,Driver @2"],
 "B13":["1:C1 @1","1:C1,P1 @1","1:C1,P1,X1 @1","1:C1,P1,X2 @1","1:5,C1,P1,X2 @2"],
-"B14":["?1:7 Iron @1","?=","1:4,7 Iron 2:5 Iron @2"],
+"B14":["1:7 Iron,5 Iron @1","=","1:4,7 Iron,5 Iron @2"],
 "B15":["1:4 @2","="],
 "B16":["1:8 Iron @1","?=","1:8 Iron 4:Wedge @1"],
 "B17":["1:Driver @1","?=","1:Driver 4:4 @1"],

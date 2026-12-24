@@ -74,6 +74,8 @@
         if (w === 'down' && ['me', 'it', 'that', 'us'].includes(W[i - 1]) && ['mark', 'put', 'write', 'jot'].includes(W[i - 2])) return true;
         if (w === 'for') { let k = i + 1; while (['a', 'an', 'the', 'my', 'another'].includes(W[k])) k++; return k >= W.length || number(W[k]) || GOLF.has(W[k]) || ['me', 'myself', 'once'].includes(W[k]); }
         if (w === 'no') return i === 0 || ['more', 'putt', 'putts', 'chip', 'chips', 'penalty', 'penalties', 'mulligan', 'mulligans', 'wait', 'actually'].includes(next) || number(next);
+        if (w === 'which') return ['was', 'is'].includes(next); // "my second shot, which was my 7 iron"
+        if (w === 'next' && next === 'to') return true;
         if (w === 'next') return ['one', 'hole', 'tee', 'putt', 'shot', 'chip', 'swing'].includes(next);
         if (w === 'about') return number(next); // "about 5 feet"
         if (w === 'should') return next === 'be' || next === 'have'; // "that should be a 6": a correction, which decide.js handles

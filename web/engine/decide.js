@@ -98,6 +98,7 @@
   /**
    * @returns {{ask:any} | {change:any, blocker?:string, tallies?:boolean, order?:any}}
    */
+  const LAST_PUTT = (frame) => frame.tokens.some((t, i, T) => ['last', 'final'].includes(t.t) && T[i + 1] && T[i + 1].t === 'putt');
   function plan(hole, f, frame, card, o) {
     const h = card.holeData[hole] || {}, par = h.par ?? null, open = !closed(card, hole), said = f.results;
     const conflict = (reason, words, more) => ({ ask: ask('ask_result', reason, words || say.askResult(hole), { hole, holes: [hole], why: reason, ...(more || {}) }) });
@@ -114,13 +115,16 @@
     const memo = o.memo || memoOf(frame, f, o);
     if (memo.conflict) return conflict(memo.conflict, memo.told ? say.askPutts(memo.said, memo.told, hole) : null);
     memo.closes = hasResult;
+    // "Hole one was a par with two putts": another score and fewer putts together are a correction, and it is read back.
+    if (h.score != null && strokes != null && strokes < h.score && ['putts', 'chips', 'penalties'].some(k => memo.totals[k] != null)) memo.fix = true;
     // The ball is in the hole already: a made putt told now is that same putt.
     const inHole = lastSwing(H.counted(H.actsOf(h))), one = memo.items.length === 1 ? memo.items[0] : memo.indexed.length === 1 && !memo.items.length ? memo.indexed[0] : null;
-    if (inHole && inHole.type === 'putt' && inHole.made === true && !inHole.madeGuess && one && one.type === 'putt' && one.made === true && !memo.totals.putts && (one.from == null || inHole.from == null || one.from === inHole.from)) {
-      if (one.from != null) memo.holedFrom = one.from; memo.items = []; memo.indexed = [];
+    if (inHole && inHole.type === 'putt' && (inHole.made === true && (!inHole.madeGuess || LAST_PUTT(frame)) || inHole.made == null && LAST_PUTT(frame)) && one && one.type === 'putt' && one.made === true && !memo.totals.putts && (one.from == null || inHole.from == null || one.from === inHole.from)) {
+      memo.inHole = true; if (one.from != null) memo.holedFrom = one.from; memo.items = []; memo.indexed = [];
     }
     if (o.correction != null) memo.fix = o.correction;
     let acts = H.actsOf(h); const before = JSON.stringify(acts), own = memo.items.length > 0;
+    if (memo.inHole) { const p = lastSwing(H.counted(acts)); p.made = true; delete p.madeGuess; }
     if (memo.holedFrom != null) lastSwing(H.counted(acts)).from = memo.holedFrom;
     // Playing on, or giving the score, without calling the last shot a mulligan: it was a stroke.
     if (own || hasResult) for (const a of H.unresolved(acts, 'replay')) { a.status = 'counted'; delete a.why; }
@@ -140,6 +144,12 @@
     // "I was just short of the green, then I chipped": the first half is how the shot already on the card finished.
     const prior = frame.leadEnd && open && o.forced == null && !memo.fix ? lastSwing(H.counted(acts)) : null;
     if (prior && prior.type === 'swing' && !['lie', 'miss', 'missed', 'pinFt'].some(k => prior[k] != null)) for (const [k, v] of Object.entries(frame.leadEnd)) if (prior[k] == null) prior[k] = v;
+    // A club said as it was hit, and then the next stroke: it was played. A club about as long or longer means it was that one instead.
+    for (const a of acts.filter(x => x.ahead && x.why === 'words')) {
+      const next = memo.items.find(x => x.status === 'counted'); if (!next || next.type === 'swing' && (!next.club || next.club === a.club)) continue;
+      const p = SEQ.carry(a.club), q = next.type === 'swing' ? SEQ.carry(next.club) : 0;
+      if (p != null && q != null && q >= p - 20) acts = acts.filter(x => x !== a); else { a.status = 'counted'; delete a.why; delete a.ahead; }
+    }
     if (o.settle) acts = o.settle(acts);
     // Strokes held for the words they were told with. The score can only show that they do not belong. When it needs them,
     // the golfer hears them in the read-back, unless this memo ends with "save it".
@@ -171,7 +181,7 @@
     const storedPutts = H.counted(acts).some(a => a.type === 'putt');
     const joined = H.merge(H.view(h, acts), memo, strokes, { noRepeat: o.noRepeat });
     if (joined.conflict) return conflict('fewer_than_logged', say.askCount(joined, hole));
-    acts = joined.acts;
+    acts = joined.acts; for (const a of acts) if (memo.items.some(x => x.id === a.id)) workOut(h, acts, a);
     let order = null;
     if (free && acts.some(a => a.id === free)) { acts.find(a => a.id === free).status = 'replay'; memo.items.find(a => a.id === free).status = 'replay'; H.derive(acts); }
     if (!o.loose && !hasResult && !joined.retold && open && o.forced == null && !memo.items.some(a => a.status === 'replay')) order = shotOrder(card, hole, acts, memo.items, frame.nextHole && H.count(H.actsOf(h)) > 0);
@@ -215,7 +225,8 @@
     let tally_ = null, blocker = joined.repeats && H.count(acts) === strokes ? 'repeat_shot' : asked ? 'held_strokes' : null;
     // The hole was told to the end with no score: the count on this same list is read back.
     const last = lastSwing(H.counted(acts)), holed = !!last && (last.holed === true || (last.made === true && !last.madeGuess) || last.type === 'putt' && last.made !== false && memo.totals.putts > 0);
-    if (open && !hasResult && !order && own && !memo.fix && n >= 1 && ((putts && memo.items.some(a => a.type === 'swing')) || (holed && n >= (par ?? 4) - 1))) { if (memo.items.some(a => a.type === 'swing')) { change.strokes = n; blocker = 'inferred_total'; } else tally_ = n; }
+    const missed = !!last && last.type === 'putt' && last.made === false;
+    if (open && !hasResult && !order && (own || memo.inHole) && !memo.fix && !missed && n >= 1 && ((putts && memo.items.some(a => a.type === 'swing')) || (holed && n >= (par ?? 4) - 1))) { if (memo.items.some(a => a.type === 'swing')) { change.strokes = n; blocker = 'inferred_total'; } else tally_ = n; }
     if (ace && EV.who(frame, said.find(r => r.ace)) !== 'self') blocker = blocker || 'ace_needs_subject';
     if (h.score != null && strokes != null) {
       if (h.score === strokes) { delete change.strokes; if (!change.acts) return { change: { ...change, strokes, noop: true } }; change.strokes = strokes; change.replace = true; }
@@ -299,6 +310,12 @@
     return T.some((t, i) => { const s = spans.get(t.stmt); return !t.p && !hard(t) && s && i > s[0] && i < s[1] && t.t.split(' ').some(w => open.has(w)); });
   }
   function gate(raw, card, opts) {
+    const here = card.cursor && !card.complete && opts.forced == null, now = { now: Date.now(), ...opts };
+    if (raw.toApp) return appTalk(raw, card, now);
+    if (here && raw.finished && !EV.hasFacts(raw)) return finishedHole(card);
+    // "It's 165 yards", before anything was hit: the hole. After a stroke it is how far that went.
+    if (here && raw.maybeLength && !H.strokes(H.actsOf(card.holeData[card.cursor])).length) return spotted({ ...raw, shots: [], announced: null, spots: { length: raw.maybeLength, hole: null, before: null, now: null } }, card, now);
+    if (here && raw.spots && !raw.question) return spotted(raw, card, now);
     if (raw.refused) return read('cancel', { say: NOT_A_REPORT.cancel });
     const frame = EV.check(raw), open = (frame.open || []).length > 0, d = judge(frame, card, open && !frame.saveIt ? { ...opts, saveFirst: false, loose: true } : opts);
     if (!open) return d;
@@ -586,6 +603,8 @@
     const done = card.holeData[adv.from];
     if (!done || done.score == null || H.strokes(H.actsOf(card.holeData[card.cursor])).length) return null;
     const r = plan(adv.from, f, frame, card, { ...o, late: true });
+    // It does not fit on the finished hole, so it was played on this one.
+    if (r.ask && r.ask.reason === 'late_detail_exceeds_score' && (f.chips.length || f.chipMentions.length)) return null;
     if (r.ask) return r.ask;
     if (r.change.noop) return read('nothing_new', { say: 'Already have that.' });
     const { note, ...change } = r.change;
@@ -660,18 +679,86 @@
     const changes = [{ hole, par: h.par ?? null, current: true, acts }];
     if (!(last && last.ahead)) acts.push({ id: `${o.id || 'c' + o.now}.1`, type: 'swing', status: 'unresolved', why: 'words', ahead: true, at: o.now, src: { c: String(o.id || 'c'), q: frame.text.slice(0, 80) }, club: frame.announced });
     changes[0].acts = H.derive(acts);
+    const mine = acts[acts.length - 1], hit = H.counted(acts), sim = { shots: hit.filter(a => a.type === 'swing' && a.club).map(a => ({ club: a.club })), putts: hit.filter(a => a.type === 'putt').length, holed: hit.some(a => a.type === 'putt' && a.made === true) };
+    const brk = SEQ.breaks(sim, frame.announced), next = R.nextOpen(card, hole);
+    if (brk && brk.reason !== 'same_club' && next != null && mine.ahead) {
+      mine.why = 'hole'; return { ...ask('ask_sequence', brk.reason, `Are you on hole ${next}? What did you finish with on hole ${hole}?`, { hole, next, holes: [hole, next], why: brk.reason }), save: changes };
+    }
     const line = `${frame.announced}. Tell me how far it went when you get to your ball.`;
     return last && last.ahead ? read('already_announced', { say: line }) : { kind: 'commit', reason: 'announced', changes, say: line };
   }
-  /** How far the last stroke went, worked out from two distances the golfer said. */
-  function measured(card, total, end) {
-    const hole = card.cursor, h = card.holeData[hole] || {}, acts = H.actsOf(h), last = lastSwing(acts);
-    if (!last || last.type !== 'swing' || !last.club) return read('no_stroke', { say: `That's ${total} yards, but I have no shot to put it on. Say the club too.` });
-    if (last.total != null || last.status === 'replay') return read('has_yardage', { say: `Your ${last.club} already has ${last.total ?? 'its'} yards. Nothing changed.` });
-    const was = { ...last }; if (total != null) { last.total = total; last.unit = 'yd'; }
-    for (const [k, v] of Object.entries(end || {})) if (['lie', 'miss', 'side'].includes(k) && last[k] == null) last[k] = v;
-    if (last.why === 'words') { last.status = 'counted'; delete last.why; delete last.ahead; }
-    return { kind: 'commit', reason: 'measured', changes: [{ hole, par: h.par ?? null, current: true, acts: H.derive(acts) }], say: null, ...(was.ahead ? {} : { filled: was }) };
+  const lying = (a) => a && (a.type === 'swing' || a.type === 'chip') && a.status !== 'replay';
+  /** Where a stroke was hit from, in yards to the hole: said with it, where the one before stopped, or the length of the hole. */
+  const hitFrom = (h, acts, a) => { const list = H.strokes(acts), k = list.indexOf(a); return a.fromYd ?? (k === 0 ? h.yards ?? null : lying(list[k - 1]) ? list[k - 1].pinYd ?? null : null); };
+  /** Gives a stroke with no yardage the difference between where it started and where it stopped, when both were said. */
+  function workOut(h, acts, a) {
+    const from = a && a.type === 'swing' && a.total == null && a.pinYd != null ? hitFrom(h, acts, a) : null;
+    if (from == null || from <= a.pinYd) return false;
+    a.total = from - a.pinYd; a.unit = 'yd'; return true;
+  }
+  /**
+   * Distances to the hole, as the golfer said them. They live on the card: the length on the hole, each spot on the stroke
+   * that ended there. A stroke with no yardage gets the difference between where it started and where it stopped, never a guess.
+   */
+  function spotted(frame, card, o) {
+    const S = frame.spots, hole = card.cursor, h = card.holeData[hole], before = JSON.stringify([H.actsOf(h), h.yards]);
+    if (S.length != null && S.hole != null && S.hole !== hole) return read('other_hole', { say: `You're on hole ${hole}. Say "go to hole ${S.hole}" to move.` });
+    const acts = H.actsOf(h), hv = { ...h, ...(S.length != null ? { yards: S.length } : {}) }, list = H.strokes(acts), last = list[list.length - 1] || null, shot = !frame.announced && frame.shots[0] || null;
+    let words = null, filled = null, worked = false;
+    const settleOne = (a) => { if (a.why === 'words') { a.status = 'counted'; delete a.why; delete a.ahead; } };
+    const work = (a) => workOut(hv, acts, a);
+    const rest = (at) => { // the ball lies `at` now, before anything else is hit
+      if (!last) { if (hv.yards == null) { hv.yards = at; words = `Okay, ${at} yards out.`; } else if (at < hv.yards) words = `That's ${hv.yards - at} from the tee, but I have no shot for it. Say the club, like "driver ${hv.yards - at}".`; return; }
+      if (!lying(last)) return;
+      const from = hitFrom(hv, acts, last), was = { ...last };
+      if (from != null && at >= from) { words = `You said ${from} and then ${at}, so I can't work out a yardage. Nothing changed.`; return; }
+      last.pinYd = at; settleOne(last); for (const [k, v] of Object.entries(frame.endOnly || {})) if (['lie', 'miss', 'side'].includes(k) && last[k] == null) last[k] = v;
+      if (work(last)) { worked = true; if (!was.ahead) filled = was; } else if (last.total == null && last.club) words = `Okay, ${at} out now. Where did you hit the ${last.club} from?`; else words = `Okay, ${at} yards out.`;
+    };
+    if (shot) {
+      if (S.before != null) shot.detail = { ...shot.detail, fromYd: S.before };
+      if (S.now != null) shot.detail = { ...shot.detail, pinYd: S.now };
+      const from = S.before ?? (lying(last) ? last.pinYd : !last ? hv.yards : null);
+      if (shot.total == null && from != null && S.now != null && from > S.now) { shot.total = from - S.now; shot.unit = 'yd'; }
+    } else if (S.before != null && S.now != null) {
+      if (!last) words = `That's ${S.before - S.now} yards, but I have no shot to put it on. Say the club too.`;
+      else if (lying(last)) { if (last.total == null) last.fromYd = S.before; if (S.before > S.now) rest(S.now); else words = `You said ${S.before} and then ${S.now}, so I can't work out a yardage. Nothing changed.`; }
+    } else if (S.before != null) {
+      if (lying(last) && last.total == null) { last.fromYd = S.before; settleOne(last); words = work(last) ? null : `Okay, ${last.club || 'that one'} from ${S.before}. How far out are you now?`; } else rest(S.before);
+    } else if (S.now != null) rest(S.now);
+    const same = JSON.stringify([acts, hv.yards]) === before, change = { hole, par: h.par ?? null, current: true, ...(hv.yards !== h.yards ? { yards: hv.yards } : {}), ...(JSON.stringify(acts) !== JSON.stringify(H.actsOf(h)) ? { acts: H.derive(acts) } : {}) };
+    if (!shot && !frame.announced) return same ? read('spot', { say: words || 'Already have that.' }) : { kind: 'commit', reason: words || !change.acts ? 'spot' : 'measured', changes: [change], say: words || `Okay, hole ${hole} is ${hv.yards} yards.`, ...(filled ? { filled } : {}) };
+    // A stroke told with it, or announced from there: both go on the card in one save.
+    const there = { ...card, holeData: { ...card.holeData, [hole]: { ...H.view(h, H.derive(acts)), ...(hv.yards != null ? { yards: hv.yards } : {}) } } }, d = decide({ ...frame, spots: null }, there, { ...o, saveFirst: false });
+    const mine = [...(d.save || []), ...(d.changes || [])].find(c => c.hole === hole);
+    if (mine) { if (change.yards != null) mine.yards = change.yards; if (!mine.acts && change.acts) mine.acts = change.acts; return { ...d, ...(d.reason === 'announced' && worked ? { say: `That's ${last.total} with the ${last.club || 'last one'}. ${d.say}` } : {}), ...(filled ? { filled } : {}) }; }
+    return same ? d : { kind: 'commit', reason: 'measured', changes: [change], say: null };
+  }
+
+  /** What the app has for the hole being talked about, said back, so the golfer can say what is wrong with it. */
+  function recite(card) {
+    const has = (n) => n && card.holeData[n] && H.strokes(H.actsOf(card.holeData[n])).length, hole = has(card.cursor) ? card.cursor : card.lastAdvance && has(card.lastAdvance.from) ? card.lastAdvance.from : null;
+    if (!hole) return "I don't have any shots yet. Tell me what to add.";
+    const h = card.holeData[hole], acts = H.strokes(H.actsOf(h)).filter(a => a.status !== 'replay');
+    return `On hole ${hole} I have ${D.name(acts)}. That's ${h.score ?? acts.length}. ${h.score != null ? `If that's wrong, say it like "hole ${hole} was a par with two putts".` : 'Tell me what to add or change.'}`;
+  }
+  /** "You missed my 3 wood off the tee": that stroke goes in where it was hit. Everything else said to the app writes nothing. */
+  function appTalk(frame, card, o) {
+    const m = frame.toApp.missing, hole = card.cursor, h = hole && card.holeData[hole], acts = h ? H.actsOf(h) : [];
+    if (!m || card.complete || !H.strokes(acts).length || H.unresolved(acts).length) return read('app_talk', { say: recite(card) });
+    const short = acts.findIndex(a => a.type === 'putt' || a.type === 'chip' && !m.type), at = m.tee ? 0 : short < 0 ? acts.length : short, next = acts[at];
+    if (!m.type && acts.some(a => a.club === m.club && a.status === 'counted' && (m.tee ? acts.indexOf(a) === 0 : true))) return read('app_talk', { say: recite(card) });
+    const a = { id: `${o.id || 'c' + o.now}.1`, type: m.type || 'swing', status: 'counted', at: o.now, src: { c: String(o.id || 'c'), q: frame.text.slice(0, 80) }, ...(m.type ? {} : { club: m.club }), ...(m.total != null ? { total: m.total, unit: m.unit } : {}), ...H.detail(m.detail || {}) };
+    if (a.total == null && at === 0 && h.yards != null && next && next.fromYd != null && h.yards > next.fromYd) { a.total = h.yards - next.fromYd; a.unit = 'yd'; }
+    acts.splice(at, 0, a);
+    return { kind: 'commit', reason: 'left_out', changes: [{ hole, par: h.par ?? null, current: true, acts: H.derive(acts) }], say: null };
+  }
+  /** "I finished that hole": its strokes, all of them on this hole, are the score. Read back, because a count is not a score. */
+  function finishedHole(card) {
+    const hole = card.cursor, h = card.holeData[hole], acts = H.derive(H.actsOf(h).filter(a => a.type !== 'mulligan').map(settled)), n = H.count(acts);
+    if (!n) return ask('ask_result', 'no_result', say.askResult(hole), { hole, holes: [hole] });
+    const c = { hole, par: h.par ?? null, current: true, strokes: n, acts };
+    return { ...readBack([c], ['finished_count'], { saveFirst: false }), ask: `${SP.result(n, h.par ?? null, hole)}: ${D.name(H.strokes(acts).filter(a => a.status === 'counted'))}. Is that right?` };
   }
   /** "No, that was a second shot", right after a yardage was put on the stroke before: two strokes after all. */
   function twoAfterAll(card, filled, o) {
@@ -714,7 +801,7 @@
     if (!last || frame.futures.some(x => !x.notDone)) return null;
     const only = (k) => FACTS.every(x => x === k ? f[x].length === 1 : !f[x].length) && !f.indexedPutts.length, none = !any(f);
     const told0 = JSON.stringify(last);
-    const done = (reason, extra) => { if (last.ahead && JSON.stringify(last) !== told0) { last.status = 'counted'; delete last.why; delete last.ahead; } const c = { hole, par, ...extra, acts: H.derive(acts), current: true }; return { kind: 'commit', reason, changes: [c], say: say.saved([c], null) }; };
+    const done = (reason, extra) => { if (last.ahead && JSON.stringify(last) !== told0) { last.status = 'counted'; delete last.why; delete last.ahead; } workOut(h, acts, last); const c = { hole, par, ...extra, acts: H.derive(acts), current: true }; return { kind: 'commit', reason, changes: [c], say: say.saved([c], null) }; };
     const ended = ['lie', 'miss', 'missed', 'pinFt'].some(k => last[k] != null), put = (d) => { for (const [k, v] of Object.entries(d)) if (last[k] == null || (k === 'fromLie' && last.fromGuess)) last[k] = v; };
     const s = only('shots') ? f.shots[0] : null;
     if (none && !frame.mulligans.length || s) {
@@ -727,7 +814,7 @@
     }
     const anew = frame.tokens.some(t => ['again', 'another', 'second', 'next', 'more', 'also'].includes(t.t));
     // "I hit my 7 iron", and at the ball "I hit my 7 iron 150": the yardage of that stroke, however much later it is told.
-    if (s && (last.club === s.club && s.club || !s.club && last.club && s.total != null && frame.tokens.some(t => t.t === 'it' || t.t === 'that')) && last.type === 'swing' && last.total == null && last.status !== 'replay' && !['water', 'ob'].includes(last.lie) && !H.announced(acts) && !s.mulligan && !frame.mulligans.length && !anew && (s.total != null || last.ahead)) {
+    if (s && (last.club === s.club && s.club || !s.club && last.club && s.total != null && frame.tokens.some(t => t.t === 'it' || t.t === 'that')) && last.type === 'swing' && last.total == null && last.status !== 'replay' && !['water', 'ob'].includes(last.lie) && !H.announced(acts) && !s.mulligan && !frame.mulligans.length && !(last.ahead ? frame.tokens.some(t => ['again', 'another'].includes(t.t)) : anew) && (s.total != null || last.ahead)) {
       const now2 = { ...Object.fromEntries(Object.entries(frame.leadEnd || {}).filter(([k]) => ['lie', 'miss', 'side'].includes(k))), ...H.detail(s.detail || {}) };
       const other = ['lie', 'miss'].some(k => now2[k] != null && last[k] != null && now2[k] !== last[k]);
       if (!other) {
@@ -1033,6 +1120,7 @@
     if (frame.holes.some(h => h.hole !== q.hole)) return null;
     if (!own.results.length && own.shots.length) return null; // playing on
     const opt = { ...o, forced: q.hole, answering: 'result', auth: { kind: 'answer' }, unsaved: false };
+    if (q.why === 'close_previous' && own.results.length && !q.moved && !own.shots.length && !H.counted(H.actsOf(card.holeData[q.hole])).some(a => a.type === 'putt')) return placeWaiting({ candidates: [q.hole, next] }, q.hole, frame, card, opt);
     if (q.why === 'close_previous' && own.results.length) return closeAndCarry(q.hole, frame, card, opt, q.moved);
     // The strokes told with the question still count: put them with the answer.
     if (q.memo && own.results.length && !own.shots.length && !own.putts.length) {
@@ -1072,10 +1160,19 @@
 
   /** "Are you on hole 2? What did you finish with on hole 1?" and "time to pick up?" */
   function orderAnswer(q, frame, card, o) {
+    // "What did you finish with on hole 1?" "Four.": a score, unless it is the number of one of the two holes.
+    { const u = frame.unexplained.length === 1 ? frame.unexplained[0].value : 0; if (q.why !== 'too_many' && u > 1 && u <= 12 && u !== q.hole && u !== q.next) frame = resultOnly(frame); }
     const cur = q.hole, next = q.next, text = frame.text, many = q.why === 'too_many', f = ownFacts(frame), facts = any(f);
     const named = frame.holes.map(h => h.hole).concat(!facts && frame.unexplained.length === 1 && !many ? [frame.unexplained[0].value] : []);
     const result = f.results.length > 0, acts = H.actsOf(card.holeData[cur]), par = card.holeData[cur].par ?? null;
-    if (frame.question) return null;
+    if (frame.question || frame.moves.some(m => m.kind === 'skip')) return null; // "skip this hole" is followed as it is
+    // "Save it", or the waiting club said again with a no: those strokes are on this hole.
+    const wait = H.unresolved(acts), only = f.shots.length === 1 && FACTS.every(k => k === 'shots' || !f[k].length), again = only && wait.some(a => a.club && a.club === f.shots[0].club);
+    if (!many && (frame.saveIt && !facts && !named.length && !(frame.open || []).some(w => w !== 'save') && !frame.remarkWords.length && frame.tokens.filter(t => !t.p).length <= 2 || again && (frame.leadingDeny || SEQ.staysOnHole(text) || named.includes(cur)) || !facts && /\bstill on\b/i.test(text) && (!named.length || named.includes(cur)))) {
+      const change = { hole: cur, par, current: true, acts: H.derive(acts.map(settled)) };
+      return { kind: 'commit', reason: 'same_hole', changes: [change], say: say.saved([change], null) };
+    }
+    if (frame.finished && !facts) return finishedHole(card);
     if (named.length && !named.includes(cur)) {
       // Naming the hole that was asked about says the golfer is there; any other hole is an ordinary report.
       if (named.length !== 1 || named[0] !== next || many) return null;
@@ -1160,5 +1257,5 @@
   /** The open hole changed while the golfer was speaking: ask which of the two was meant. */
   const whichOf = (frame, holes) => ask('ask_target', 'cursor_moved_during_capture', say.askTarget(null, holes), { frame, candidates: holes });
 
-  return Object.freeze({ decide, saveHeld, dropHeld, measured, twoAfterAll, heard, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
+  return Object.freeze({ decide, saveHeld, dropHeld, recite, twoAfterAll, heard, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
 });
