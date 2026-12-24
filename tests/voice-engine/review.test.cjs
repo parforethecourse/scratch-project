@@ -16,7 +16,7 @@ async function conversation(first, second, options = {}) {
     startedAt: t, promptId: engine.pending?.id, ...extra });
   // Quiet mode: a first utterance with no result may be ignored silently instead of prompting.
   const prompt = await say('a', first);
-  assert.ok(prompt.promptId || (prompt.kind === 'read' && prompt.say == null), first);
+  assert.ok(prompt.promptId || (prompt.kind === 'read' && (prompt.say == null || prompt.reason === 'not_moved')), first);
   t += 1000;
   if (options.edit) {
     card.version++;

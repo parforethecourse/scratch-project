@@ -1,0 +1,58 @@
+N01|Driver down the middle.|1
+N02|Seven iron onto the green.|1
+N03|Two putts for par.|2 par
+N04|Made a five on this hole.|5
+N05|Bogey on the fourth.|bogey 4th
+N06|Driver, nine iron, two putts.|4
+N07|Three wood into the left rough.|1
+N08|Pitching wedge to eight feet.|1
+N09|I hit a six iron short of the green.|1
+N10|One putt for birdie.|1 birdie
+N11|I took three putts.|3
+N12|Chip and two putts.|3
+N13|I got a double bogey.|double
+N14|Driver, hybrid, wedge, one putt.|4
+N15|I scored a six.|6
+N16|My tee shot went right.|1
+N17|Sand wedge out of the bunker.|1
+N18|I made par.|par
+N19|Eight iron, two putts.|3
+N20|Finished with a four.|4
+C01|Driver down the middle, the dog is barking, save it.|1
+C02|I made a five, the sandwiches are ready, save it.|5
+C03|Two putts, my phone is buzzing, save it.|2
+C04|What a sunset, I made par, save it.|par
+C05|Nine iron onto the green, dinner is at seven, save it.|1
+H01|Driver down the middle, the dog is barking.|hold 1
+H02|I made a five, the sandwiches are ready.|hold 5
+H03|Two putts, my phone is buzzing.|hold 2
+H04|What a sunset, I made par.|hold par
+H05|Nine iron onto the green, dinner is at seven.|hold 1
+T01|His driver found the fairway.|none
+T02|She made a birdie.|none
+T03|My partner took two putts.|none
+T04|You got a six.|none
+T05|Their second shot was a wedge.|none
+T06|Don't save it, I made a five.|none
+T07|Two putts, please do not save it.|none
+T08|I made par, never save it.|none
+T09|Driver left, save it for the highlight reel.|hold
+T10|I made a six, save it for later, my ride is here.|hold
+T11|Save it for dessert, I made a four.|hold
+T12|Two putts, save it, the coffee is cold.|hold
+T13|I made a five, don't save it, save it.|ambiguous
+T14|He said save it, I made a bogey.|hold
+Z01|How far is the flag?|none
+Z02|Should I hit a seven iron?|none
+Z03|Wish I could make a birdie.|none
+Z04|The cart battery is dead, save it.|none
+Z05|That was a beautiful view.|none
+Z06|What's my score so far?|none
+Z07|I usually take two putts here.|none
+Z08|If I make this I'll have a five.|none
+Driver down the middle, the dog is barking.|How many shots have I taken?|Two putts.
+Two putts, my phone is buzzing.|I made a five.
+Nine iron onto the green, dinner is at seven.|Next hole.|Driver down the middle.
+Driver down the middle.|Two putts, my phone is buzzing.|Save it.|Undo.
+Driver down the middle, the dog is barking.|Yes.
+Driver down the middle, the dog is barking.|No.|Save it.

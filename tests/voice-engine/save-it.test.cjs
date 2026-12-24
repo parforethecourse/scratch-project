@@ -21,6 +21,15 @@ const CASES = [
   ['yes saves it', ['par, Mike is doing great', 'yes'], '1 score 4 @2'],
   ['"save it" is a yes', ['par, Mike is doing great', 'save it'], '1 score 4 @2'],
   ['no drops it', ['par, Mike is doing great', 'no'], 'empty @1'],
+  ['a bare yes saves what was held', [CHAT, 'yes'], `${D} @1`],
+  ['a bare no leaves it out, and nothing brings it back', [CHAT, 'no', 'save it'], 'empty @1'],
+  ['no leaves plain shots alone', ['driver 250 fairway', 'seven iron 150 green, what a day', 'no'], `${D} @1`],
+  ['"don\'t save it" leaves it out too', [CHAT, "don't save it"], 'empty @1'],
+  ["\"don't ever save it\" is a no", ["two putts, don't ever save it"], 'empty @1'],
+  ["\"don't you dare save it\" is a no", ["I made a five, don't you dare save it"], 'empty @1'],
+  ['a story that ends in "save it" is no order', ['I made five, my coach said save it'], 'empty @1'],
+  ['play from another hole', ['driver 250 fairway', 'play from hole two', 'two putts'], `${D} + 2 P2 @2`],
+  ['"I am on hole two"', ['I am on hole two', 'driver 250 fairway'], '2 Driver 250 lie=fairway @2'],
   ['chatter alone has nothing to save', ['what a day', 'save it'], 'empty @1'],
   ['"save it" does not make a plan happen', ["I'm going to hit driver save it"], 'empty @1'],
   ['a place told in a chatty memo changes no shot', ['driver', 'Nice lie in the rough'], '1 Driver @1'],
@@ -41,7 +50,27 @@ test('the app says how to count what it holds, and names what it leaves out', as
 
 test('an order to save is an order: not a wish, a denial, a question or a story', () => {
   for (const t of ['par save it', 'par, save that', 'what a day log it', 'how about that save it', 'thank you save it', 'can you save it']) assert.ok(AC.command(t).save, t);
-  for (const t of ["par don't save it", 'made par to save it', 'should I save it', 'par save it?', "I'll save it", 'nobody could save it', 'if you save it', 'what a save', 'save it for later']) assert.ok(!AC.command(t).save, t);
+  for (const t of ["par don't save it", 'made par to save it', 'should I save it', 'par save it?', "I'll save it", 'nobody could save it', 'if you save it', "don't ever save it", "the keeper didn't quite save it", 'he told me to save it', 'what a save', 'save it for later']) assert.ok(!AC.command(t).save, t);
+});
+
+test('a yes, a no and a move are answered out loud', async () => {
+  const say = async (...t) => (await play(t)).at(-1).result.say;
+  assert.equal(await say(CHAT, 'yes'), 'Driver 250 fairway on hole 1. Saved.');
+  assert.equal(await say(CHAT, 'no'), 'Left out Driver 250 fairway on hole 1.');
+  assert.equal(await say('driver 250 fairway', 'next hole'), 'Still on hole 1. Say your score to finish it, or "skip this hole".');
+  assert.equal(await say('par', 'next hole'), "You're on hole 2.");
+  assert.equal(await say('driver 250 fairway', 'hole three'), 'Still on hole 1. Say "go to hole 3" to move.');
+  assert.equal(await say(CHAT, 'play from hole two'), 'Okay, hole 2. Still holding Driver 250 fairway on hole 1.');
+  assert.equal(await say(CHAT, 'play from hole two', 'save it'), 'Driver 250 fairway is still held on hole 1. Say "go to hole 1" first.');
+  assert.equal(await say(CHAT, 'skip this hole'), 'Skip hole 1 and leave out Driver 250 fairway?');
+});
+
+test('the other setting (remarks: save): a clear report is saved whatever is said beside it, and doubt still asks', async () => {
+  const at = async (...t) => card(t, { remarks: 'save' });
+  assert.equal(await at(CHAT), `${D} @1`);
+  assert.equal(await at('par, Mike is buying lunch'), 'empty @1'); // a bare score and a remark: nothing else backs the score
+  assert.equal(await at('driver 250 fairway seven iron 150 green two putts par my buddy is hungry'), `${D}, ${S7}, score 4 @2`);
+  assert.equal(await at('driver 250 fairway seven iron 150 green two putts par I think'), 'empty @1');
 });
 
 // Every trick line written so far, as spoken. QA-013: 11 of 48, 7 of 16 and 7 of 7 were saved wrong before this rule.

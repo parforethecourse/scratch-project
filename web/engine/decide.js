@@ -273,12 +273,16 @@
    * read back, strokes without one are held on the card. No reading of the words, and no sum, changes that.
    */
   function decide(raw, card, opts = {}) {
+    if (raw.refused) return read('cancel', { say: NOT_A_REPORT.cancel });
     const frame = EV.check(raw), open = (frame.open || []).length > 0, d = judge(frame, card, open && !frame.saveIt ? { ...opts, saveFirst: false, loose: true } : opts);
     if (!open) return d;
+    if (opts.remarks === 'save' && !frame.saveIt) return judge(frame, card, opts); // remarks beside a clear report do not hold it
     if (frame.saveIt) return d.kind === 'confirm' && !d.save && d.reason.split(',').every(r => REMARK.has(r)) ? { kind: 'commit', reason: 'save_it', changes: d.changes, say: null } : d;
     const known = new Set(Object.values(card.holeData).flatMap(h => H.actsOf(h)).map(a => a.id)), all = [...(d.save || []), ...d.changes];
     if (!all.some(c => c.acts || c.strokes != null || c.relative != null)) return d; // a note, a move, a question
     const why = ['open_words', ...(d.kind === 'confirm' ? d.reason.split(',').filter(r => r === 'qualifying_remark' || !REMARK.has(r)) : [])];
+    const left = d.changes.find(c => c.skip), gone = left ? H.unresolved(H.actsOf(card.holeData[left.hole]), 'words') : [];
+    if (gone.length) return { ...readBack(d.changes, why, { saveFirst: false }), ask: `Skip hole ${left.hole} and leave out ${D.name(gone)}?` };
     if (d.kind === 'confirm') return readBack(d.changes, why, { saveFirst: false });
     const holds = (c) => {
       const before = H.diff(H.actsOf(card.holeData[c.hole]), c.acts || []);
@@ -300,6 +304,12 @@
     const hole = card.cursor, acts = hole && !card.complete ? H.actsOf(card.holeData[hole]) : [];
     if (!H.unresolved(acts, 'words').length) return null;
     return { kind: 'commit', reason: 'save_it', changes: [{ hole, par: card.holeData[hole].par ?? null, current: true, acts: H.derive(acts.map(a => a.why === 'words' ? settled(a) : a)) }], say: null };
+  }
+  /** "No" to what is held: it is left out. Null when nothing is held. */
+  function dropHeld(card) {
+    const hole = card.cursor, acts = hole && !card.complete ? H.actsOf(card.holeData[hole]) : [];
+    if (!H.unresolved(acts, 'words').length) return null;
+    return { kind: 'commit', reason: 'held_dropped', changes: [{ hole, par: card.holeData[hole].par ?? null, current: true, acts: H.derive(acts.filter(a => a.why !== 'words')) }], say: null };
   }
   function judge(raw, card, opts = {}) {
     const frame = EV.check(raw), o = { now: Date.now(), saveFirst: true, ...opts };
@@ -1053,5 +1063,5 @@
   /** The open hole changed while the golfer was speaking: ask which of the two was meant. */
   const whichOf = (frame, holes) => ask('ask_target', 'cursor_moved_during_capture', say.askTarget(null, holes), { frame, candidates: holes });
 
-  return Object.freeze({ decide, saveHeld, heard, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
+  return Object.freeze({ decide, saveHeld, dropHeld, heard, standing, answer, withHint, manual, proposed, writesScore, writesResult, whichOf, RECENT_MS });
 });

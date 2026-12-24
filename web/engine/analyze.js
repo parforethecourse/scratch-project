@@ -293,7 +293,7 @@
     const q = (a, b = a) => quoteOf(text, T[a], T[b]);
 
     const frame = {
-      text, heard, open, saveIt: order.save, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
+      text, heard, open, saveIt: order.save, refused: !!order.refused, scope: scope.kind, asides: scope.asides, maybe: scope.maybe, doubt: scope.doubt, told: scope.told, tokens: T, soundAlike,
       results: [], holes: [], putts: [], chips: [], penalties: [], strokesNoted: [], shots: [], distances: [],
       parDescriptors: [], moves: [], unexplained: [], times: [], history: [], locations: [], aggregate: [], streaks: [],
       deictic: null, hedges: [], futures: [], correction: [], replaceTarget: false, question: false, readCommand: false,
@@ -756,7 +756,7 @@
     const plain = body.some(x => TAKE_BACK.has(x)), pair = body.some(x => TAKE.has(x)) && body.some(x => AWAY.has(x));
     return (plain || pair) && body.every(x => TAKE_BACK.has(x) || TAKEN.has(x) || (pair && (TAKE.has(x) || AWAY.has(x)))) && (body.length > 1 || body[0] === 'undo');
   }
-  const START = words("start, starting, started, begin, beginning, began, teeing"), SKIP = words('skip, skipping, skipped'), NOW_ON = words("now, moved, moving, moved on, heading, headed, playing, i'm, we're, im, onto, already");
+  const START = words("start, starting, started, begin, beginning, began, teeing"), RESUME = words('play, playing, resume, continue, continuing, pick'), SKIP = words('skip, skipping, skipped'), NOW_ON = words("now, moved, moving, moved on, heading, headed, playing, i'm, we're, im, onto, already");
   const GO = words('go, going, head, heading, headed, jump, jumping, move, moving, moved, went, straight, over');
   /** Where play is, said out loud: "starting on hole five", "we're on hole four now", "skipping two". */
   function movesIn(frame, T) {
@@ -776,6 +776,9 @@
       if (unplayed && !h.bare) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
       else if (has(s, SKIP) && (!h.bare || prev.some(t => SKIP.has(t.t)))) out.push({ kind: 'skip', hole: h.hole, quote: h.quote });
       else if (has(s, START) && (!h.bare || prev.some(t => ['on', 'at', 'from', 'with'].includes(t.t)))) out.push({ kind: 'start', hole: h.hole, quote: h.quote });
+      // "Play from hole two", "I am on hole two".
+      else if (!h.bare && prev.some(t => t.t === 'from') && has(s, RESUME)) out.push({ kind: 'start', hole: h.hole, quote: h.quote });
+      else if (!h.bare && T.slice(Math.max(0, h.at - 4), h.at).some((t, k, l) => ['i', 'we'].includes(t.t) && l[k + 1] && ['am', 'are'].includes(l[k + 1].t)) && !frame.history.length) out.push({ kind: 'at', hole: h.hole, quote: h.quote });
       else if (!h.bare && has(s, NOW_ON) && !frame.history.length) out.push({ kind: 'at', hole: h.hole, quote: h.quote });
     }
     return out.length === 1 ? out : [];

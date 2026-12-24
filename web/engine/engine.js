@@ -30,7 +30,8 @@
 
   /**
    * @param {{store:any, owner:string, roundId:string, now?:()=>number, newId?:()=>string,
-   *   proposer?:(input:{prompt:string, transcript:string, par:number|null})=>Promise<unknown>, aiEnabled?:boolean}} cfg
+   *   proposer?:(input:{prompt:string, transcript:string, par:number|null})=>Promise<unknown>, aiEnabled?:boolean,
+   *   remarks?:'wait'|'save'}} cfg   remarks: a memo with other words in it waits for "save it" (Ben's rule, the default), or is saved when the report itself is clear
    */
   function createEngine(cfg) {
     const now = cfg.now || (() => Date.now());
@@ -87,8 +88,14 @@
       let frame = EV.check(A.analyze(text));
 
       const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length && !frame.unexplained.length;
-      // "Save it", with no question open: the strokes held on this hole count.
-      if (!pending && bareYes && frame.saveIt) { const d = D.saveHeld(card); if (d) return act(d, card, c, {}); }
+      // With no question open, "save it" or yes counts the strokes held on this hole, and no or "don't save it" leaves them out.
+      const plain = !EV.hasFacts(frame) && !frame.unexplained.length && !frame.holes.length, bareNo = frame.refused ? plain : answerShaped(frame) && frame.leadingDeny && plain && frame.tokens.filter(t => !t.p).length === 1;
+      if (!pending && (bareYes && (frame.saveIt || R.EXPLICIT_YES.has(String(frame.leadingAffirm.quote.text).toLowerCase())) && frame.tokens.filter(t => !t.p).length === 1 || bareNo)) {
+        const d = bareNo ? D.dropHeld(card) : D.saveHeld(card); if (d) return act(d, card, c, {});
+        // Held on a hole play has left: said, not saved, because nobody named that hole.
+        const there = Object.keys(card.holeData).map(Number).find(h => h !== card.cursor && H.unresolved(H.actsOf(card.holeData[h]), 'words').length);
+        if (there) return out('read', 'held_elsewhere', `${DL.name(H.unresolved(H.actsOf(card.holeData[there]), 'words'))} is still held on hole ${there}. Say "go to hole ${there}" first.`);
+      }
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
@@ -99,7 +106,17 @@
       // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
       const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
       if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
-      return owned(await fresh(frame, text, c, card), frame, card);
+      return owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
+    }
+
+    /** A call to move that was not followed is answered: play stays where it is, and the golfer has to know. */
+    function moved(r, frame, card) {
+      if (r.kind !== 'read' || r.say || !card.cursor || card.complete || frame.question || frame.moods.length || EV.hasFacts(frame) || Object.values(frame.subjects).some(s => s === 'other' || s === 'group')) return r;
+      const said = frame.tokens.filter(t => !t.p).flatMap(t => t.t.split(' ')), to = frame.holes.length === 1 ? frame.holes[0].hole : null, next = said.includes('next') && said.some(x => ['hole', 'tee'].includes(x));
+      if (said.length > 6 || !(next || to != null && to !== card.cursor && to >= 1 && to <= card.holes)) return r;
+      const here = card.cursor, played = H.actsOf(card.holeData[here]).length > 0;
+      if (next) return { ...r, reason: 'not_moved', say: played ? `Still on hole ${here}. Say your score to finish it, or "skip this hole".` : `You're on hole ${here}.` };
+      return { ...r, reason: 'not_moved', say: `Still on hole ${here}. Say "go to hole ${to}" to move.` };
     }
 
     /** Nothing heard is dropped in silence: a club said with its distance is on the card, or the golfer is told it is not. */
@@ -164,7 +181,7 @@
       return act(d, card, c, {});
     }
 
-    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed });
+    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed, remarks: cfg.remarks || 'wait' });
 
     async function withProposal(d, text, card, c) {
       const hole = d.hole, par = card.holeData[hole]?.par ?? null;
@@ -194,7 +211,7 @@
       if (confirm) { // the read-back is the difference between the card now and the card a yes would make
         const then = R.preview(card, R.toEvents(d.changes), now());
         if (!then) return { kind: 'reject', reason: 'would_not_fit', say: SP.say.notSaved('That does not fit what is on the card.'), decision: d };
-        words = `${DL.speak(DL.between(card, then))}?` + (d.requireNumber ? ' Say yes and the number to save.' : '');
+        words = d.ask || `${DL.speak(DL.between(card, then))}?` + (d.requireNumber ? ' Say yes and the number to save.' : '');
       }
       // The strokes this question is about. Its answer may place or move these and no others.
       const strokes = [...holes.flatMap(h => H.actsOf(card.holeData[h])), ...d.changes.flatMap(ch => ch.acts || []), ...((d.question && d.question.memo && d.question.memo.items) || [])].map(a => a.id);
@@ -230,6 +247,8 @@
       if (held && said) said += ` Say "save it" to count ${held > 1 ? 'them' : 'it'}.`;
       if (d.soFar && said) said += ` That's ${d.soFar}.`;
       if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
+      const behind = d.changes.some(ch => ch.playFrom) && res.card.cursor !== card.cursor && card.cursor ? H.unresolved(H.actsOf(res.card.holeData[card.cursor]), 'words') : [];
+      if (behind.length) said = `${said || ''} Still holding ${DL.name(behind)} on hole ${card.cursor}.`.trim();
       if (d.reason === 'kept_note') said = d.say;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
