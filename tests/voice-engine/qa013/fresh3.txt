@@ -1,0 +1,16 @@
+Third fresh set, after QA-014. Written 2026-12-24 before any engine change, run once at the end. Columns as qa010/holes.txt. Remarks end with "save it", with and without a pause in front.
+44200 D238,fairway 7I151,green|driver 238 fairway|seven iron 151 on the green|two putts|par
+45210 D219,rough 6I158,short|driver 219 in the rough, the marshal waved at us, save it|six iron 158 short of the green|chipped on|two putts|bogey, I need a sandwich, save it
+33200 8I142,green|eight iron 142 on the green the flag nearly fell over save it|two putts|made par
+43100 3W227,fairway GW104,green|three wood 227 fairway|gap wedge 104 on the green|one putt what a crowd save it|birdie
+55200 D262,fairway 5W204,fairway 9I118,green|driver 262 fairway|five wood 204 fairway|nine iron 118 on the green|two putts|par, that felt great, save it
+47310 D207,trees 8I95,fairway 7I148,short|driver 207 in the trees|eight iron 95 back to the fairway|seven iron 148 short of the green|one chip|three putts|I made a seven
+34210 6I167,bunker|six iron 167 in the bunker|splashed out onto the green|two putts|four for me
+44110 D244,fairway 9I125,long|driver 244 fairway my glove is soaked log it|nine iron 125 long|chipped it on|one putt|saved par
+54100 D281,fairway 4I196,fairway SW71,green|driver 281 fairway|four iron 196 fairway|sand wedge 71 on the green|made the putt|birdie four
+45300 D229,fairway 7I149,green|driver 229 fairway|seven iron 149 on the green|three putts, somebody sneezed, save it|bogey
+44200 4H211,fairway 6I163,green|four hybrid 211 fairway|six iron 163 on the green|two putts|that's a four, lunch soon, save that
+33200 5I178,green|five iron 178 green|two putts|par three
+46220 D234,rough 8I137,short|driver 234 rough|eight iron 137 short|two chips the grass is soaking save it|two putts|six on this one
+44200 D251,fairway PW119,green|driver 251 fairway|pitching wedge 119 green|two putts|four, Dave is buying the drinks, save it
+56300 D240,rough 5I171,fairway PW108,green|driver 240 rough|five iron 171 fairway|pitching wedge 108 on the green|three putts|bogey six

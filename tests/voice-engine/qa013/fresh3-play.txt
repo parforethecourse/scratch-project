@@ -1,0 +1,11 @@
+Ordinary use of the same words. Written 2026-12-24 before any engine change, run once at the end. first field = card at the end, as qa009/harness.cjs shows it.
+1 C1 [lie=green] @1|chip onto the green
+1 C1, P2 @1|chip and two putts
+1 7 Iron 150 lie=green, P1, score 3 @2|seven iron 150 green one putt for birdie
+1 score 5 @2|mark me down for a five
+1 3 Wood 215 lie=fairway @1|three wood 215 fairway
+1 C1, P1, score 4 @2|chip and a putt for par
+1 C1, P1 @1|one chip for me > made the putt
+1 Driver 230 @1|driver 230 the fog is thick > yes
+empty @1|driver 230 the fog is thick > no
+1 Driver 230 @1|driver 230 the fog is thick > no > driver 230

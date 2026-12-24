@@ -1,0 +1,21 @@
+Golf words that may be somebody's name. Written 2026-12-24 before any engine change, run once at the end. Same columns; nothing in an N line is known to be the golfer's.
+N|Mark hit driver 236 fairway
+N|Mark two putted
+N|Chip had a six
+N|Chip hit seven iron 150 green
+N|Chip took three putts
+N|Green shot a four
+N|Woods made birdie
+N|Woods hit driver 290 fairway
+N|par for Chip
+N|birdie for Woods
+N|one putt for Green
+N|seven iron 148 green for Mark
+N|driver 241 fairway from Chip
+N|Chip and Mark both made par
+N|a five for Chip, save it
+N|Mark got a bogey, save it
+N|Iron made par
+N|Hunter Green carded a seven
+H|driver 233 fairway > Chip made par
+H|driver 233 fairway > six for Mark
