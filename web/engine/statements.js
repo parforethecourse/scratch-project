@@ -20,6 +20,7 @@
   const HARD = new Set(['.', ';', '!', '?', '—', '–']);
   const PAST = set('made, got, had, scored, shot, carded, took, finished, ended, holed, sank, was, went, did, said, told, left, put, kept, lost, won, played, started, walked, needed, forgot, came, saw, ran, gave, beat, set, fell, found, putted, chipped, pitched, has, is, gets, makes, hits, birdies, bogeys, pars');
   const BASE = set('make, hit, get, take, birdie, bogey, par, eagle, chip, putt, pitch, sink, hole, miss, drive, shank, score, card, two putt, three putt, knock, splash');
+  const PLAYED = set('made, got, had, scored, shot, carded, took, finished, ended, left, put, needed, played, has, gets, makes, hits, putted, chipped, pitched, birdies, bogeys, pars, beat, won, found, said, told');
   const ADVERB = set('just, also, then, even, still, finally, actually, somehow, only, never, almost, nearly, really, all, both, already, probably, always, usually, once, now');
   const I_WORDS = set("i, i've, ive, i'd, i'm, im");
   const THEY = set("he, she, they, he's, she's, they're, he'd, she'd, they'd, they've, everyone, somebody, someone, nobody, everybody else");
@@ -37,6 +38,8 @@
   function cut(T, known) {
     const at = (i) => (i >= 0 && i < T.length && !T[i].p ? T[i] : null), w = (i) => (at(i) ? T[i].t : '');
     const verb = (t) => PAST.has(t) || L.RESULT_VERBS[t] != null || L.ACE.has(t) && t !== 'ace' || S.SWING.has(t) || S.HOLED.has(t) && t !== 'tap' && t !== 'gimme' || S.MISSED.has(t) || (/ed$/.test(t) && t.length > 4 && !['need'].includes(t));
+    /** Verbs that play golf, or that hand out a score. Waving, waiting and standing do not. */
+    const plays = (t) => L.RESULT_VERBS[t] != null || L.ACE.has(t) || S.SWING.has(t) || S.HOLED.has(t) || S.MISSED.has(t) || BASE.has(t) || PLAYED.has(t);
     const WHERE = set('over there, over here, back there, there, here, in front, ahead, behind us, next to us');
     const next = (i) => { let j = i + 1; if (PEOPLE.has(w(i))) while (WHERE.has(w(j))) j++; while (at(j) && (ADVERB.has(w(j)) || /^[a-z]{3,}ly$/.test(w(j)))) j++; return j; };
     const isFact = (i) => { const k = T[i]; return !k.p && (k.role != null && !['streak', 'unexplained', 'time', 'history', 'quantity', 'modifier', 'idiom'].includes(k.role) || L.RESULT_NOUNS[k.t] != null || L.RESULT_VERBS[k.t] != null || L.NAMED_CLUBS[k.t] != null || L.PUTT_WORDS.has(k.t) || L.CHIP_WORDS.has(k.t) || L.PENALTY_WORDS.has(k.t) || L.ACE.has(k.t)); };
@@ -124,8 +127,8 @@
     for (let k = 0; k < from.length && T.length; k++) {
       const a = from[k], b = from[k + 1] ?? T.length, hard = k > 0 && T[a - 1] && T[a - 1].p && HARD.has(T[a - 1].t);
       let first = b; for (let i = a; i < b; i++) if (isFact(i) && !(L.CHIP_WORDS.has(w(i)) && /s$/.test(w(i)))) { first = i; break; }
-      let own = null;
-      for (let i = a; i < Math.min(first + 1, b); i++) { const s = subject(i); if (s && !(own && PEOPLE.has(w(i)) && NOT_SUBJECT.has(w(s.from - 1)))) own = s.actor; }
+      let own = null, idle = false;
+      for (let i = a; i < Math.min(first + 1, b); i++) { const s = subject(i); if (s && !(own && PEOPLE.has(w(i)) && NOT_SUBJECT.has(w(s.from - 1)))) { own = s.actor; const v = w(next(i)); idle = own !== 'self' && !I_WORDS.has(w(i)) && verb(v) && !plays(v) && !(v === 'went' && isFact(next(i) + 1)); } } // "went driver" is a swing
       let acted = false;
       if (!own) for (let i = a; i < Math.min(first + 1, b) && !own; i++) {
         const t = w(i); if (!t) continue;
@@ -145,7 +148,9 @@
         if (person && (['for', 'by', 'to'].includes(p) || (['my', 'the', 'our'].includes(p) && ['for', 'by', 'to'].includes(pp))) && T.slice(a, i).some(x => x.t && (L.RESULT_NOUNS[x.t] != null || L.RESULT_VERBS[x.t] != null || x.role === 'strokes')) && !(unknown(i) && p !== 'for' && p !== 'by')) own = 'other';
       }
       const fresh = T[a].fresh || (JOIN.has(w(a)) && NOW.has(w(a + 1))) || NOW.has(w(a));
-      if (own) actor = own; else if (actor == null) own = 'implicit';
+      // "The marshal waved at us": somebody else, but not playing. The strokes told after it are still the golfer's.
+      if (idle) own = first < b ? null : own;
+      if (own && !idle) actor = own; else if (actor == null && !own) own = 'implicit';
       subjects[k] = own || actor || 'implicit';
 
       let m = null;

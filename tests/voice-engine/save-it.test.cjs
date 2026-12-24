@@ -30,6 +30,8 @@ const CASES = [
   ['a story that ends in "save it" is no order', ['I made five, my coach said save it'], 'empty @1'],
   ['play from another hole', ['driver 250 fairway', 'play from hole two', 'two putts'], `${D} + 2 P2 @2`],
   ['"I am on hole two"', ['I am on hole two', 'driver 250 fairway'], '2 Driver 250 lie=fairway @2'],
+  ['somebody else in a remark does not take over the strokes after it', ['driver 250 fairway, the marshal waved at us. seven iron 150 green. two putts. par save it'], `${D}, ${S7}, score 4 @2`],
+  ['somebody else who plays still does', ['my buddy hit driver 250. then two putts. par'], 'empty @1'],
   ['chatter alone has nothing to save', ['what a day', 'save it'], 'empty @1'],
   ['"save it" does not make a plan happen', ["I'm going to hit driver save it"], 'empty @1'],
   ['a place told in a chatty memo changes no shot', ['driver', 'Nice lie in the rough'], '1 Driver @1'],
