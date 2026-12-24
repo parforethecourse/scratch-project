@@ -1,0 +1,25 @@
+Sentences of the same kinds as the misses in Ben's log of 2026-12-24, none taken from it. Written before any engine change, run once at the end. card at the end | memos split by " > ". Every memo was tapped, so none may get silence.
+1 Driver 240 @1|hit my driver off the T240
+1 3 Wood 210 @1|three wood off the T 210 yards
+1 Driver, P1 [made=true] @1|driver > made my pot
+1 score 3 @2|made my birdie part
+1 score 4 @2|made my par pet
+1 P1 [made=false] @1|missed my bogey plate
+1 P2 [made=false / made=true] @1|missed my first pot and made my second pet
+1 P3, score 5 @2|I free putted for bogey
+1 Sand Wedge 92 @1|sandwich 92
+1 Sand Wedge 74 lie=green @1|sandwich 74 yards on the green
+empty @1|I had a sandwich
+empty @1|what did you say
+empty @1|I'm about to hit my driver
+1 9 Iron 140 miss=long @1|nine iron 140 long to the other side of the green
+1 8 Iron 150 lie=green miss=left @1|eight iron 150 left of the pin on the green
+1 Driver 251, 9 Iron 133 lie=green, P2, score 4 @2|driver 250 > nine iron 133 on the green > two putts > par > on the last hole I hit driver 251
+1 Driver 251, 9 Iron 128 lie=green, P2, score 4 @2|driver 251 > nine iron 133 on the green > two putts > par > on whole one my nine iron was 128
+1 Driver 230, 6 Iron 160 lie=green, P2, score 4 @2|driver 230 > six iron 160 green > two putts > yes
+1 Driver 230, 6 Iron 160 lie=green, P2, score 4 @2|driver 230 > six iron 160 green > two putts > save it
+1 Driver 260 @1|driver what a morning > 260 yards save it
+1 score 4 + 2 Driver 233 lie=fairway @2|par > driver 233 fairway > what
+4 Driver 222 @4|starting on whole four > driver 222
+1 5 Iron 171 miss=long @1|five iron 171 long over the back of the green
+1 7 Iron 152 lie=green side=left @1|seven iron 152 on the left side of the green
