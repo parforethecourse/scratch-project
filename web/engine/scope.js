@@ -98,6 +98,8 @@
       const undo = UNDO.has(w(j)) && !(w(j) === 'forget' && w(j - 1) === "don't") ? j + 1 : w(j) === 'never' && w(j + 1) === 'mind' ? j + 2 : ["don't", 'dont'].includes(w(j)) && RECORD.has(w(j + 1)) ? j + 2 : w(j) === 'do' && w(j + 1) === 'not' && RECORD.has(w(j + 2)) ? j + 3 : 0;
       if (undo) { let k = undo; while (OBJECT.has(w(k))) k++; if (k === N || ['by', 'back', 'on', 'over', 'near'].includes(w(k)) && k > undo || UNDO.has(w(j)) && k > undo && k >= N - 1) { if (strokes) return out('cancel'); } }
       if (W.slice(i).every(x => ['no', 'wait', 'hold', 'hang', 'on', 'a', 'second', 'sec', 'minute', 'actually', 'oh', 'um', 'uh'].includes(x.w)) && W.slice(i).some((x, k) => x.w === 'wait' && (k > 0 || i === lastFact || W[i - 1].stop) || ['hold', 'hang'].includes(x.w) && w(i + k + 1) === 'on')) { if (strokes) return out('hold'); }
+      // "Hit my 7 iron, wait for the yardage": the rest is still to come.
+      if (w(i) === 'wait' && w(i + 1) === 'for' && (i === lastFact || W[i - 1].stop) && ['it', 'yardage', 'distance', 'number', 'numbers'].includes(w(N - 1)) && N - i <= 5) { if (strokes) return out('hold'); }
       if (w(i) === 'for') { let k = i + 1; while (['my', 'our', 'the', 'other', 'that'].includes(w(k))) k++; if (strokes && k === N - 1 && KIN.has(w(k))) return out('other'); }
       // "That was his", "those were her shots", "that was my brother".
       const c = ["that's", 'thats', "it's"].includes(w(i)) ? i + 1 : ['that', 'it', 'those', 'these', 'this'].includes(w(i)) && ['was', 'were', 'is', 'are'].includes(w(i + 1)) ? i + 2 : 0;

@@ -13,7 +13,7 @@
 - **"Play from hole two" and "I am on hole two" now move play.** Strokes left behind on the old hole are named.
 - **A person in a remark no longer takes over the golfer's shots.** After "the marshal waved at us", every later stroke in the memo was dropped without a word. A verb that is not golf no longer changes who is playing. This was the one silent loss the new wording found.
 - **"Save it" is not an order after a nearby refusal or a reported order** ("don't ever save it", "he told me to save it"). It cost no extra question on normal talk, so it stayed.
-- **`remarks: 'wait' | 'save'`**, a setting on `createEngine`. `wait` is the default.
+- **`remarks: 'wait' | 'save'`**, a setting on `createEngine`. `wait` is the default.  Changed 2026-12-24: the default is now `unclear`, see Phone-Log-2026-12-24.md.
 
 ## The rule against the setting
 

@@ -41,8 +41,13 @@
     let pending = null, context = null;
     /** The last stroke whose club or distance was not understood: { id, what }. */
     let missed = null;
-    /** The count was just said after a holed putt: { version }. */
+    /** The count was just said after the last putt: { version, strokes }. */
     let soFar = null;
+    let lastSaid = null;
+    /** A yardage was put on the stroke before: { version, was }. */
+    let filled = null;
+    /** Where the ball lay, as the golfer said it: { hole, yards, after } with the strokes told on the hole by then. */
+    let spot = null;
     const keepTracking = new Set(); // holes where the golfer said to keep counting past par + 4
     let queue = Promise.resolve();
     const seen = new Set();
@@ -61,7 +66,7 @@
     /** Serialise turns. */
     function handle(capture) {
       const run = queue.then(() => turn(capture)).then(result =>
-        current() ? result : out('reject', 'session_changed', null));
+        current() ? answered(result, capture) : out('reject', 'session_changed', null));
       queue = run.catch(() => {});
       return run;
     }
@@ -96,17 +101,65 @@
         const there = Object.keys(card.holeData).map(Number).find(h => h !== card.cursor && H.unresolved(H.actsOf(card.holeData[h]), 'words').length);
         if (there) return out('read', 'held_elsewhere', `${DL.name(H.unresolved(H.actsOf(card.holeData[there]), 'words'))} is still held on hole ${there}. Say "go to hole ${there}" first.`);
       }
+      if (!pending && filled && filled.version === card.version && !frame.shots.length && !frame.results.length && frame.tokens.length <= 10 && (frame.leadingDeny || frame.tokens.some(t => ['not', "wasn't", 'were'].includes(t.t))) && /\b(second|another|separate|different|new|two)\b/i.test(text)) {
+        const d = D.twoAfterAll(card, filled, options(c)); if (d) return act(d, card, c, {});
+      }
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
         if (r) frame = r.fresh;
         pending = null;
         if (late && bareYes) return out('reject', 'nothing_to_confirm', null);
-      } else if (bareYes) return out('reject', 'nothing_to_confirm', soFar && soFar.version === card.version ? `Say the score to finish hole ${card.cursor}.` : null); // "yes" to "That's 5."
+      } else if (bareYes) {
+        if (!(soFar && soFar.version === card.version)) return out('reject', 'nothing_to_confirm', null);
+        // Yes to "That's 5.": that is the score, for the open hole and for the strokes just counted out loud.
+        frame = { ...frame, leadingAffirm: null, unexplained: [], results: [{ seg: 0, kind: 'strokes', value: soFar.strokes, quote: frame.leadingAffirm.quote, via: 'whole', at: 0 }] };
+      }
+      if (frame.spots && !frame.question && card.cursor && !card.complete) {
+        const r = stood(frame, card); if (r.d) return act(r.d, card, c, {});
+        frame = r.frame;
+      }
       // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
       const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
       if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
-      return owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
+      const r = owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
+      return r.say ? r : { ...r, heard: { question: frame.question, golf: frame.strokesSeen || frame.shots.length > 0 || EV.hasFacts(frame) || (frame.remarkWords || []).length > 0 } };
+    }
+
+    /**
+     * A golfer who tapped and spoke is waiting for a reply, so a tapped memo never ends in silence. Speech the microphone
+     * picked up by itself (hands-free) still does.
+     */
+    function answered(r, c) {
+      if (r.say) lastSaid = r.say;
+      if (r.say || !c || !c.tapped || r.kind === 'replay' || ['stale_owner_or_round', 'no_round', 'session_changed'].includes(r.reason)) return r;
+      if (pending) { const again = repeat(pending, r.reason, `Nothing saved from that. ${pending.question.say}`); pending.question = { ...pending.question }; return again; }
+      const f = r.heard || {};
+      const say = r.reason === 'nothing_to_confirm' ? 'Nothing is waiting to be saved.'
+        : r.reason === 'empty' ? "I didn't hear anything."
+        : r.kind === 'commit' ? 'Noted.'
+        : f.question && lastSaid ? `Nothing saved from that. Before that I said: ${lastSaid}`
+        : r.reason === 'intent' ? "Nothing saved. Tell me once you've hit it."
+        : f.golf ? "I didn't get a shot or a score from that. Nothing saved, say it again."
+        : 'No shot or score in that, so nothing saved.';
+      return { ...r, say };
+    }
+
+    /** "I was at 200, now I'm at 50": 150 for the stroke between. Only from numbers the golfer said; one missing leaves it blank. */
+    function stood(frame, card) {
+      const hole = card.cursor, told = H.actsOf(card.holeData[hole]).filter(a => a.type !== 'mulligan'), n = told.length, last = told[n - 1], shot = frame.shots[0], { now: at } = frame.spots;
+      const ahead = !!frame.announced, strokes = n + (shot && !ahead ? 1 : 0); // "I'm at 200 hitting 7 iron": the spot comes before the stroke
+      const from = frame.spots.before ?? (at != null && !ahead && spot && spot.hole === hole && spot.after === strokes - 1 ? spot.yards : null)
+        ?? (at != null && !ahead ? (told[strokes - 2] || {}).pinYd ?? null : null); // "150 left" after the stroke before
+     
+      const here = at ?? frame.spots.before; spot = { hole, yards: here, after: at == null || ahead ? (at == null && last && last.total == null && last.type === 'swing' ? n - 1 : n) : strokes };
+      const total = from != null && at != null ? from - at : null;
+      const say = (reason, words) => ({ d: { kind: 'read', reason, say: words, changes: [] } });
+      if (shot) return { frame: { ...frame, shots: shot.total == null && total > 0 ? [{ ...shot, total, unit: 'yd' }] : frame.shots } };
+      if (total != null) return total > 0 ? { d: D.measured(card, total, frame.endOnly) } : say('no_yardage', `You said ${from} and then ${at}, so I can't work out a yardage. Nothing changed.`);
+      if (frame.endOnly && last && last.type === 'swing' && last.total == null && last.lie == null) return { d: D.measured(card, null, frame.endOnly) };
+      const open = last && last.type === 'swing' && last.club && last.total == null;
+      return say('spot', !open ? `Okay, ${here} yards out.` : at != null ? `Okay, ${here} out now. Where did you hit the ${last.club} from?` : `Okay, ${last.club} from ${here}. How far out are you now?`);
     }
 
     /** A call to move that was not followed is answered: play stays where it is, and the golfer has to know. */
@@ -181,7 +234,7 @@
       return act(d, card, c, {});
     }
 
-    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed, remarks: cfg.remarks || 'wait' });
+    const options = (c) => ({ now: now(), id: c.id, keep: keepTracking, missed, remarks: cfg.remarks || 'unclear' });
 
     async function withProposal(d, text, card, c) {
       const hole = d.hole, par = card.holeData[hole]?.par ?? null;
@@ -242,14 +295,15 @@
       if (res.card.complete && !card.complete) said += ' That was the last hole.';
       const strokes = Object.values(res.card.holeData).flatMap(h => H.actsOf(h)).filter(a => a.src && a.src.c === c.id && a.type === 'swing');
       missed = d.unheard && strokes.length ? { id: strokes[strokes.length - 1].id, what: d.unheard } : null;
-      soFar = d.soFar ? { version: res.card.version } : null;
+      filled = d.filled ? { version: res.card.version, was: d.filled } : null;
+      soFar = d.soFar ? { version: res.card.version, strokes: d.soFar } : null;
       const held = res.card.cursor && H.unresolved(H.actsOf(res.card.holeData[res.card.cursor]), 'words').filter(a => a.src && a.src.c === c.id || diff.some(x => x.altered.some(y => y.id === a.id))).length;
       if (held && said) said += ` Say "save it" to count ${held > 1 ? 'them' : 'it'}.`;
       if (d.soFar && said) said += ` That's ${d.soFar}.`;
       if (d.unheard && said) said += ` I didn't catch the ${d.unheard}.`;
       const behind = d.changes.some(ch => ch.playFrom) && res.card.cursor !== card.cursor && card.cursor ? H.unresolved(H.actsOf(res.card.holeData[card.cursor]), 'words') : [];
       if (behind.length) said = `${said || ''} Still holding ${DL.name(behind)} on hole ${card.cursor}.`.trim();
-      if (d.reason === 'kept_note') said = d.say;
+      if (d.reason === 'kept_note' || d.reason === 'announced') said = d.say;
       if (d.reason === 'remark') said = null; // a remark filed on the open hole is silent (design brief)
       return { kind: d.kind, reason: d.reason, say: said, receipt: { ...res.receipt, local: 'saved', account: 'pending' }, decision: d, card: res.card, waiting: DL.onlyWaiting(diff) };
     }

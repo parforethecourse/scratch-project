@@ -85,5 +85,8 @@
     });
     return open;
   }
-  return Object.freeze({ read, command });
+  /** Is one of the open words the golfer's own doubt about the report ("I might be wrong", "unless I forgot a stroke")? */
+  const OWN_DOUBT = new Set([...single(L.HEDGE), ...set('wrong off recount miscounted forgot forget unless')].filter(w => !['kind', 'sort', 'of', 'or', 'like', 'pretty'].includes(w)));
+  const doubts = (open, text) => open.some(w => OWN_DOUBT.has(w)) || /\bnot (?:really |too |so |quite )?sure\b|\bi could be (?:off|wrong)\b/i.test(text);
+  return Object.freeze({ read, command, doubts });
 });

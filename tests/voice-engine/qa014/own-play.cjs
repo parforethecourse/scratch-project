@@ -14,7 +14,7 @@ async function run(name, remarks, drop = true) {
 module.exports = { run };
 if (require.main === module) (async () => {
   const v = process.argv.includes('-v'), pct = (a, b) => `${(100 * a / b).toFixed(1)}%`;
-  for (const name of process.argv.slice(2).filter(x => x !== '-v')) for (const [label, remarks, drop] of [['wait, "save it" said', 'wait', false], ['wait, "save it" forgotten', 'wait', true], ['save, never said', 'save', true]]) {
+  for (const name of process.argv.slice(2).filter(x => x !== '-v')) for (const [label, remarks, drop] of [['wait, "save it" said', 'wait', false], ['wait, "save it" forgotten', 'wait', true], ['unclear, never said', 'unclear', true], ['save, never said', 'save', true]]) {
     const n = await run(name, remarks, drop);
     console.log(`${name.padEnd(7)} ${label.padEnd(26)} right with no question ${n.right}/${n.of} (${pct(n.right, n.of)}), wrong ${n.wrong}, questions ${n.asked}/${n.memos} (${pct(n.asked, n.memos)})`);
     if (v) for (const m of n.misses) console.log('   ' + m);

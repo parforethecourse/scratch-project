@@ -1,7 +1,8 @@
 // Ben's rule, 2026-12-23: plain golf talk saves by itself; a memo with anything else in it waits for "save it" or a yes.
 // docs/Save-It.md. Everything here is played exactly as spoken: no go-ahead is added (spoken.cjs).
 const test = require('node:test'), assert = require('node:assert/strict');
-const { play, card } = require('./qa009/harness.cjs'), Q13 = require('./qa013/run.cjs');
+// The strict setting, `remarks: 'wait'`: any other word holds the memo. The default, which holds only what was not understood, is in log1224.test.cjs.
+const HN = require('./qa009/harness.cjs'), play = (t, o) => HN.play(t, { remarks: 'wait', ...o }), card = (t, o) => HN.card(t, { remarks: 'wait', ...o }), Q13 = require('./qa013/run.cjs');
 const AC = require('../../web/engine/account.js');
 const D = '1 Driver 250 lie=fairway', CHAT = 'driver 250 fairway, what a day', REST = ['seven iron 150 green', 'two putts'];
 const HELD = '1 waiting Driver @1', S7 = '7 Iron 150 lie=green, P2';
@@ -77,8 +78,8 @@ test('the other setting (remarks: save): a clear report is saved whatever is sai
 
 // Every trick line written so far, as spoken. QA-013: 11 of 48, 7 of 16 and 7 of 7 were saved wrong before this rule.
 for (const set of ['tricks', 'unscored', 'inserts', 'fresh-tricks', 'fresh-unscored']) test(`${set}: nothing is counted without the go-ahead`, async () => {
-  assert.deepEqual((await Q13.run(set)).filter(r => r.wrong).map(r => `${r.id} ${r.turns.join(' > ')} => ${r.card}`), []);
+  assert.deepEqual((await Q13.run(set, 'wait')).filter(r => r.wrong).map(r => `${r.id} ${r.turns.join(' > ')} => ${r.card}`), []);
 });
 for (const set of ['holes', 'fresh']) test(`normal talk, ${set}: no wrong save as spoken`, async () => {
-  assert.deepEqual((await Q13.run(set)).filter(r => r.flags.includes('W')).map(r => `${r.id} ${r.card}`), []);
+  assert.deepEqual((await Q13.run(set, 'wait')).filter(r => r.flags.includes('W')).map(r => `${r.id} ${r.card}`), []);
 });

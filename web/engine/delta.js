@@ -53,7 +53,7 @@
       const told = type === 'putt' ? SP.describePutts(add) : type === 'chip' && add.length === 1 ? SP.describeChip(add[0]) : '';
       const free = add.filter(a => a.status === 'replay').length, more = all.length > add.length - free;
       const loose = type === 'putt' && all.some(a => a.loose); // "tapped in for bogey": a putt, not how many there were
-      out.push((loose ? 'last putt' : c.score && !more && !free ? `${add.length} ${type === 'penalty' ? add.length === 1 ? 'penalty' : 'penalties' : add.length === 1 ? type : type + 's'}` : more ? `${add.length === 1 ? 'another ' + type : add.length + ' more ' + type + 's'}, ${all.length} in all` : many(add.length, type)) + (free ? ' mulligan' : '') + told);
+      out.push((loose ? `at least ${add.length} putt${add.length > 1 ? 's' : ''}` : c.score && !more && !free ? `${add.length} ${type === 'penalty' ? add.length === 1 ? 'penalty' : 'penalties' : add.length === 1 ? type : type + 's'}` : more ? `${add.length === 1 ? 'another ' + type : add.length + ' more ' + type + 's'}, ${all.length} in all` : many(add.length, type)) + (free ? ' mulligan' : '') + told);
     }
     for (const k of c.counts) out.push(`no ${k}`);
     for (const a of c.altered) out.push(...altered(a, c.was.find(x => x.id === a.id), c));
@@ -67,6 +67,7 @@
   }
   function altered(a, was, c) {
     if (a.type === 'swing' && a.pinYd !== was.pinYd && a.pinYd != null && ['club', 'total', 'lie', 'miss', 'pinFt', 'strike'].every(k => a[k] === was[k])) return [`${a.pinYd} left after ${a.club || 'that shot'}`];
+    if (a.type === 'swing' && was.total == null && a.total != null && a.club && ['club', 'lie', 'miss', 'pinFt', 'strike'].every(k => a[k] === was[k])) return [`added ${a.total}${a.unit === 'm' ? ' meters' : ''} to your ${a.club}`];
     if (a.type === 'swing') return [a.club && !was.club ? `that shot was ${SP.describeShot(swing(a))}` : a.club !== was.club ? `${SP.describeShot(swing(a))}, not ${was.club || 'a shot'}` : `${a.club || 'last shot'} now${SP.describeShot({ ...swing(a), club: ' ', kind: undefined }).replace(/\s+/g, ' ').replace(/\s$/, '') || ' plain'}`];
     if (a.type === 'putt') { const d = SP.describePutts([a]).replace(/^, /, ''); return [d ? `putt ${d}` : a.made ? 'putt made' : 'putt missed']; }
     return [`${a.type}${a.type === 'chip' ? SP.describeChip(a) : ''}`];

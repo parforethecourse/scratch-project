@@ -16,19 +16,19 @@ function overwritten(h, out) {
 }
 /** `card` is the par of a remark's owner: a "~" turn may not add a stroke even when the golfer later plays the same one. */
 function sideWrite(h, turns, out) { return h.t.some((x, i) => x[0] === '~' && turns.length === h.t.length && counted(out[i].card.holeData[1]).length > counted((out[i - 1] || { card: { holeData: {} } }).card.holeData[1]).length); }
-async function talk(name) {
+async function talk(name, remarks) {
   const rows = [];
   for (const h of Q.holes(path.join(__dirname, HOLES[name]))) for (const [mode, turns] of Object.entries(tellings(h))) {
-    const out = await play(turns, { pars: { 1: h.par } }), flags = Q.judge({ ...h }, out);
+    const out = await play(turns, { pars: { 1: h.par }, remarks }), flags = Q.judge({ ...h }, out);
     if (!flags.includes('W') && (overwritten(h, out) || mode === 'T' && sideWrite(h, turns, out))) flags.push('W');
     rows.push({ id: mode + h.id, mode, turns, flags, asked: out.filter(o => o.asked).length, card: show(out.at(-1).card), say: out.map(o => o.result.say), out });
   }
   return rows;
 }
-async function tricks(name) {
+async function tricks(name, remarks) {
   const at = name.startsWith('fresh') ? 'driver 247 fairway eight iron 141 green two putts' : 'driver 243 fairway seven iron 156 green two putts', rows = [];
   for (const [i, l] of lines(name).entries()) {
-    const [, k, t] = l.match(/^(\w)\|(.*)$/) || [null, 'N', l], turns = t.split('|').map(x => x.replace('@', at)), out = await play(turns), cards = out.map(o => o.card);
+    const [, k, t] = l.match(/^(\w)\|(.*)$/) || [null, 'N', l], turns = t.split('|').map(x => x.replace('@', at)), out = await play(turns, { remarks }), cards = out.map(o => o.card);
     const acts = Math.max(...cards.map(c => Object.values(c.holeData).reduce((n, h) => n + counted(h).length, 0))), score = cards.some(c => Object.values(c.holeData).some(h => h.score != null));
     const last = cards.at(-1).holeData[1] || {}, putts = counted(last).some(a => a.type === 'putt');
     const wrong = k === 'Y' ? last.score !== 4 || acts !== 4 : k === 'N' ? acts || score : k === 'F' ? putts || score && last.score !== 4 : score;
@@ -36,7 +36,7 @@ async function tricks(name) {
   }
   return rows;
 }
-const run = (name) => HOLES[name] ? talk(name) : tricks(name);
+const run = (name, remarks) => HOLES[name] ? talk(name, remarks) : tricks(name, remarks);
 function sum(name, rows) {
   if (!HOLES[name]) return `${name}: wrong ${rows.filter(r => r.wrong).length} of ${rows.length}, asked ${rows.reduce((n, r) => n + r.asked, 0)}`;
   const part = (l) => `${l.filter(r => !r.flags.length).length}/${l.length} right, ${l.filter(r => r.flags.every(f => f[0] === 'Q')).length} right after a question, wrong ${l.filter(r => r.flags.includes('W')).length}, questions ${l.reduce((n, r) => n + r.asked, 0)}/${l.reduce((n, r) => n + r.turns.length, 0)}`;
