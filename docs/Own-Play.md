@@ -4,7 +4,7 @@
 
 **Scope, decided by Ben on 2026-12-24:** the app logs one person's own stats and records only when tapped, so nobody says "don't ever save it" or "driver 224 for Chip" to it. Those lines are backlog, not blockers.
 
-**Main finding:** on a golfer's own play, the "save it" rule prevented no wrong save in any set here, and forgetting it costs a question on 14% to 32% of memos. A setting that saves a clear report whatever is said beside it asked on 0% to 5%. The default is still Ben's rule. Changing it is his choice.
+**Main finding:** on a golfer's own play, the "save it" rule prevented no wrong save in any set here, and forgetting it costs a question on 8% to 32% of memos. A setting that saves a clear report whatever is said beside it asked on 0% to 8%. The default is still Ben's rule. Changing it is his choice.
 
 ## Built
 
