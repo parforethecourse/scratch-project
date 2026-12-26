@@ -251,6 +251,8 @@
         const holedClub = clubAt.has(j) && ['holed', 'sank', 'canned', 'jarred'].includes(t);
         const strong = ['sank', 'drained', 'holed', 'canned', 'jarred'].includes(t);
         if (n === 'green' && t === 'made') { const c = target(i); c.lie = 'green'; mark(i, j); i = j; continue; }
+        // "Missed the tap in": the same putt, not a miss and then a make.
+        if (['tap', 'gimme'].includes(t) && ['the', 'a', 'my', 'that'].includes(prev) && cur && cur.kind === 'putt' && cur.made === false && cur.last >= i - 3) { mark(i, inWord && direct === 'in' ? i + 1 : i); if (direct === 'in') i++; continue; }
         const isPutt = t === 'putted' ? true : NEEDS_IN.has(t) ? (inWord || n === 'putt' || (puttObj && t === 'rolled' && footer)) : (puttObj || (strong && !holedClub));
         if (isPutt && completed(T, i) && !holedClub) {
           const holedOut = t !== 'putted' || inWord;
@@ -305,7 +307,7 @@
         const q = SWING.get(t), ahead = clubAhead(i), j = skip(i + 1, set('a, the, my, it, that, one, another')), n = w(j);
         if (t === 'hit' && ['trees', 'cart path'].includes(LIE.get(n))) { words.add(i); continue; } // "hit a tree" is what the ball did
         // "hit two putts", "hit a chip", "took a mulligan": the noun carries the meaning.
-        if (countAt.has(j) || L.PENALTY_WORDS.has(n) || resultAt.has(j) || L.MULLIGAN_WORDS.has(n) || n === 'putt' || n === 'putter' || (SELECT.has(t) && ahead < 0) || (t === 'put' && !LIE.has(w(skip(i + 1, set('it, that, in, on, the, into, onto')))) ) || (['cut', 'lost'].includes(t) && !['it', 'that', 'one'].includes(next)) ||
+        if (countAt.has(j) || L.PENALTY_WORDS.has(n) || resultAt.has(j) || L.MULLIGAN_WORDS.has(n) || n === 'putt' || n === 'putter' || T[j] && T[j].ord != null && w(j + 1) === 'putt' || (SELECT.has(t) && ahead < 0) || (t === 'put' && !LIE.has(w(skip(i + 1, set('it, that, in, on, the, into, onto')))) ) || (['cut', 'lost'].includes(t) && !['it', 'that', 'one'].includes(next)) ||
             (CLUB_VERB[t] && !['it', 'the', 'one'].includes(next)) || T[j] && (T[j].role === 'strokes' && T[j].num <= 30)) { mark(i); continue; }
         const it = ['it', 'that', 'one', ''].includes(next), adj = STRIKE_ADJ.has(w(skip(i + 1, set('it, that, a, little, bit, really, so, kinda'))));
         const full = cur && ['full', 'sand', 'chip'].includes(cur.kind);

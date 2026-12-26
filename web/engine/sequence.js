@@ -15,6 +15,8 @@
 
   /** One club is about 10 yards; a club this much longer than the last one still fits one hole (layup, then a longer approach). */
   const ONE_CLUB = 10;
+  /** "A much longer club" (Ben): three clubs or more. A 5 iron and then a 3 iron is an ordinary long hole. */
+  const MUCH_LONGER = 30;
   /** Carry at or above which a club is a full swing club (about a 9 iron and longer). */
   const FULL_CLUB = 115;
   /** Carry at or above which a club is a tee club (long irons, hybrids, woods, driver). */
@@ -57,7 +59,7 @@
     const last = shots[shots.length - 1];
     const prev = /** @type {number} */ (carry(last.club));
     // Short-game clubs swap freely around the green (lob wedge, then sand wedge), so only a full club asks.
-    return next > prev + ONE_CLUB && next >= FULL_CLUB ? { reason: 'longer_club', last: last.club } : null;
+    return next >= prev + MUCH_LONGER && next >= FULL_CLUB ? { reason: 'longer_club', last: last.club } : null;
   }
 
   /**

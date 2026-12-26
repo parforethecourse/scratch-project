@@ -251,7 +251,15 @@
     const n = `(?:1[0-8]|[1-9]|${L.UNITS.slice(1, 19).join('|')})`;
     return text
       .replace(/\b(off|from|on)((?:\s+the)?)\s+T\s?(\d{2,3})\b/g, '$1$2 tee $3')
+      .replace(/\boff\s+(the|this)\s+(first|second|third|next)\s+(?:teeth|tea|t|team)\b/gi, 'off $1 $2 tee')
       .replace(/\bweight\s+for\b/gi, 'wait for')
+      .replace(new RegExp(`\\b(${L.UNITS.slice(2, 10).join('|')})(wood|iron|hybrid)\\b`, 'gi'), '$1 $2') // "Threewood"
+      .replace(new RegExp(`\\b((?:hit|hitting|my|a|with)\\s+(?:my\\s+|a\\s+)?)([2-9]|${L.UNITS.slice(2, 10).join('|')})\\s+(?:rm|rn|arm|earn|urn)\\b`, 'gi'), '$1$2 iron')
+      .replace(new RegExp(`\\b(my\\s+)([357]|three|five|seven)\\s+(?:foot|feet)(?=\\s+off\\s+(?:the\\s+)?(?:tee|tea)\\b)`, 'gi'), '$1$2 wood') // a tee shot is hit with a club
+      .replace(/(^|[\s,.])(?:O|oh)\s?([1-9]|1[0-8]|one|two|three|four|five|six|seven|eight|nine)(?=\s+(?:is|was|plays)\b)/g, '$1hole $2')
+      .replace(/\b((?:still|i'm|am|we're)\s+on\s+)(?:hold|whole|hole)\s+(for|fore|to|too|free|tree|ate|won)\b(?=\s*(?:$|[.,!?;:]|and\b|so\b|i\b))/gi, (_, a, w) => `${a}hole ${w.toLowerCase() === 'won' ? 1 : L.NUMBER_SOUNDS[w.toLowerCase()]}`)
+      .replace(/\b(finished|done with)\s+(that|this|the)\s+whole\b/gi, '$1 $2 hole')
+      .replace(/\b(?:(?:my|the|that)\s+)+(last|final|next|second|third)\s+(?:putt?|pot|part|pet)\s+(?:went|dropped|fell|rolled|goes)\s+in\b/gi, 'I made my $1 putt')
       .replace(new RegExp(`(^|\\b(?!the\\b)[a-z']+\\s+)whole(?=\\s+(?:number\\s+)?${n}\\b(?!\\s+(?:yards?|feet|holes|days?|[a-z]+s)\\b(?<!\\bwas)))`, 'gi'), '$1hole')
       .replace(/\b(previous|last|prior|this|that|next)\s+whole\b(?=\s*(?:$|[.,!?;:]|(?:on|i|i'm|my|was|it|we|the|and|hit|with|for)\b))/gi, '$1 hole');
   }
@@ -335,8 +343,10 @@
    * "I'm hitting my 7 iron", "going with driver here": the club, said as it is hit. How far it went is known later, at the ball.
    * Only when that is the whole memo; anything told beside it is read as before.
    */
-  const ABOUT_TO = /^((?:(?:ok|okay|all right|alright|so|now|and|then|actually|no|well|yeah)[\s,]+)*)(?:(?:i'm|im|i am|i'll be)\s+)?(?:hitting|using|playing|swinging|going with|going|teeing off with|pulling)\s+(?=(?:my|a|the)?\s*\S)/i;
-  const JUST_NOW = /[\s,]+(?:here|now|this time|from here|off the tee|on this one|for this one|into the green)[\s.!]*$/i;
+  const ABOUT_TO = /^((?:(?:ok|okay|all right|alright|so|now|and|then|actually|no|well|yeah)[\s,]+)*)(?:(?:(?:i'm|im|i am)\s+)?(?:gonna|going to|about to)\s+(?:be\s+)?(?:hit(?:ting)?|use|go with|going with|swing|pull|tee off with)|(?:(?:i'm|im|i am|i'll be)\s+)?(?:hitting|using|playing|swinging|going with|going|teeing off with|pulling)|(?:i'll|i will|let me|let's)\s+(?:hit|use|go with))\s+(?=(?:my|a|the)?\s*\S)/i;
+  const JUST_NOW = /[\s,]+(?:here|now|this time|from here|off (?:the |this )?(?:first |second |third |next )?tee(?: box)?|on this one|for this one|into the green|instead)[\s.!]*$/i;
+  /** "Hit seven": where only a club can stand, a number alone is that iron. */
+  const BARE_IRON = new RegExp(`(\\bI hit\\s+(?:my\\s+|a\\s+|the\\s+)?)([2-9]|${L.UNITS.slice(2, 10).join('|')})$`, 'i');
   /**
    * "I was at 200 and now I'm at 50": where the golfer stood, before and after, as distances to the hole. Both numbers come out
    * of the memo, so neither is taken for a hole, a score or the length of a shot. One alone is taken only when it is said with
@@ -346,28 +356,57 @@
     const tail = "\\s*(yards?|yds?|meters?|metres?|feet|foot|ft)?(?:\\s+(?:out|left|away|to go))?(?:\\s+(?:from|to)\\s+(?:the\\s+)?(?:pin|hole|flag|green|cup|middle|center))?(?=\\s*(?:$|[.,!?;:]|(?:and|so|now|i|i'm|i've|but|then|hit|hitting|with|here|in|on|going|using)\\b))";
     const lead = "(?:\\b(?:and|but|so|then)\\s+)*", fill = "(?:(?:at|about|around|like|only|just|sitting|down to|out)\\s+)*";
     return { before: new RegExp(`${lead}\\b(?:i|we)\\s+(was|were|had|started)\\s+(${fill})(\\d{1,3})\\b${tail}`, 'i'),
-      now: new RegExp(`${lead}(?:\\bnow\\s+)?(?:\\b(?:i'm|im|i am|i've got|i have|i've|i got|we're)\\s+(?:now\\s+)?|\\bnow\\s+)(${fill})(\\d{1,3})\\b${tail}`, 'i') };
+      now: new RegExp(`${lead}(?:\\bnow\\s+)?(?:\\b(?:i'm|im|i am|i've got|i have|i've|i got|we're)\\s+(?:now\\s+)?|\\b(?:it's|it is|there's)\\s+(?=(?:about\\s+|around\\s+)?\\d{1,3}\\s*(?:yards?|yds?|meters?)?\\s+(?:to|from)\\s+the)|\\bnow\\s+)(${fill})(\\d{1,3})\\b${tail}`, 'i') };
   })();
   const yards = (n, unit) => /^f/i.test(unit || '') ? Math.round(n / 3) : Number(n);
+  /** "The hole is 450 yards", "hole two is 315", "it's a 340 yard par 4": how long it plays. */
+  const LENGTH = /(?:\b(?:and|so|but)\s+)*\b(?:(?:the|this)\s+hole|hole\s+(?:number\s+)?(\d{1,2}|[a-z]+)|it)(?:'s|\s+is|\s+was|\s+plays|\s+says|\s+playing)\s+(?:(?:about|around|like|a|at)\s+)*(\d{2,3})(?:\s*-?\s*(?:yards?|yds?|meters?))?(?:\s+(?:long|par\s+(?:\d|three|four|five)))?(?=\s*(?:$|[.,!?;:]|(?:and|so|i|i'm|i've|but|then)\b))/i;
+  const TO_PIN = /^((?:(?:ok|okay|all right|alright|so|now|and|about|around|like)[\s,]+)*)(\d{1,3})\s*(yards?|yds?|meters?|feet|foot|ft)?\s+(?:(?:to|from)\s+the\s+(?:pin|hole|flag|green|cup)\b|(?:out|away|to go)[\s.!]*$)/i;
+  const IT_IS = /^(?:it's|its|it is|this is|this one's|playing|plays)\s+(?:about\s+|around\s+|like\s+)?(\d{2,3})(?:\s*(?:yards?|yds?|meters?))?(?:\s+(?:today|long|here))?[\s.!]*$/i;
   function spots(text) {
-    const b = SPOT.before.exec(text), rest = b ? text.slice(0, b.index) + ' ' + text.slice(b.index + b[0].length) : text, a = SPOT.now.exec(rest);
-    const before = b && Number(b[3]) > 20 ? yards(b[3], b[4]) : null, now = a ? yards(a[2], a[3]) : null, alone = (m) => /\b(at|out|away)\b/i.test(m[0]) && (Number(m[m.length - 2]) > 20 || /^[ym]/i.test(m[m.length - 1] || ''));
-    if (before != null && a) return { before, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
-    if (before != null && alone(b)) return { before, now: null, text: rest };
-    if (!b && a && alone(a)) return { before: null, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
-    return null;
+    let length = null, hole = null; const m = LENGTH.exec(text);
+    if (m && Number(m[2]) >= 60 && (m[1] == null || numberOf(m[1]) != null) && (!/^(?:(?:and|so|but)\s+)*it\b/i.test(m[0]) || /\b(?:par|long|plays)\b/i.test(m[0]))) { length = Number(m[2]); hole = m[1] == null ? null : numberOf(m[1]); text = text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length); }
+    const b = SPOT.before.exec(text), rest = b ? text.slice(0, b.index) + ' ' + text.slice(b.index + b[0].length) : text, a = SPOT.now.exec(rest), bare = !b && !a ? TO_PIN.exec(text) : null;
+    const before = b && Number(b[3]) > 20 ? yards(b[3], b[4]) : null, now = a ? yards(a[2], a[3]) : null, base = { length, hole };
+    const alone = (x) => /\b(at|out|away)\b|\b(?:to|from)\s+(?:the\s+)?(?:pin|hole|flag|green|cup|middle|center)$/i.test(x[0]) && (Number(x[x.length - 2]) > 20 || /^[ym]/i.test(x[x.length - 1] || ''));
+    if (before != null && a) return { ...base, before, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
+    if (before != null && alone(b)) return { ...base, before, now: null, text: rest };
+    if (!b && a && alone(a)) return { ...base, before: null, now, text: rest.slice(0, a.index) + ' ' + rest.slice(a.index + a[0].length) };
+    if (bare && (Number(bare[2]) > 20 || /^y/i.test(bare[3] || '')) && !/^f/i.test(bare[3] || '')) return { ...base, before: null, now: yards(bare[2], bare[3]), text: text.slice(bare[0].length) };
+    return length != null ? { ...base, before: null, now: null, text } : null;
   }
+  const numberOf = (w) => /^\d+$/.test(w) ? Number(w) : L.UNITS.indexOf(w.toLowerCase()) > 0 ? L.UNITS.indexOf(w.toLowerCase()) : null;
+  /**
+   * Nobody but the app is listening, so "you missed", "you should have" is said to it: about what it did, never a new stroke.
+   * `missing`: the stroke the golfer says it left out.
+   */
+  const TO_APP = /\byou(?:'ve)?\s+(?:just\s+|still\s+|really\s+|only\s+|also\s+)*(?:didn't|did not|don't have|missed|forgot|left|should(?:n't)?|shoulda|assumed?|counted|messed|added|have to|need to|said|(?:put|gave|got|have|had|wrote|marked)\s+(?:me|my|it|that|down))\b(?!\s+(?:have\s+)?(?:seen|been there|heard|see|believe))/i;
+  const LEFT_OUT = /\byou(?:'ve)?\s+(?:just\s+|still\s+|also\s+)*(?:missed|forgot(?:\s+about)?|left\s+(?:out|off)|(?:didn't|did not)\s+(?:get|log|save|count|record|add|put))\s+((?:my|the|a)\s+.+)$/i;
+  function toApp(text) {
+    const said = places(text); if (!TO_APP.test(said)) return null;
+    const m = LEFT_OUT.exec(said), f = m && m[1].split(/\s+/).length <= 9 ? read('I hit ' + m[1]) : null, chip = f && !f.shots.length && f.chipMentions.length === 1, s = f && f.shots.length === 1 && f.shots[0].club && f.shots[0].club !== 'Putter' && !f.results.length ? f.shots[0] : null;
+    return { missing: chip ? { type: 'chip' } : s ? { club: s.club, ...(s.total != null ? { total: s.total, unit: s.unit || 'yd' } : {}), detail: s.detail || {}, tee: /\b(?:tee|first|drive)\b/i.test(m[1]) } : null };
+  }
+  const FINISHED = /\bfinished\s+(?:up\s+)?(?:that|this|the)\s+hole\b(?!\s+(?:with|in|on|at|for))|\bdone\s+with\s+(?:that|this|the)\s+hole\b|\b(?:that|this|the)\s+hole(?:'s|\s+is|\s+was)\s+(?:done|over|finished|complete)\b/i;
   function analyze(text) {
-    const order = String(text || '').replace(/[’]/g, "'"), found = spots(order);
-    if (!found) return whole(order);
+    const order = places(String(text || '').replace(/[’]/g, "'")), f = spotted(order, String(text || ''));
+    if (f.saveIt || f.refused) return f;
+    const talk = toApp(order); if (talk) return { ...f, toApp: talk };
+    const it = IT_IS.exec(order.trim()); if (it && Number(it[1]) >= 60) f.maybeLength = Number(it[1]);
+    return FINISHED.test(order) && !f.results.length ? { ...f, finished: true } : f;
+  }
+  function spotted(order, raw) {
+    const found = spots(order);
+    if (!found) return whole(raw);
     const left = found.text.replace(/\s+/g, ' ').replace(/^[\s,.;]+|[\s,.;]+$/g, ''), f = whole(left);
-    if (f.shots.length > 1 || f.results.length) return whole(order); // a longer recap is read as before
-    return { ...f, spots: { before: found.before, now: found.now }, bareSpots: !f.shots.length };
+    if (f.shots.length > 1 || f.results.length) return whole(raw); // a longer recap is read as before
+    return { ...f, spots: { length: found.length, hole: found.hole, before: found.before, now: found.now } };
   }
   function whole(text) {
     const said = String(text || '').trim();
     if (ABOUT_TO.test(said)) {
-      const f = read(said.replace(JUST_NOW, '').replace(ABOUT_TO, '$1I hit ')), s = f.shots[0];
+      let hit = places(said); while (JUST_NOW.test(hit)) hit = hit.replace(JUST_NOW, '');
+      const f = read(hit.replace(ABOUT_TO, '$1I hit ').replace(/[.!\s]+$/, '').replace(BARE_IRON, '$1$2 iron')), s = f.shots[0];
       const plain = f.tokens.every(t => t.p || t.used || t.role === 'club' || L.INTERJECTIONS.has(t.t) || ['i', 'hit', 'my', 'a', 'the', 'now', 'then', 'and', 'so', 'no', 'actually', 'well', 'yeah', 'one', 'wedge', 'driver'].includes(t.t) || L.NAMED_CLUBS[t.t] != null);
       if (f.shots.length === 1 && s.club && s.club !== 'Putter' && s.total == null && !Object.keys(s.detail || {}).length && plain && !f.unexplained.length && !f.results.length && !f.holes.length && !f.open.length && !f.scope) return { ...f, text: said, announced: s.club };
     }

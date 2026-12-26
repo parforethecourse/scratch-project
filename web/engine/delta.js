@@ -42,7 +42,8 @@
   /** One hole's change as a list of phrases. Every stroke that was added, moved, altered, freed, held or removed is in one of them. */
   function phrases(c) {
     const out = [], here = (a) => a.status === 'counted' || a.status === 'replay';
-    const fresh = [...c.added, ...c.movedIn, ...c.settled].filter(here), seen = c.is.filter(here);
+    // A score that settles strokes that were waiting is said with every stroke of the hole, so the count can be checked by ear.
+    const seen = c.is.filter(here), fresh = c.score && c.settled.some(here) ? seen : [...c.added, ...c.movedIn, ...c.settled].filter(here);
     // Swings in playing order. The same club again is always called a repeat, so nobody approves one without hearing it.
     for (const a of seen.filter(x => x.type === 'swing' && fresh.includes(x))) {
       const nth = a.club && a.status !== 'replay' ? seen.slice(0, seen.indexOf(a) + 1).filter(x => x.type === 'swing' && x.club === a.club).length : 1;
