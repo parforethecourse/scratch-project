@@ -412,13 +412,20 @@
      */
     const RANGE = [[/^(?:mini )?driver$/i, 50, 400], [/wood$/i, 50, 330], [/hybrid$/i, 40, 300], [/iron$/i, 20, 280], [/wedge$/i, 5, 180]];
     function unlikely(d, card) {
-      if (d.kind !== 'commit' || !d.changes || d.changes.some(ch => ch.auth || ch.clear)) return d;
+      if (d.kind !== 'commit' || !d.changes || d.changes.some(ch => ch.auth || ch.clear || ch.hole == null)) return d;
       const old = new Set(Object.values(card.holeData).flatMap(h => H.actsOf(h)).map(a => a.id));
       const odd = d.changes.flatMap(ch => ch.acts || []).filter(a => !old.has(a.id) && a.type === 'swing' && a.status === 'counted' && a.total != null).some(a => {
         const yd = a.unit === 'm' ? a.total * 1.094 : a.total, r = RANGE.find(([re]) => re.test(a.club || ''));
         return yd < 10 || yd > 400 || (r && (yd < r[1] || yd > r[2]));
       });
-      return odd ? { ...d, kind: 'confirm', reason: [d.reason, 'unlikely_yardage'].filter(Boolean).join(','), question: { ...(d.question || {}), holes: d.changes.map(ch => ch.hole) } } : d;
+      // A putt from more than 100 feet, or the same missed putt told twice ("30 foot putt missed", and again): read back,
+      // because one more putt is one more stroke.
+      const twice = d.changes.some(ch => { const was = H.counted(H.actsOf(card.holeData[ch.hole] || {})), now = H.counted(ch.acts || []), add = now.filter(a => !old.has(a.id));
+        const prev = was[was.length - 1];
+        return add.length === 1 && add[0].type === 'putt' && now.length === was.length + 1 && prev && prev.type === 'putt' && prev.made === false && !prev.madeGuess && prev.leave == null && add[0].made === false && (add[0].from ?? null) === (prev.from ?? null) && add[0].leave == null; });
+      const far = d.changes.flatMap(ch => ch.acts || []).some(a => !old.has(a.id) && a.type === 'putt' && (a.from > 100 || a.leave > 100));
+      const why = odd ? 'unlikely_yardage' : far ? 'unlikely_putt' : twice ? 'same_putt_twice' : null;
+      return why ? { ...d, kind: 'confirm', reason: [d.reason, why].filter(Boolean).join(','), question: { ...(d.question || {}), holes: d.changes.map(ch => ch.hole) } } : d;
     }
 
     async function commit(d, card, c, grants, before) {

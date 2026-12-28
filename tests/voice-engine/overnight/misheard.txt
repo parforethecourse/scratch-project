@@ -221,3 +221,10 @@ putt | driver 260 > 9 iron 140 on the green ;; I missed my birdie putt from 15 f
 putt | driver 260 > 9 iron 140 on the green ;; made my birdie putt => 1 Driver 260, 9 Iron 140 lie=green, P1 [made=true], score 3 @2
 putt | driver 260 > 9 iron 140 on the green ;; missed the birdie putt made the par putt => 1 Driver 260, 9 Iron 140 lie=green, P2 [made=false / made=true], score 4 @2
 putt | driver 260 > 9 iron 140 on the green ;; I had 25 feet for birdie >> two putted => 1 Driver 260, 9 Iron 140 lie=green, P2 [from=25 made=false / made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; putt from 2 5 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=25] @1
+putt | driver 250 > sand wedge 45 on the green ;; first putt from 160 feet => nothing
+putt | driver 250 > sand wedge 45 on the green ;; 30 foot putt missed >> 30 foot putt missed => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=30 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; 30 foot putt missed >> 30 foot putt missed >> yes => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=30 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed it >> missed it >> no => 1 Driver 250, Sand Wedge 45 lie=green, P1 [made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed a for footer => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=4 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; made an ate footer => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=8 made=true] @1
