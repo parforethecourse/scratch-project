@@ -28,6 +28,7 @@
   .tools button { padding: 8px 12px; font-size: 14px; }
   select { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; background: #fff; color: inherit; }
   #setup, #now, #putting { background: #fff; border: 1px solid #dfe6e0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  #yesno { display: flex; gap: 8px; margin: 10px 0; } #yesno[hidden] { display: none; } #yesno button { flex: 1; padding: 14px; font-size: 18px; }
   #setup[hidden] { display: none; }
   #now b { font-size: 18px; } #now ol { margin: 6px 0 0; padding-left: 22px; } #now .none { color: #55645a; margin: 6px 0 0; }
   .wide { overflow-x: auto; } .wide th:first-child { position: sticky; left: 0; background: #fff; }
@@ -37,7 +38,7 @@
 </head>
 <body>
 <h1>Voice engine sandbox</h1>
-<p><b>Version: Dec 27, evening</b></p>
+<p><b>Version: Dec 27, night</b></p>
 <p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
 (<code>scratch.voice-engine.v1:sandbox</code>), rounds kept on this phone, and no AI. Speak or type what a golfer would say.</p>
 <form id="f">
@@ -49,12 +50,14 @@
   <button type="button" id="clearhole" class="secondary">Clear hole</button>
   <button type="button" id="reset" class="secondary">New round</button>
 </form>
+<div id="yesno" hidden><button type="button" id="yes">Yes</button> <button type="button" id="no" class="secondary">No</button></div>
 <div id="setup" hidden>
   <label>Course <select id="course"></select></label>
   <label>Tees <select id="tee"></select></label>
   <label>Start on hole <select id="start"></select></label>
   <button type="button" id="begin">Start this round</button>
   <button type="button" id="cancel" class="secondary">Cancel</button>
+  <button type="button" id="remove" class="secondary">Delete the round I'm on</button>
 </div>
 <div id="status" role="status" aria-live="polite">Idle. Tap Hands-free to start.</div>
 <div id="now"></div>
@@ -84,27 +87,27 @@
 <div id="totals" style="margin:6px 0;font-weight:600"></div>
 <div id="putting"></div>
 <div id="log"></div>
-<script src="vendor/double-metaphone.js?v=1227b"></script>
-<script src="lexicon.js?v=1227b"></script>
-<script src="sequence.js?v=1227b"></script>
-<script src="shots.js?v=1227b"></script>
-<script src="statements.js?v=1227b"></script>
-<script src="scope.js?v=1227b"></script>
-<script src="account.js?v=1227b"></script>
-<script src="analyze.js?v=1227b"></script>
-<script src="evidence.js?v=1227b"></script>
-<script src="history.js?v=1227b"></script>
-<script src="reducer.js?v=1227b"></script>
-<script src="speech.js?v=1227b"></script>
-<script src="delta.js?v=1227b"></script>
-<script src="decide.js?v=1227b"></script>
-<script src="proposal.js?v=1227b"></script>
-<script src="store.js?v=1227b"></script>
-<script src="hearing.js?v=1227b"></script>
-<script src="putting.js?v=1227b"></script>
-<script src="engine.js?v=1227b"></script>
-<script src="rounds.js?v=1227b"></script>
-<script src="listen.js?v=1227b"></script>
+<script src="vendor/double-metaphone.js?v=1227c"></script>
+<script src="lexicon.js?v=1227c"></script>
+<script src="sequence.js?v=1227c"></script>
+<script src="shots.js?v=1227c"></script>
+<script src="statements.js?v=1227c"></script>
+<script src="scope.js?v=1227c"></script>
+<script src="account.js?v=1227c"></script>
+<script src="analyze.js?v=1227c"></script>
+<script src="evidence.js?v=1227c"></script>
+<script src="history.js?v=1227c"></script>
+<script src="reducer.js?v=1227c"></script>
+<script src="speech.js?v=1227c"></script>
+<script src="delta.js?v=1227c"></script>
+<script src="decide.js?v=1227c"></script>
+<script src="proposal.js?v=1227c"></script>
+<script src="store.js?v=1227c"></script>
+<script src="hearing.js?v=1227c"></script>
+<script src="putting.js?v=1227c"></script>
+<script src="engine.js?v=1227c"></script>
+<script src="rounds.js?v=1227c"></script>
+<script src="listen.js?v=1227c"></script>
 <script>
 (() => {
   const V = window.ScratchVoice, OWNER = 'sandbox';
@@ -123,14 +126,21 @@
   /** Phones reload pages on their own: the round that was open goes on where it was. */
   async function resume() {
     const r = book.open;
-    if (r && await store.load(OWNER, r.id)) { await play(r); status('Your round is still here. Tap Speak to go on.'); } else await begin('practice', null, 1);
+    if (r && await store.load(OWNER, r.id)) { await play(r); status(COURSES[r.course].practice ? 'This is the practice course. For a real round, tap New round and pick the course.' : 'Your round is still here. Tap Speak to go on.'); }
+    else { await begin('practice', null, 1); $('setup').hidden = false; status('Pick your course, or tap Cancel to practice.'); }
   }
   const options = (id, list) => { $(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
   options('course', Object.entries(COURSES).map(([k, c]) => [k, c.name]));
   function courseChanged() { const c = COURSES[$('course').value], tees = Object.keys(c.tees); options('tee', tees.length ? tees.map(t => [t, `${t} (${c.tees[t].reduce((a, b) => a + b, 0)} yards)`]) : [['', 'None']]); if (c.tees.White) $('tee').value = 'White'; options('start', c.pars.map((_, i) => [i + 1, i + 1])); }
   $('course').onchange = courseChanged; courseChanged();
   $('reset').onclick = () => { $('setup').hidden = !$('setup').hidden; };
-  $('cancel').onclick = () => { $('setup').hidden = true; };
+  let sure = null; const calm = () => { clearTimeout(sure); sure = null; $('remove').textContent = "Delete the round I'm on"; };
+  $('cancel').onclick = () => { $('setup').hidden = true; calm(); };
+  $('remove').onclick = async () => { // two taps: the second within five seconds
+    if (memo) return;
+    if (!sure) { $('remove').textContent = 'Tap again to delete it'; sure = setTimeout(calm, 5000); return; }
+    calm(); book.remove(ROUND); $('setup').hidden = true; await resume(); status(`Round deleted. Now on: ${COURSES[book.open.course].name}.`);
+  };
   $('begin').onclick = async () => {
     if (memo) return status('Finish what you are saying first.', 'error');
     try { await begin($('course').value, $('tee').value, Number($('start').value)); $('setup').hidden = true; status('New round. Tap Speak.'); } catch (_) { status('Could not save a new round on this phone. The last one is still here.', 'error'); }
@@ -167,6 +177,7 @@
       row('Gross', h => { const t = V.reducer.holeTotals(h); return t ? t.gross : ''; }) +
       row('Net', h => { const t = V.reducer.holeTotals(h); return t ? t.net : ''; }) +
       row('Notes', h => (h.notes || []).map(n => n.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])).join(' · '));
+    $('yesno').hidden = !(engine.pending && engine.pending.kind === 'confirm');
     drawNow(c); await drawPutting();
     const t = V.reducer.totals(c);
     $('totals').textContent = t.holes ? `Through ${t.holes}: gross ${t.gross} (with ${t.mulligans} mulligan${t.mulligans === 1 ? '' : 's'}) · net ${t.net}` : '';
@@ -260,6 +271,8 @@
   }
   $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
   $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); await reply(o); };
+  // A tap on Yes is an answer to what is on the screen, whether or not the phone got to say it.
+  for (const w of ['yes', 'no']) $(w).onclick = () => { const p = engine.pending; if (memo || !p) return; speechSynthesis?.cancel?.(); engine.armPrompt(p.id); cutIn = p.id; send(w, Date.now()); };
   $('clearhole').onclick = () => { if (!memo) send('clear this hole', Date.now()); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('mic').disabled = true; $('hf').disabled = true; status('This browser has no speech recognition. Type instead, or use Chrome.', 'error'); }

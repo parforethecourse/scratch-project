@@ -116,6 +116,12 @@
 
   /** "On all three" is "on hole three" only while hole three is being played; anywhere else it may mean three holes. */
   function repair(text, card) {
+    text = String(text)
+      // Ben, 2026-12-27 evening: nobody hits "a 3 foot" off a tee, "I'm hit my" is "I hit my", "maid" is "made", and "for boo" is a bogey cut short.
+      .replace(/\b([3579]|three|five|seven|nine)\s+(?:foot|feet)\s+(?=off\s+(?:the\s+)?(?:tee|tea|t|team)\b)/gi, '$1 wood ')
+      .replace(/\bi'?m\s+(?=hit\s+(?:my|a|an|the|it)\b)/gi, 'I ')
+      .replace(/\bmaid\s+(?=(?:tap|it|my|a|the|that|par|birdie|bogey|\d)\b)/gi, 'made ')
+      .replace(/\bfor\s+(?:a\s+|my\s+)?(?:boo|bo|boge|bogie|bogy|boogy|bowie|bookie|buggy)[\s.!]*$/i, 'for bogey');
     text = clubs(yardages(yardages(clubs(String(text)))));
     const cur = card.cursor; if (!cur) return text;
     return text.replace(/\b(on|from)\s+(all|hold|whole|haul)\s+([a-z]+|\d{1,2})\b(?=\s*(?:$|[.,!?;:]|(?:and|so|but|i|yet)\b))/gi, (m, prep, _, w) => {
@@ -132,5 +138,15 @@
     const near = closest(yardages(said)); if (near && !out.length) out.push(near);
     return out;
   }
-  return Object.freeze({ clearing, repair, guesses });
+
+  /** "This is a 400 yard par four": the hole, not a shot. @returns {{yards:number, text:string}|null} what is left without it */
+  function holeLength(text) {
+    const m = /[,.]?\s*\b(?:(?:and\s+)?(?:this|it|that|the hole|this hole)(?:'s|\s+is|\s+was)\s+|on\s+(?:a|this)\s+)(?:a\s+|an\s+|about\s+)*(\d{2,3})[\s-]*(?:yards?|yds?)?[\s-]+(?:par|part|car|bar)[\s-]*(?:3|4|5|6|three|four|for|five|six)\b[.!]?/i.exec(text);
+    return m && Number(m[1]) >= 60 ? { yards: Number(m[1]), text: (text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)).trim() } : null;
+  }
+  /** "That completes hole one", "go to the next hole": the golfer is done here. */
+  const finished = (text) => wordsOf(text).length <= 12 && /\b(?:complete[sd]?|finish(?:ed|es)?|done|ends?|over)\b.*\b(?:hole|whole|hold|one)\b|\b(?:hole|whole)\b.*\b(?:complete[sd]?|finished|done|over)\b|\bnext\s+(?:hole|whole|hall|hold)\b/i.test(text) && !/\b(?:not|isn't|haven't|n't|almost|before|when|if|until|he|she|they|partner|buddy|wife|friend)\b/i.test(text);
+  /** One word in answer to "what did you make?": what it sounds like, then the phone's own other choices. */
+  const answers = (text, alternatives) => [...(/^(?:a\s+|for\s+)?(?:car|bar|far|are|part|pa|parr|char|pars|park|pour|poor|tar)[.!]?$/i.test(String(text).trim()) ? ['par'] : []), ...(/^(?:a\s+)?(?:boo|bo|bogie|bowie|bookie|buggy|boogie|boogy)[.!]?$/i.test(String(text).trim()) ? ['bogey'] : []), ...(alternatives || [])];
+  return Object.freeze({ holeLength, finished, answers, clearing, repair, guesses });
 });

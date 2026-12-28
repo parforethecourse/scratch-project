@@ -28,7 +28,7 @@
     let d; try { d = JSON.parse(storage.getItem(KEY)); } catch (_) { d = null; }
     d = d && Array.isArray(d.rounds) ? d : { open: null, rounds: [] };
     const save = () => storage.setItem(KEY, JSON.stringify(d));
-    return { get open() { return d.rounds.find(r => r.id === d.open) || null; }, all: () => d.rounds.slice(), add(r) { d.rounds.push(r); d.open = r.id; save(); } };
+    return { get open() { return d.rounds.find(r => r.id === d.open) || null; }, all: () => d.rounds.slice(), add(r) { d.rounds.push(r); d.open = r.id; save(); }, remove(id) { d.rounds = d.rounds.filter(r => r.id !== id); if (d.open === id) d.open = d.rounds.length ? d.rounds[d.rounds.length - 1].id : null; save(); } };
   }
   return Object.freeze({ COURSES, card, list });
 });

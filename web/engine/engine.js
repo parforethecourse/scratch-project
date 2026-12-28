@@ -91,6 +91,12 @@
       const order = HE.clearing(text); if (order) { const r = await clearHole(order, card, c); if (r) return r; }
       // "I hit my 5 iron, never mind, I hit my 9 iron 140": only what follows was meant.
       const meant = /^.+?\bnever\s?mind\b[\s,.]*(.+)$/i.exec(text); if (meant && EV.hasFacts(EV.check(A.analyze(meant[1])))) text = meant[1];
+      const hole = HE.holeLength(text);
+      if (hole && card.cursor && !card.complete) {
+        if (hole.text) text = hole.text;
+        const h = card.holeData[card.cursor];
+        if (hole.text && h.yards == null && !pending) { const s = await act({ kind: 'commit', reason: 'spot', changes: [{ hole: card.cursor, par: h.par ?? null, yards: hole.yards, current: true }] }, card, { ...c, id: c.id + '=' }, {}); if (s.kind === 'commit' && s.card) card = s.card; }
+      }
       let frame = EV.check(A.analyze(text));
 
       const bareYes = answerShaped(frame) && frame.leadingAffirm && !EV.hasFacts(frame) && !(frame.remarkWords || []).length && !frame.unexplained.length;
@@ -123,6 +129,7 @@
       if (recap(frame, card)) return out('read', 'recap', `I already have that. ${D.recite(card)}`);
       let r = owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
       if (r.kind === 'read' && r.reason === 'ignored' && !pending) r = await green(text, card, c, false) || r; // "made it", where the ordinary rules hear nothing
+      if (r.kind === 'read' && ['ignored', 'not_moved'].includes(r.reason) && !pending && HE.finished(text)) r = await holedOut(card, c) || r;
       if (!r.say) r = await otherwise(r, frame, text, c, card) || r;
       return r.say ? r : { ...r, heard: { question: frame.question, here: frame.holes.length > 0 && frame.holes.every(h => h.hole === card.cursor) ? D.recite(card) : null, golf: frame.strokesSeen || frame.shots.length > 0 || EV.hasFacts(frame) || (frame.remarkWords || []).length > 0 } };
     }
@@ -172,6 +179,13 @@
       if (card.complete || !card.cursor || frame.results.length || frame.holes.some(h => h.hole !== card.cursor) || frame.moods.length || frame.question || frame.correction.length || frame.mulligans.length || frame.tokens.some(t => ['again', 'another'].includes(t.t))) return false;
       const told = D.heard(frame).strokes, on = H.actsOf(card.holeData[card.cursor]), key = (a) => `${a.type}:${a.club || ''}`;
       return !!told && told.length >= 3 && told.length === on.length && new Set(told.map(key)).size >= 2 && told.every((a, i) => a.total == null && on[i].status === 'counted' && key(a) === key(on[i]));
+    }
+
+    /** Done with a hole whose last putt went in: its strokes are its score, read back before it is saved. */
+    async function holedOut(card, c) {
+      const h = card.cursor && card.holeData[card.cursor], acts = h ? H.actsOf(h) : [], hit = H.counted(acts), last = hit[hit.length - 1];
+      if (card.complete || !last || H.waiting(acts) || R.isClosed(h) || !(last.type === 'putt' && last.made === true && !last.madeGuess || last.holed)) return null;
+      return act({ kind: 'confirm', reason: 'holed_out', changes: [{ hole: card.cursor, par: h.par ?? null, strokes: hit.length }], question: { holes: [card.cursor] } }, card, c, {});
     }
 
     /** "Clear my strokes", "clear that hole". The hole being played is emptied at once (Undo puts it back); a finished one after a yes. */
@@ -292,6 +306,10 @@
       }
       if (frame.invalidNumber) return repeat(p, 'ambiguous_answer', p.question.say);
       const both = await yesAnd(p, frame, c, card); if (both) return both;
+      // "Par" heard as "car": the question leaves room for a score and nothing else, so what it sounds like is tried.
+      if (p.question.kind === 'ask_result' && !EV.hasFacts(frame) && !frame.undo && !frame.question && frame.tokens.filter(t => !t.p).length <= 2) {
+        const alt = HE.answers(c.text, c.alternatives).map(t => EV.check(A.analyze(String(t)))).find(f => f.results.length === 1 && !f.shots.length && !f.holes.length); if (alt) frame = alt;
+      }
       const r = D.answer(p.question, frame, card, options(c));
       if (r && r.reason === 'cancelled' && p.question.reason === 'clear_hole') r.say = 'Okay, nothing cleared.';
       if (!r || r.fresh) return r;
