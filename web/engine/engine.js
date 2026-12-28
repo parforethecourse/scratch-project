@@ -45,8 +45,6 @@
     /** The count was just said after the last putt: { version, strokes }. */
     let soFar = null;
     let lastSaid = null;
-    /** The score was just set from the count of strokes: { version, hole, strokes }. */
-    let auto = null;
     /** A correction that moved a yardage a long way: read back, not saved. */
     let doubt = false, countWords = false;
     /** A stroke that was read back and never answered (the phone was already in the bag): { hole, what }. */
@@ -95,7 +93,7 @@
       if (!current()) return out('reject', 'session_changed', null);
 
       if (c.channel === 'manual') return manual(c, card);
-      if (c.channel === 'undo') return undoTurn(c, card);
+      if (c.channel === 'undo') return (c.batchId ? null : await undoRecap(c, card)) || undoTurn(c, card);
       let text = HE.repair(String(c.text || '').trim(), card);
       if (!pending) text = aboutLast(text, card);
       if (!text) return out('read', 'empty', String(c.text || '').trim() ? 'No shot or score in that, so nothing saved.' : null);
@@ -112,7 +110,7 @@
       countWords = /\b(?:two|three|four|five|six|[2-6])\s+(?:shots?|strokes?|swings?)\b/i.test(text) && !/\b(?:in|total|all)\b/i.test(text);
       let frame = EV.check(A.analyze(text));
 
-      { const r = afterAuto(frame, text, c, card); if (r) return r; }
+      { const r = await afterAuto(frame, text, c, card); if (r) return r; }
       // "Was that a mulligan?" was never answered and the hole is being finished: both strokes were hit, so both count, and the
       // score is read back with them in it.
       if (cfg.autoScore && card.cursor && !card.complete && !frame.shots.length && !frame.mulligans.length && (frame.putts.length || (PU.read(text, { last: 'green' }) || { putts: [] }).putts.length)) {
@@ -145,6 +143,7 @@
         const { cursorAtCapture, ...rest } = c, s = await act({ kind: 'commit', reason: 'auto_score', changes: ch }, card, { ...rest, id: c.id + '#' }, {});
         if (s.kind === 'commit' && s.card) { unanswered = null; const next = await turn({ ...rest, id: c.id + '~' }); return { ...next, say: [`${SP.result(ch[0].strokes, ch[0].par, ch[0].hole)}. Saved.`, next.say].filter(Boolean).join(' ') }; }
       }
+      { const r = await movedOn(frame, text, card, c); if (r) return r; }
       if (pending) {
         const p = pending, late = now() - p.issuedAt > PROMPT_MS, r = late ? null : await toQuestion(p, frame, c, card);
         if (r && !r.fresh) return r;
@@ -163,7 +162,7 @@
       // Right after "That's 4.", a number on its own is the golfer's score, also when it differs.
       const n = frame.unexplained[0], alone = n && frame.unexplained.length === 1 && !EV.hasFacts(frame) && frame.tokens.every(t => t.p || t.num != null || t.used);
       if (soFar && soFar.version === card.version && alone && !frame.leadingDeny) frame = { ...frame, unexplained: [], results: [{ ...n, kind: 'strokes', via: 'whole', at: frame.tokens.findIndex(t => t.s >= n.quote.s) }] };
-      { const p = await beforePutts(frame, card, c); if (p) return p; }
+      if (cfg.autoScore && leftOut != null && leftOut === card.cursor && !pending) { const ch = beforePutts(frame, card, c); if (ch) return act({ kind: 'commit', reason: 'left_out', changes: [ch] }, card, c, {}); }
       { const p = await green(text, card, c, true); if (p) return p; }
       if (recap(frame, card)) return out('read', 'recap', `I already have that. ${D.recite(card)}`);
       let r = owned(moved(await fresh(frame, text, c, card), frame, card), frame, card);
@@ -230,23 +229,24 @@
       if (!h || R.isClosed(h) || !(r.decision && (r.decision.changes || []).some(ch => ch.hole === hole))) return r;
       let acts = H.actsOf(h); if (H.waiting(acts) || H.unresolved(acts).length) return r;
       const isIn = (a) => a.holed || a.type === 'putt' && (a.made === true && !a.madeGuess || a.stated && a.made !== false);
+      if (leftOut !== hole && r.reason !== 'left_out' && !inHole(lastHit(h)) && H.counted(acts).some(inHole)) return r; // only a "no" says a later shot belongs before the putts
       let hit = H.counted(acts), last = hit[hit.length - 1], moved = false;
       if (!last) return r;
       // A shot remembered after the ball was in goes before the putts, where it was hit.
       if (last.type !== 'putt' && !last.holed && hit.some(a => a.type === 'putt' && isIn(a))) {
         const first = acts.findIndex(a => a.type === 'putt'), end = acts.map(a => a.type).lastIndexOf('putt'), late = acts.slice(end + 1);
-        acts = [...acts.slice(0, first), ...late, ...acts.slice(first, end + 1)]; hit = H.counted(acts); last = hit[hit.length - 1]; moved = leftOut === hole ? 'told' : 'guess';
+        acts = [...acts.slice(0, first), ...late, ...acts.slice(first, end + 1)]; hit = H.counted(acts); last = hit[hit.length - 1]; moved = true;
       }
       const told = hit.filter(a => a.type === 'putt' && a.src && String(a.src.c).split('+')[0] === String(c.id)).length;
       const open = last.type === 'putt' && last.made == null && !last.stated && told >= 2; // "first putt from 20, second from 3"
       if (!isIn(last) && !open) return r;
       const n = hit.length, par = h.par ?? null, putts = hit.filter(a => a.type === 'putt'), rest = hit.filter(a => a.type !== 'putt');
       const swings = rest.filter(a => a.type === 'swing'), yards = swings.reduce((t, a) => t + (a.unit === 'm' ? a.total * 1.094 : a.total || 0), 0);
-      const short = h.yards != null && rest.every(a => a.type === 'penalty' || a.type === 'swing' && a.total != null) && h.yards - yards > 50 && !last.holed;
+      const short = h.yards != null && rest.every(a => a.type === 'penalty' || a.type === 'swing' && a.total != null) && h.yards - yards > (par != null && n < par ? 25 : 50) && !last.holed;
       const wet = rest.some(a => ['water', 'ob', 'hazard'].includes(a.lie)) && !rest.some(a => a.type === 'penalty');
       const asked = unanswered && unanswered.hole === hole ? unanswered : null;
       const over = (moved || leftOut === hole) && h.yards != null && yards - h.yards > 60;
-      const why = moved === 'guess' || over ? 'late' : asked ? 'unanswered' : open ? 'last_putt' : !rest.length ? 'only_putts' : wet ? 'no_penalty' : par != null && n <= par - 2 ? 'low' : short ? 'short' : null;
+      const why = over ? 'late' : asked ? 'unanswered' : open ? 'last_putt' : !rest.length ? 'only_putts' : wet ? 'no_penalty' : par != null && n <= par - 2 ? 'low' : short ? 'short' : null;
       const list = `${rest.map(a => DL.name([a])).join(', ')}${rest.length && putts.length ? ', ' : ''}${putts.length ? `${putts.length} putt${putts.length > 1 ? 's' : ''}${SP.describePutts(putts)}` : ''}`;
       const score = `${SP.result(n, par, hole)}: ${list}`;
       const change = { hole, par, strokes: n, current: true, ...(moved ? { acts: H.derive(JSON.parse(JSON.stringify(acts))) } : {}) };
@@ -258,23 +258,24 @@
       }
       const done = await act({ kind: 'commit', reason: 'auto_score', changes: [change] }, card, cc, {});
       if (done.kind !== 'commit' || !done.card) return { ...r, say: [r.say, done.say].filter(Boolean).join(' ') };
-      auto = { version: done.card.version, hole, strokes: n }; unanswered = null; leftOut = null;
-      return { ...done, say: `${score}. Saved.${done.card.complete ? ' That was the last hole.' : ` Now on hole ${done.card.cursor}.`}` };
+      unanswered = null; leftOut = null;
+      // Too small a gap to stop play for, big enough to be a chip nobody mentioned.
+      const gap = h.yards != null && !last.holed && rest.every(a => a.type === 'penalty' || a.type === 'swing' && a.total != null) ? h.yards - yards : 0;
+      return { ...done, say: `${score}. Saved.${gap > 25 ? ` That's ${Math.round(yards)} of ${h.yards} yards, so say undo if you left out a chip.` : ''}${done.card.complete ? ' That was the last hole.' : ` Now on hole ${done.card.cursor}.`}` };
     }
 
     /**
      * The hole was just scored by itself and nothing is hit on the next one. "Par" or "bogey" now is about the hole just played,
      * and a hole does not start with a putt. Without this the words would score, or fill, a hole not played yet.
      */
-    function afterAuto(frame, text, c, card) {
-      const a = auto; if (!a) return null; if (a.version !== card.version || pending) { auto = null; return null; }
-      if (frame.undo && !EV.hasFacts(frame)) { auto = null; return undoBoth(c, card); }
+    async function afterAuto(frame, text, c, card) {
+      const a = pending ? null : justScored(card); if (!a) return null;
       if (frame.holes.length || frame.shots.length || frame.question || !card.complete && card.cursor && H.actsOf(card.holeData[card.cursor]).length) return null;
       const h = card.holeData[a.hole];
       if (frame.results.length === 1 && !frame.putts.length && !frame.chips.length) {
         const x = frame.results[0], n = x.kind === 'strokes' ? x.value : h.par != null && typeof x.value === 'number' ? h.par + x.value : null; if (n == null) return null;
-        if (n === a.strokes) return out('read', 'already_scored', `Hole ${a.hole} is already saved as ${SP.result(n, h.par, a.hole).split(' on hole')[0].toLowerCase()}.${card.cursor && !card.complete ? ` You're on hole ${card.cursor}.` : ''}`);
-        if (n < a.strokes) return out('read', 'below_strokes', `I count ${a.strokes} strokes on hole ${a.hole}: ${DL.name(H.strokes(H.actsOf(h)).filter(y => y.status === 'counted'))}. Say undo to take them back.`);
+        if (n === a.strokes) return out('read', 'already_scored', `Hole ${a.hole} is already saved as ${SP.result(n, h.par, a.hole).split(' on hole')[0].toLowerCase()}.${card.cursor && !card.complete ? ` For this one, say "${RESULT_WORD(x, n)} on hole ${card.cursor}".` : ''}`);
+        if (n < a.counted) return out('read', 'below_strokes', `I count ${a.counted} strokes on hole ${a.hole}: ${DL.name(H.strokes(H.actsOf(h)).filter(y => y.status === 'counted'))}. Say undo to take them back.`);
         return act({ kind: 'confirm', reason: 'auto_score_changed', changes: [{ hole: a.hole, par: h.par ?? null, strokes: n, replace: true, before: h.score, auth: { kind: 'spoken_hole', quote: `hole ${a.hole}` } }], question: { holes: [a.hole] } }, card, c, {}); // read back before it replaces the score
       }
       if (!card.complete && (frame.chips.length || frame.chipMentions.length) && !frame.results.length) return out('read', 'hole_done', `Hole ${a.hole} is saved as ${a.strokes}, and nothing is hit on hole ${card.cursor} yet. If you left out a chip, say undo and tell me the chip and the putts.`);
@@ -284,21 +285,82 @@
       if (puttTalk) return out('read', 'hole_done', `Hole ${a.hole} is saved as ${a.strokes}${card.cursor && !card.complete ? `, and nothing is hit on hole ${card.cursor} yet` : ''}. To change the putts on hole ${a.hole}, say undo and tell me again.`);
       return null;
     }
+    const RESULT_WORD = (x, n) => x.kind === 'strokes' ? n : ({ '-2': 'eagle', '-1': 'birdie', 0: 'par', 1: 'bogey', 2: 'double bogey', 3: 'triple bogey' })[x.value] || n;
     /** "No" to the count, and then the shot that was left out: it was hit before the putts, so it is read as if they were not there yet. */
-    async function beforePutts(frame, card, c) {
-      if (!cfg.autoScore || pending || card.complete || leftOut == null || leftOut !== card.cursor || c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return null;
+    function beforePutts(frame, card, c) {
+      if (card.complete || c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return null;
       if (!frame.shots.length && !frame.chips.length && !frame.chipMentions.length && !frame.penalties.length || frame.putts.length || frame.results.length || frame.holes.length) return null;
       const h = card.holeData[card.cursor], acts = H.actsOf(h), at = acts.findIndex(a => a.type === 'putt'); if (at < 0) return null;
       const { putts, puttLog, ...rest } = h, shown = { ...card, holeData: { ...card.holeData, [card.cursor]: { ...rest, acts: JSON.parse(JSON.stringify(acts.slice(0, at))) } } };
       const d = D.decide(frame, shown, options(c)); if (d.kind !== 'commit' || d.save || d.changes.length !== 1 || !d.changes[0].acts || d.changes[0].strokes != null) return null;
       const { shots, chips, penalties, add, ...ch } = d.changes[0];
-      return act({ kind: 'commit', reason: 'left_out', changes: [{ ...ch, acts: H.derive([...ch.acts, ...JSON.parse(JSON.stringify(acts.slice(at)))]) }] }, card, c, {});
+      return { ...ch, acts: H.derive([...ch.acts, ...JSON.parse(JSON.stringify(acts.slice(at)))]) };
     }
-    /** The score and the putts it came from were one memo, so one undo takes back both. */
-    async function undoBoth(c, card) {
-      const first = await undoTurn(c, card); if (first.kind !== 'commit' || !first.card) return first;
-      const both = await undoTurn({ ...c, id: c.id + '+' }, first.card); if (both.kind !== 'commit' || !both.card) return first;
-      const back = DL.speak(DL.between(card, both.card)); return { ...both, say: `Undone.${back ? ` ${back}.` : ''}` };
+    // ---------------------------------------------------------------- what the card itself says (Codex QA 2026-12-28)
+    // Which hole was just finished, and which memo finished it, are read off the saved card and never kept in memory: a yes, a
+    // correction and a reload used to lose them, and the next "bogey" then scored a hole nobody had played.
+    const inHole = (a) => !!a && (a.holed || a.type === 'putt' && (a.made === true && !a.madeGuess || a.stated && a.made !== false));
+    const lastHit = (h) => H.counted(H.actsOf(h)).slice(-1)[0];
+    /** The hole just finished with its strokes logged, while nothing is on the next one yet: { hole, strokes, counted }. */
+    function justScored(card) {
+      if (!cfg.autoScore) return null;
+      const adv = card.lastAdvance, cur = card.cursor && card.holeData[card.cursor];
+      const hole = card.complete ? card.cursor : adv && adv.to === card.cursor && cur && !R.isClosed(cur) && !H.actsOf(cur).length ? adv.from : null, h = hole && card.holeData[hole];
+      const last = h && h.score != null ? lastHit(h) : null; if (!last || !(last.type === 'putt' || last.holed)) return null;
+      return { hole, strokes: h.score, counted: H.counted(H.actsOf(h)).length };
+    }
+    const memoOf = (id) => String(id).replace(/^[bu]:/, '').replace(/[#+~=>-]+$/, '');
+    /**
+     * One undo takes back the score and the recap it came from, and nothing else: a shot that was added after a "no" stays.
+     * Null: the last thing saved was not such a score (a correction of it, another hole), so the ordinary undo is right.
+     */
+    async function undoRecap(c, card) {
+      const a = justScored(card); if (!a) return null;
+      const live = (k) => [...k.log].reverse().find(id => k.applied[id] && !k.applied[id].undone && !k.applied[id].undoOf);
+      const top = card.applied[live(card)], was = top && top.inverse.holes[a.hole]; if (!was || was.score != null) return null;
+      const putt = lastHit(card.holeData[a.hole]), memo = memoOf(putt.src && putt.src.c), ofMemo = (x) => memoOf(x.src && x.src.c) === memo;
+      const keep = H.actsOf(card.holeData[a.hole]).filter(x => !ofMemo(x));
+      let k = card, done = null;
+      for (let n = 0; n < 8; n++) {
+        const id = live(k); if (!id || !(a.hole in k.applied[id].inverse.holes)) break;
+        const r = await undoTurn({ ...c, id: c.id + '-'.repeat(n) }, k); if (r.kind !== 'commit' || !r.card) return done || r;
+        k = r.card; done = r; pending = null; if (!H.actsOf(k.holeData[a.hole]).some(ofMemo)) break;
+      }
+      if (!done) return null;
+      const there = H.actsOf(k.holeData[a.hole]).map(x => x.id);
+      if (keep.some(x => !there.includes(x.id)) && k.cursor === a.hole) {
+        const { cursorAtCapture, batchId, ...rest } = c, put = await act({ kind: 'commit', reason: 'kept', changes: [{ hole: a.hole, par: k.holeData[a.hole].par ?? null, acts: H.derive(JSON.parse(JSON.stringify(keep)).map((x, i) => there.includes(x.id) ? x : { ...x, id: `${c.id}=.${i + 1}`, src: { ...x.src, c: c.id + '=' } })), current: true }] }, k, { ...rest, id: c.id + '=', text: '' }, {}); // told again by this memo
+        if (put.kind === 'commit' && put.card) k = put.card;
+      }
+      leftOut = null; unanswered = null;
+      const same = JSON.parse(JSON.stringify(k)), at = same.holeData[a.hole]; at.acts = H.actsOf(at).map(x => { const was = x.id.startsWith(`${c.id}=.`) ? keep[Number(x.id.slice(c.id.length + 2)) - 1] : null; return was || x; });
+      const back = DL.speak(DL.between(card, same)); return { ...done, reason: 'undo', promptId: undefined, card: k, say: `Undone.${back ? ` ${back}.` : ''}` };
+    }
+
+    /**
+     * The ball is in on this hole, its count was not saved, and another shot is told. Which hole that shot belongs to cannot be
+     * worked out by putting it before the putts, so it never is. It is the next hole's, and this one stays open without a
+     * score. Only a shot of just the length that is missing, and no tee shot, is asked about, and then nothing is written first.
+     */
+    async function movedOn(frame, text, card, c) {
+      if (!cfg.autoScore || card.complete || !card.cursor || leftOut === card.cursor || c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return null;
+      if (!frame.shots.length || frame.holes.length || frame.leadingAffirm || frame.leadingDeny || frame.question || frame.undo || frame.correction.length || frame.replaceTarget || /^(?:make|change|it was|that was)\b/i.test(text)) return null;
+      const hole = card.cursor, h = card.holeData[hole], acts = H.actsOf(h), last = lastHit(h); if (R.isClosed(h) || H.waiting(acts) || H.unresolved(acts).length) return null;
+      const asked = pending && pending.question.reason === 'auto_score' && pending.version === card.version; if (!inHole(last) && !(asked && last && last.type === 'putt')) return null;
+      const to = R.nextOpen(card, hole); if (!to || to === hole) return null;
+      const { cursorAtCapture, ...rest } = c, sw = H.counted(acts).filter(a => a.type === 'swing'), gap = h.yards != null && sw.every(a => a.total != null) ? h.yards - sw.reduce((t, a) => t + a.total, 0) : null;
+      const y = frame.shots.length === 1 && !frame.putts.length && !frame.chips.length ? frame.shots[0].total : null, nx = card.holeData[to], tee = nx.par === 3 ? nx.yards == null || y >= 0.6 * nx.yards : y >= 140;
+      if (y != null && gap != null && gap > 0 && Math.abs(gap - y) <= 25 && !tee) {
+        const ch = beforePutts(frame, card, c); if (ch) {
+          pending = null; const n = H.counted(ch.acts).length, name = DL.name(ch.acts.filter(a => !acts.some(b => b.id === a.id)));
+          const q = await act({ kind: 'confirm', reason: 'left_out', changes: [{ ...ch, strokes: n }], ask: `Was ${name} a shot I missed on hole ${hole}? That makes it ${n}.`, question: { holes: [hole] } }, card, c, {});
+          return { ...q, card };
+        }
+      }
+      pending = null;
+      const go = await turn({ ...rest, id: c.id + '>', text: `go to hole ${to}`, promptId: null }); if (go.kind !== 'commit' || !go.card || go.card.cursor !== to) return null;
+      unanswered = null; const next = await turn({ ...rest, id: c.id + '~', promptId: null });
+      return { ...next, card: next.card || go.card, say: [`Hole ${hole} has no score yet. I count ${H.counted(acts).length} and a shot may be missing.`, next.say].filter(Boolean).join(' ') };
     }
 
     /** "Chipped on, then two putts, first from 10 feet then made a 2 footer": the strokes up to the green, and then the putts. */
@@ -496,6 +558,7 @@
       }
       const r = D.answer(p.question, frame, card, options(c));
       if (r && r.reason === 'cancelled' && p.question.reason === 'clear_hole') r.say = 'Okay, nothing cleared.';
+      if (r && r.reason === 'cancelled' && p.question.reason === 'left_out') r.say = 'Okay, not saved. Tell me the shot again with its hole, like "gap wedge 60 on hole 2".';
       if (r && r.reason === 'cancelled' && p.savedFirst && p.question.reason.includes('unlikely_yardage')) r.say = 'Okay. The shot counts, with no distance. Say "it went" and the yards to fill it in.';
       if (r && r.reason === 'cancelled' && p.question.reason === 'auto_score') leftOut = card.cursor;
       if (r && r.reason === 'cancelled' && p.question.reason === 'auto_score') r.say = "Okay, no score yet. Tell me the shot I missed, or say undo.";
@@ -549,8 +612,16 @@
 
     // ---------------------------------------------------------------- doing what was decided
     async function act(d, card, c, grants) {
-      if (d.kind === 'undo') return undoTurn(c, card);
+      if (d.kind === 'undo') return await undoRecap(c, card) || undoTurn(c, card);
       d = unlikely(d, card);
+      // A distance said and not on the card means the putts were read wrong ("first from 20, made the next one from 3" was one putt
+      // made from 20). Nothing is saved rather than that.
+      if (cfg.autoScore && c.text && ['commit', 'confirm'].includes(d.kind) && d.changes.length) for (const ch of d.changes) {
+        const then = R.preview(card, R.toEvents(d.changes), now()); if (!then) break;
+        const had = new Set(H.actsOf(card.holeData[ch.hole]).map(a => a.id)), all = H.actsOf(then.holeData[ch.hole]); if (!all.some(a => a.type === 'putt' && !had.has(a.id))) continue;
+        const on = new Set(all.flatMap(a => [a.from, a.made === true ? null : a.leave, a.pinFt, a.total])), lost = PU.feet(HE.repair(String(c.text), card)).filter(n => !on.has(n));
+        if (lost.length) return { ...out('read', 'distance_unplaced', `I couldn't place ${lost.join(' and ')} feet, so I didn't save the putts. Say it like this: first from 20 feet, then made a 3 footer.`) };
+      }
       if (d.keep != null) keepTracking.add(d.keep);
       if (d.kind === 'commit' || d.kind === 'pending_par') return commit(d, card, c, grants);
       if (!QUESTIONS.includes(d.kind)) return { kind: d.kind, reason: d.reason, say: d.say ?? null, decision: d };

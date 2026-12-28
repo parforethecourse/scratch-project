@@ -21,7 +21,7 @@ driver 240 > two putts > no > gap wedge 60 => 1 Driver 240, Gap Wedge 60, P2, sc
 driver 240 > 2 putts, first from 20 feet then made a 3 footer > no > gap wedge 60 => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
 driver 240 > 2 putts, first from 20 feet then made a 3 footer > no > I chipped on => 1 Driver 240, C1 [lie=green], P2 [from=20 made=false / from=3 made=true], score 4 @2
 driver 240 > two putts > no > 7 iron 165 => 1 Driver 240, 7 Iron 165, P2 @1 ?
-driver 240 > two putts > 7 iron 165 => 1 Driver 240, 7 Iron 165, P2 @1 ?
+driver 240 > two putts > 7 iron 165 => 1 Driver 240, P2 + 2 7 Iron 165 @2
 two putts, first from 20 feet then made a 3 footer => 1 P2 [from=20 made=false / from=3 made=true] @1 ?
 driver 240 > gap wedge 60 > first putt from 20 feet, second putt from 3 feet => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3] @1 ?
 driver 240 in the water > gap wedge 60 > two putts => 1 Driver 240 lie=water, Gap Wedge 60, P2 @1 ?

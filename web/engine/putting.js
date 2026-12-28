@@ -29,7 +29,11 @@
   // "Made a 3 footer to end the hole": the ending says nothing new, and its "to" is not where a putt stopped.
   const ENDING = /[\s,]*\b(?:to|and|that)?\s*(?:end(?:ed|s)?|finish(?:ed|es)?|close[ds]?|complete[ds]?)(?:\s+(?:out|off|up))?(?:\s+(?:it|(?:the|that|this|on|off)\s+(?:the\s+)?(?:hole|whole|hold|haul)))?(?=\s*(?:[.,!]|$))/g;
   function split(text) {
-    const raw = String(text || '').toLowerCase().replace(/[’′]/g, "'").replace(ENDING, ' ').replace(/(\d)\s*'(?!\w)/g, '$1 feet ').replace(/(\d)\s*-?\s*(ft|foot|feet|footer|footers|inch|inches)\b/g, '$1 $2 ')
+    const raw = String(text || '').toLowerCase().replace(/[’′]/g, "'").replace(ENDING, ' ')
+      // The second putt, in other words (Codex QA 2026-12-28): "made the next one from 3", "the comeback", "knocked in the 3 footer".
+      .replace(/\b(?:the\s+|my\s+)?(?:come\s?backer|come\s?back|return)(?:\s+(?:putt|one))?\b/g, ' the next one').replace(/\bcoming back\b/g, ' ')
+      .replace(/\b(?:knocked|rolled|poured|brushed|tucked|rattled|stroked|dropped|putted|curled|hit|got|put)\s+(?:in\s+(?=(?:the|a|my|that)\s+(?:next|last|second|third|\S+(?:\s+\S+)?[\s-]*(?:foot|feet|ft|')))|(?:it|that)\s+in\b)/g, ' made ')
+      .replace(/\b(made|missed|holed|sank|drained|buried)\s+(?:the\s+|my\s+)?(?:next|last)(?:\s+(?:one|putt))?\b/g, ' next one $1 ').replace(/(\d)\s*'(?!\w)/g, '$1 feet ').replace(/(\d)\s*-?\s*(ft|foot|feet|footer|footers|inch|inches)\b/g, '$1 $2 ')
       .replace(/\btap[ -]?in\b/g, 'tap').replace(/\bno good\b/g, 'missed').replace(/\b(two|three|four|2|3|4)[ -]?putt?ed\b/g, '$1 putts').replace(/\b(one|two|three|four)[ -](footers?|foot)\b/g, '$1 $2').replace(/[.,;:!]+(?=\s|$)/g, ' , ').replace(/(\w)-(\w)/g, '$1 $2');
     const w = raw.split(/\s+/).filter(Boolean), T = [];
     const num = (i) => /^\d{1,3}(\.\d)?$/.test(w[i] || '') ? [Number(w[i]), 1] : TENS[w[i]] ? (L.UNITS.indexOf(w[i + 1]) > 0 && L.UNITS.indexOf(w[i + 1]) < 10 ? [TENS[w[i]] + L.UNITS.indexOf(w[i + 1]), 2] : [TENS[w[i]], 1]) : L.UNITS.indexOf(w[i]) > 0 ? [L.UNITS.indexOf(w[i]), 1] : null;
@@ -62,7 +66,7 @@
     const dist = T.filter(t => t.n != null && t.unit).length, green = on.last === 'putt' || on.last === 'green';
     // A sound-alike of "putt" counts where only the noun can stand.
     T.forEach((t, i) => { if (PUTT_SOUND.has(t.w) && (T[i - 1] && T[i - 1].n != null && T[i - 1].unit || ORD[w(i - 1)] || w(i - 1) === 'my' || i > 0 && ['next', 'last'].includes(w(i - 1)) || RESULT[w(i - 1)] && t.w !== 'part')) t.w = 'putt'; }); // "my birdie butt"
-    const putter = any(PUTT) || T.some(t => ORD[t.w]) && dist > 0;
+    const putter = any(PUTT) || T.some(t => ORD[t.w]) && dist > 0 || /\bfooters?\b/i.test(text) && T.some(t => MADE.has(t.w) || MISS.has(t.w)) || dist >= 2 && any(MISS) && (any(MADE) || any(TAP));
     if (!putter && !green) return null;
     if (T.some(t => t.w === 'hit' || t.w === 'stopped') && !any(PUTT)) return null; // "hit it to 10 feet" is an approach
     if (!T.every((t, i) => t.n != null || t.w === ',' || PUTT.has(t.w) || MADE.has(t.w) || MISS.has(t.w) || TAP.has(t.w) || SIDE.has(t.w) || PAST.has(t.w) || SHORT.has(t.w) || LEFT.has(t.w) || HAVE.has(t.w) || FILL.has(t.w) || ORD[t.w] || RESULT[t.w] || t.w === 'to' || t.w === 'for')) return null;
@@ -75,7 +79,7 @@
     // comes after it, when the putt being told already has one. With a count said, it is also the next one: "2 putts, first from 20, then made it".
     const nextOne = (i) => {
       if (!cur || cur.from == null || done()) return false;
-      let k = i + 1; while (T[k] && ['a', 'an', 'the', 'it', 'that', 'my', 'from', 'putt', 'one', 'next', 'second', 'third', 'last', 'about', 'around', 'like'].includes(T[k].w)) k++;
+      let k = i + 1; while (T[k] && ['a', 'an', 'the', 'it', 'that', 'my', 'from', 'putt', 'one', 'next', 'second', 'third', 'last', 'about', 'around', 'like', 'in'].includes(T[k].w)) k++;
       const n = T[k]; if (n && n.n != null && (n.unit || w(k - 1) === 'from') && (n.art || k === i + 1) && !PAST.has(w(k + 1)) && !SHORT.has(w(k + 1))) return true;
       return count != null && cur.index != null && cur.index < count && putts.length < count && ['then', 'and', ','].includes(w(i - 1));
     };
@@ -86,7 +90,7 @@
         let p = i - 1; while (p >= 0 && ['about', 'around', 'like', 'maybe', 'roughly', 'probably', 'just', 'a', 'the', 'it', 'me', 'myself', 'with', 'that', 'one'].includes(w(p))) p--;
         let q = p; while (q >= 0 && (ORD[w(q)] || PUTT.has(w(q)) || ['the', 'my'].includes(w(q)))) q--;
         const lead = w(p), after = b === 'and' ? '' : b, leaves = lead === 'to' || LEFT.has(lead) && !(lead === 'left' && MISS.has(w(p - 1))) || LEFT.has(w(q)) && q >= 0 || PAST.has(lead) || SHORT.has(lead) || SHORT.has(after) || PAST.has(after) && after !== 'by' || after === 'by' || after === 'left' && !MISS.has(a) && !['it', 'the', 'me', 'myself', 'that', 'my', 'a'].includes(w(i + 2)) && !(T[i + 2] && T[i + 2].n != null) || after === 'away' || after === 'to' && w(i + 2) === 'go' || w(i + 1) === 'from' && ['hole', 'cup', 'pin'].includes(w(i + 3));
-        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(listed && ['and', ',', 'then'].includes(a)) ) return null; // a bare number has to stand where a distance stands
+        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(count != null && !cur && (PUTT.has(a) || a === ',') && T.slice(i).filter(x => x.n != null).length === count && T.slice(i).every(x => x.n != null || ['and', ',', 'then'].includes(x.w))) && !(listed && ['and', ',', 'then'].includes(a)) ) return null; // a bare number has to stand where a distance stands
         if (!(t.n > 0 && t.n <= MAX_FT)) return null;
         if (leaves) {
           if (!cur || cur.leave != null) { if (cur || on.last !== 'putt') { if (cur) return null; if (!any(PUTT)) return null; open(); } else open({ onto: true }); }
@@ -204,5 +208,10 @@
   }
   /** "2 of 5", the count always, and the percent only beside it. */
   const count = (k, n) => n ? `${k} of ${n}` : 'none yet';
-  return Object.freeze({ read, apply, stats, count });
+  /** Every distance in feet that was said, so what is saved can be checked against it. */
+  function feet(text) {
+    const T = split(text); return T.filter((t, i) => t.n != null && t.n <= MAX_FT && (t.unit || t.n <= 60 && T[i - 1] && T[i - 1].w === 'from' && !/^(?:yards?|yds?|out)$/.test((T[i + 1] && T[i + 1].w) || ''))).map(t => t.n);
+  }
+
+  return Object.freeze({ read, apply, stats, count, feet });
 });
