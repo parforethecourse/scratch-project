@@ -1,0 +1,23 @@
+{
+ "about": "A full 18 at Lake Junaluska (White tees) told the way Ben talks, with some of his phone's mishearings. Used by report.test.cjs and the page check. 'reload' marks where the phone reloads the page.",
+ "holes": [
+  ["I hit my driver 250 yards in the fairway", "sand wedge 45 onto the green", "missed my first putt from 25 feet", "Maid tap in", "par"],
+  ["Seven iron 160 on the green", "two putts 30 feet and 3 feet", "par"],
+  ["driver 240 in the rough", "pitching wedge 1 20 short of the green", "chipped onto the green", "made the putt from 6 feet", "par"],
+  ["driver 255 in the fairway", "three would 210", "gap wedge 80 on the green", "three putts 40 feet 6 feet and 2 feet for bogey"],
+  ["eight iron 140 in the bunker", "sand wedge out of the bunker onto the green", "missed from 12 feet", "tapped in", "bogey"],
+  ["driver 260 in the fairway", "nine iron 1 10 on the green", "made the putt from 15 feet for birdie"],
+  ["driver 230 in the trees", "7 iron 120 in the fairway", "5 iron 170 short of the green", "chipped onto the green", "two putts", "bogey"],
+  ["driver 245 in the fairway", "reload", "8 iron 80 on the green", "putt from 20 feet left it 2 feet short", "made it", "par"],
+  ["6 iron 150 on the green", "I three putted", "bogey"],
+  ["driver 250 in the fairway", "wedge 100 on the green", "two putts", "par"],
+  ["pitching wedge 105 on the green", "made the putt from 8 feet for birdie"],
+  ["driver 240 in the fairway", "three wood 200", "lob wedge 30 on the green", "missed from 10 feet", "missed from 4 feet", "made the 1 footer", "bogey"],
+  ["five iron 175", "chipped onto the green", "made the 5 footer", "par"],
+  ["3 wood 220 in the fairway", "sand wedge 60 on the green", "two putts 18 feet and 2 feet", "par"],
+  ["gap wedge 94 on the green", "two pots", "par"],
+  ["driver 250 in the rough", "lob wedge 30 on the green", "made the putt from 20 feet for birdie"],
+  ["seven iron 165 on the green", "missed from 35 feet", "made the 3 footer", "par"],
+  ["driver 255", "pitching wedge 1 15 on the green", "two putts", "bogey"]
+ ]
+}

@@ -2,7 +2,7 @@
  *
  *   read(text, on)    the putts one memo tells: [{from, made, leave}], or null when it is not only about putting
  *   apply(told, acts) those putts on the strokes already there
- *   stats(cards)      make % by distance and how close the lags finish
+ *   stats(cards)      make % by distance, how close the lags finish and three-putts by first-putt distance, as counts
  *
  * Like an order to clear (hearing.js), putt talk is known by word classes and every word has to belong to one. A memo
  * with a club, a chip, a yardage or another player in it is left to the ordinary rules. Distances are feet. Only what
@@ -148,25 +148,44 @@
 
   // ---- numbers
   const BANDS = [[0, 3, '3 ft and in'], [3, 5, '4-5 ft'], [5, 7, '6-7 ft'], [7, 10, '8-10 ft'], [10, 19.99, '11-19 ft'], [19.99, Infinity, '20+ ft']];
+  const bandOf = (ft) => BANDS.findIndex(([lo, hi]) => ft > lo && ft <= hi);
   /**
-   * Every putt with a distance, from finished and open holes. What was left comes from what was said ("left it 3 feet"),
-   * else from where the next putt was. A putt whose outcome is unknown counts nowhere.
+   * Every putt with a distance, from finished and open holes, as counts: "2 of 5" is always there beside any percent.
+   * Nothing is guessed (overnight 2026-12-28):
+   *  - a putt went in when that was said, or when it ended a hole whose logged strokes add up to its score;
+   *    on a hole with strokes missing, the last putt logged may not have been the last one hit, so it counts nowhere
+   *  - what was left comes from what was said ("left it 3 feet"), else from where the next putt was hit from
+   *  - a putt whose distance or outcome is not known counts in no band, and is counted under noDistance or unknownResult
+   * threePutts: holes whose putts are all known (the last one went in, or the strokes add up to the score), by where the first
+ *   putt was from.
    */
   function stats(cards, lagFrom = 20, good = 3) {
-    const bands = BANDS.map(([lo, hi, label]) => ({ lo, hi, label, tries: 0, made: 0, left: [] })), lag = { from: lagFrom, good, tries: 0, close: 0, left: [] }; let noDistance = 0, total = 0;
+    const bands = BANDS.map(([lo, hi, label]) => ({ lo, hi, label, tries: 0, made: 0, left: [] })), lag = { from: lagFrom, good, tries: 0, close: 0, left: [] };
+    const three = BANDS.map(([, , label]) => ({ label, holes: 0, three: 0 })); let noDistance = 0, unknownResult = 0, total = 0, threeNoDistance = 0, holesKnown = 0, threeTotal = 0;
     for (const card of [].concat(cards).filter(Boolean)) for (const h of Object.values(card.holeData)) {
-      const P = H.actsOf(h).filter(a => a.type === 'putt' && a.status === 'counted');
+      const hit = H.counted(H.actsOf(h)), P = hit.filter(a => a.type === 'putt'), end = hit[hit.length - 1];
+      const complete = h.score != null && hit.length === h.score;
       P.forEach((p, k) => {
-        total++; const next = P[k + 1], made = p.made ?? (h.score != null && !next && !p.loose ? true : null), left = made ? 0 : p.leave ?? (next && next.from != null ? next.from : null);
+        total++; const next = P[k + 1], made = p.made ?? (complete && p === end && !p.loose ? true : null), left = made ? 0 : p.leave ?? (next && next.from != null ? next.from : null);
         if (p.from == null) { noDistance++; return; }
-        if (made == null) return;
-        const b = bands.find(x => p.from > x.lo && p.from <= x.hi); if (!b) return;
+        if (made == null) { unknownResult++; return; }
+        const b = bands[bandOf(p.from)]; if (!b) return;
         b.tries++; if (made) b.made++; else if (left != null) b.left.push(left);
         if (p.from >= lagFrom && left != null) { lag.tries++; if (left <= good) lag.close++; if (!made) lag.left.push(left); }
       });
+      // Three-putts: only holes that ended with a putt that went in, so the count of putts is the whole count.
+      if (P.length && end && end.type === 'putt' && (end.made === true || complete && end.made !== false) && !(h.score != null && hit.length > h.score)) {
+        holesKnown++; if (P.length >= 3) threeTotal++;
+        if (P[0].from == null) { threeNoDistance++; continue; }
+        const t = three[bandOf(P[0].from)]; if (t) { t.holes++; if (P.length >= 3) t.three++; }
+      }
     }
-    const avg = (l) => l.length ? Math.round(10 * l.reduce((x, y) => x + y, 0) / l.length) / 10 : null;
-    return { total, noDistance, bands: bands.map(({ left, lo, hi, ...b }) => ({ ...b, pct: b.tries ? Math.round(100 * b.made / b.tries) : null, avgLeft: avg(left) })), lag: { from: lagFrom, good, tries: lag.tries, close: lag.close, pct: lag.tries ? Math.round(100 * lag.close / lag.tries) : null, avgLeft: avg(lag.left) } };
+    const avg = (l) => l.length ? Math.round(10 * l.reduce((x, y) => x + y, 0) / l.length) / 10 : null, pct = (k, n) => n ? Math.round(100 * k / n) : null;
+    return { total, noDistance, unknownResult, bands: bands.map(({ left, lo, hi, ...b }) => ({ ...b, pct: pct(b.made, b.tries), avgLeft: avg(left) })),
+      lag: { from: lagFrom, good, tries: lag.tries, close: lag.close, pct: pct(lag.close, lag.tries), avgLeft: avg(lag.left) },
+      threePutts: { holes: holesKnown, three: threeTotal, noDistance: threeNoDistance, bands: three.map(t => ({ ...t, pct: pct(t.three, t.holes) })) } };
   }
-  return Object.freeze({ read, apply, stats });
+  /** "2 of 5", the count always, and the percent only beside it. */
+  const count = (k, n) => n ? `${k} of ${n}` : 'none yet';
+  return Object.freeze({ read, apply, stats, count });
 });
