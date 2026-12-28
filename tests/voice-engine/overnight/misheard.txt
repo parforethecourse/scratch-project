@@ -1,0 +1,214 @@
+# 200 phrases with the mistakes Ben's iPhone made on 2026-12-27 and 12-28 (log1227, log1228), on the Lake Junaluska card,
+# White tees, hole 1 a 300-yard par 4. Format:  category | setup turns ;; what was said (>> next turn) => wanted card || another allowed card
+# "nothing" as a wanted card means the card must be exactly as the setup left it: asked or read back, never saved.
+# ---- clubs with yardages
+club | ;; I hit my three blood 192 yards => 1 3 Wood 192 @1
+club | ;; I hit my three blood 200 yards => 1 3 Wood 200 @1
+club | ;; three would 215 => 1 3 Wood 215 @1
+club | ;; Yep I hit my five would 190 yards >> yes => 1 5 Wood 190 @1
+club | ;; hit my 3 foot 200 yards => 1 3 Wood 200 @1
+club | ;; I hit a 3 foot off the tea => 1 3 Wood @1
+club | ;; I hit a 5 foot off the tea => 1 5 Wood @1
+club | ;; Three wood off the tea => 1 3 Wood @1 || nothing
+club | ;; Sandwich 105 yards => 1 Sand Wedge 105 @1
+club | ;; sandwich 80 => 1 Sand Wedge 80 @1
+club | ;; pitching which 115 => 1 Pitching Wedge 115 @1
+club | ;; gap which 100 => 1 Gap Wedge 100 @1
+club | ;; lob which 60 => 1 Lob Wedge 60 @1
+club | ;; Pitching wedge 120 => 1 Pitching Wedge 120 @1
+club | ;; pitching wedge 1 20 => 1 Pitching Wedge 120 @1
+club | ;; gap wedge 1:10 => 1 Gap Wedge 110 @1
+club | ;; Five iron 185 => 1 5 Iron 185 @1
+club | ;; Hit a five iron 195 => 1 5 Iron 195 @1
+club | ;; Hit my five-iron one ninety => 1 5 Iron 190 @1
+club | ;; seven iron one sixty five => 1 7 Iron 165 @1
+club | ;; Seven iron 160 => 1 7 Iron 160 @1
+club | ;; fire iron 180 >> yes => 1 5 Iron 180 @1
+club | ;; 7 Ion 150 >> yes => 1 7 Iron 150 @1
+club | ;; seven Ivan 150 >> yes => 1 7 Iron 150 @1
+club | ;; nine Ironman 140 >> yes => 1 9 Iron 140 @1
+club | ;; 99 135 >> yes => 1 9 Iron 135 @1
+club | ;; 99 135 >> no => nothing
+club | ;; evan I earned won fifty => nothing
+club | ;; I hit my eight iron 1 50 => 1 8 Iron 150 @1
+club | ;; hate iron 150 => nothing || 1 8 Iron 150 @1
+club | ;; I hit my driver 250 yards => 1 Driver 250 @1
+club | ;; I hit my driver 255 yards => 1 Driver 255 @1
+club | ;; drive her 250 => 1 Driver 250 @1
+club | ;; driver 2 50 => 1 Driver 250 @1
+club | ;; Driver two fifty => 1 Driver 250 @1
+club | ;; driver two-fifty => 1 Driver 250 @1
+club | ;; driver 25 => nothing
+club | ;; driver 25 >> yes => 1 Driver 25 @1
+club | ;; I hit my 7 iron 15 => nothing
+club | ;; I hit my driver 3:10 => 1 Driver 310 @1
+club | ;; I hit my 3 would 2:15 => 1 3 Wood 215 @1
+club | ;; I hit my 9 iron 1:40 => 1 9 Iron 140 @1
+club | ;; I hit my 8 iron 1 45 => 1 8 Iron 145 @1
+club | ;; for hybrid 195 => 1 4 Hybrid 195 @1
+club | ;; my for iron 200 => 1 4 Iron 200 @1
+club | ;; hit my too hybrid 210 => 1 2 Hybrid 210 @1
+club | ;; hit my 600 150 => 1 6 Iron 150 @1
+club | ;; I hit my six iron 170 yards yards => 1 6 Iron 170 @1
+club | ;; I hit my five iron Never mind I hit my Nine iron 140 yard yards => 1 9 Iron 140 @1
+club | ;; 9 iron 140 no wait 8 iron 140 => 1 8 Iron 140 @1
+club | ;; seven iron 150 actually 160 => 1 7 Iron 160 @1
+club | ;; seven iron 150 i mean 160 yards => 1 7 Iron 160 @1
+club | ;; driver 250 no 3 wood 230 => 1 3 Wood 230 @1
+club | ;; 5 iron 180 oops 6 iron 170 => 1 6 Iron 170 @1
+club | ;; driver 240 then 7 iron 150 => 1 Driver 240, 7 Iron 150 @1
+club | ;; Driver off the T this is a 400 yard par four => 1 Driver @1
+club | ;; Three wood >> I hit it 210 yards => 1 3 Wood 210 @1
+club | ;; driver >> I'm 85 yards out => 1 Driver 215 pinYd=85 @1
+club | ;; I hit my seven iron 165 yard on the green => 1 7 Iron 165 lie=green @1
+club | ;; Hit my seven iron 160 yards onto the green => 1 7 Iron 160 lie=green @1
+# ---- putts with distances (two swings to the green first)
+putt | driver 250 > sand wedge 45 on the green ;; I miss my first put about 30 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=30 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; Missed my first put from 25 feet out => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=25 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed my first butt from 25 feet out => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=25 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed my first pot from 20 => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=20 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed the first part from 18 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=18 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; first pet from 22 feet missed => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=22 made=false] @1
+putt | driver 250 > sand wedge 45 on the green > missed my first putt from 20 feet ;; Maid tap in => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=20 made=false / made=true] @1
+putt | driver 250 > sand wedge 45 on the green > missed my first putt from 20 feet ;; made my second butt from 5 feet => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=20 made=false / from=5 made=true] @1
+putt | driver 250 > sand wedge 45 on the green > missed my first putt from 20 feet ;; made the 4 footer => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=20 made=false / from=4 made=true] @1
+putt | driver 250 > sand wedge 45 on the green > missed my first putt from 20 feet ;; made the for footer => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=20 made=false / from=4 made=true] @1
+putt | driver 250 > sand wedge 45 on the green > missed my first putt from 20 feet ;; made a too footer => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=20 made=false / from=2 made=true] @1
+putt | driver 250 > sand wedge 45 on the green > putt from 20 feet ;; left it to feet short => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=20 made=false] @1
+putt | driver 250 > sand wedge 45 on the green > putt from 20 feet ;; missed it => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=20 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; two putts 30 feet and 3 feet => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; two pots from 30 and 3 => nothing || 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; to putts from 30 and 3 => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; three putts 40 feet 6 feet and 2 feet => 1 Driver 250, Sand Wedge 45 lie=green, P3 [from=40 made=false / from=6 made=false / from=2 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; three pots 40 6 and 2 => nothing || 1 Driver 250, Sand Wedge 45 lie=green, P3 [from=40 made=false / from=6 made=false / from=2 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; drained a 15 footer => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=15 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; sank a 12 foot putt for birdie => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=12 made=true], score 3 @2
+putt | driver 250 > sand wedge 45 on the green ;; made the putt from 12 feet for birdy => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=12 made=true], score 3 @2
+putt | driver 250 > sand wedge 45 on the green ;; made my birdie pot from 8 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=8 made=true], score 3 @2
+putt | driver 250 > sand wedge 45 on the green ;; Made my birdie put from 15 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=15 made=true], score 3 @2
+putt | driver 250 > sand wedge 45 on the green ;; missed the birdie putt from 10 feet then tapped in for par => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=10 made=false / made=true], score 4 @2
+putt | driver 250 > sand wedge 45 on the green ;; missed my birdie butt from 10 feet tapped in for par => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=10 made=false / made=true], score 4 @2
+putt | driver 250 > sand wedge 45 on the green ;; 40 foot lag to 2 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=40 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; putted from 35 feet left it three feet short => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=35 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; putt from 35 feet to 3 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=35 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; 35 foot putt went 4 feet past => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=35 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; put it to 3 feet from 30 => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=30 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; putt from 18 inches made => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=1.5 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; I have 15 foot feet for a birdie => 1 Driver 250, Sand Wedge 45 lie=green pinFt=15 @1
+putt | driver 250 > sand wedge 45 on the green ;; I three putted => 1 Driver 250, Sand Wedge 45 lie=green, P3 @1
+putt | driver 250 > sand wedge 45 on the green ;; I free putted => 1 Driver 250, Sand Wedge 45 lie=green, P3 @1
+putt | driver 250 > sand wedge 45 on the green ;; two pots => 1 Driver 250, Sand Wedge 45 lie=green, P2 @1
+putt | driver 250 > sand wedge 45 on the green ;; 2 puts => 1 Driver 250, Sand Wedge 45 lie=green, P2 @1
+putt | driver 250 > sand wedge 45 on the green ;; won putt => nothing || 1 Driver 250, Sand Wedge 45 lie=green, P1 @1
+putt | driver 250 > sand wedge 45 on the green ;; made the pot => 1 Driver 250, Sand Wedge 45 lie=green, P1 [made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; lipped out from 6 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=6 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; the 6 footer lipped out => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=6 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; made a 20 footer for birdie => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=20 made=true], score 3 @2
+putt | driver 250 > sand wedge 45 on the green ;; mist from 20 feet => nothing || 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=20 made=false] @1
+putt | driver 250 > sand wedge 45 on the green ;; putted from 30 to 3 and made it => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true inferred=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; putt from thirty five feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=35] @1
+putt | driver 250 > sand wedge 45 on the green ;; putt from twenty-five feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=25] @1
+putt | driver 250 > sand wedge 45 on the green ;; 8 foot putt missed, tapped in => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=8 made=false / made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; 8 foot putt missed tapped in => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=8 made=false / made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed from 30 feet then missed from 4 feet then made it => 1 Driver 250, Sand Wedge 45 lie=green, P3 [from=30 made=false / from=4 made=false / made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; missed my first putt from 30 feet and made the second from 3 feet for par => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true], score 4 @2
+putt | driver 250 > sand wedge 45 on the green ;; missed my first putt from 30 feet made the second from 3 feet for boogie => nothing || 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true], score 5 @2
+putt | driver 250 > sand wedge 45 on the green ;; putt from 25 feet >> made the next one from 2 feet => 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=25 made=false / from=2 made=true] @1
+putt | driver 250 > sand wedge 45 on the green ;; my first putt was 40 feet => 1 Driver 250, Sand Wedge 45 lie=green, P1 [from=40] @1
+putt | driver 250 > sand wedge 45 on the green ;; I chipped on to the green I have 15 foot feet for a birdie => nothing || 1 Driver 250, Sand Wedge 45 lie=green, C1 [lie=green] @1
+putt | driver 250 > 5 iron 195 > Chipped onto the green ;; Missed my first put from 25 feet out >> Maid tap in for Boo => 1 Driver 250, 5 Iron 195, C1 [lie=green], P2 [from=25 made=false / made=true], score 5 @2
+putt | driver 255 > Seven iron 160 > Chipped onto the green ;; Made Birdie put from 17 feet => 1 Driver 255, 7 Iron 160, C1 [lie=green], P1 [from=17 made=true] @1
+putt | driver 255 > Seven iron 160 > Chipped onto the green > Made Birdie put from 17 feet ;; Car => 1 Driver 255, 7 Iron 160, C1 [lie=green], P1 [from=17 made=true], score 4 @2
+# ---- scores (an empty hole 1, par 4, unless set up)
+score | ;; par => 1 score 4 @2
+score | ;; I made a par => 1 score 4 @2
+score | ;; made a part => 1 score 4 @2
+score | ;; I made apart => nothing || 1 score 4 @2
+score | ;; Car => nothing
+score | ;; made a boogie => 1 score 5 @2
+score | ;; boogie => 1 score 5 @2
+score | ;; Boo => nothing || 1 score 5 @2
+score | ;; bogey => 1 score 5 @2
+score | ;; double boogie => 1 score 6 @2
+score | ;; double bogie => 1 score 6 @2
+score | ;; double bogy => 1 score 6 @2
+score | ;; triple boogie => 1 score 7 @2
+score | ;; double bogie on that one => 1 score 6 @2
+score | ;; I made a double boogie on the hole => 1 score 6 @2
+score | ;; I made a double => 1 score 6 @2
+score | ;; I doubled it => 1 score 6 @2
+score | ;; made a birdie => 1 score 3 @2
+score | ;; birdy => 1 score 3 @2
+score | ;; I made a four => 1 score 4 @2
+score | ;; I got a for => nothing
+score | ;; fore => nothing
+score | ;; I got a five => 1 score 5 @2
+score | ;; put me down for a 5 => 1 score 5 @2
+score | ;; write down a six => 1 score 6 @2
+score | ;; I made a snowman => 1 score 8 @2
+score | ;; made an eagle => 1 score 2 @2
+score | ;; I made a 3 => 1 score 3 @2
+score | ;; made par on hole won >> yes => 1 score 4 @2
+score | ;; bogey on whole one => 1 score 5 @2
+score | ;; two over => 1 score 6 @2
+score | ;; I parred it => 1 score 4 @2
+score | ;; I bogied it => 1 score 5 @2
+score | driver 250 > 8 iron 150 ;; two putts for a part => 1 Driver 250, 8 Iron 150, P2, score 4 @2
+score | driver 250 > 8 iron 150 ;; two pots for boogie => nothing || 1 Driver 250, 8 Iron 150, P2, score 5 @2 || 1 Driver 250, Sand Wedge 45 lie=green, P2 [from=30 made=false / from=3 made=true], score 5 @2
+score | driver 250 > 8 iron 150 ;; three pots for boogie => 1 Driver 250, 8 Iron 150, P3, score 5 @2
+score | driver 250 > 8 iron 150 ;; one pot for birdie => 1 Driver 250, 8 Iron 150, P1, score 3 @2
+score | driver 250 > 8 iron 150 ;; won putt for birdy >> yes => 1 Driver 250, 8 Iron 150, P1, score 3 @2 || 1 Driver 250, 8 Iron 150, score 3 @2
+score | driver 250 > 8 iron 150 > two putts ;; made a part => 1 Driver 250, 8 Iron 150, P2, score 4 @2
+score | driver 250 > 8 iron 150 > two putts ;; I made apart => nothing || 1 Driver 250, 8 Iron 150, P2, score 4 @2
+score | driver 250 > 8 iron 150 > 9 iron 40 > two putts ;; par => nothing
+score | par ;; Bogey => 1 score 4 + 2 score 4 @3
+score | par ;; three >> yes => 1 score 4 + 2 score 3 @3
+score | par > bogey > par ;; boogie on hole for => 1 score 4 + 2 score 4 + 3 score 4 + 4 score 6 @5
+score | par > bogey > par ;; I made a for on hole 4 => nothing
+# ---- finishing a hole
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; All right that completes whole one >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; Nothing go to the next hole >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; next whole >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; go to the next hold >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; hole's done >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; next hole please >> no => nothing
+finish | driver 250 > 8 iron 150 > missed from 20 feet > tapped in ;; I'm done with this hole >> yes => 1 Driver 250, 8 Iron 150, P2 [from=20 made=false / made=true], score 4 @2
+finish | driver 250 > 8 iron 150 > two putts ;; done with that whole >> yes => 1 Driver 250, 8 Iron 150, P2, score 4 @2
+finish | driver 250 > 8 iron 150 > two putts ;; that hole is over >> yes => 1 Driver 250, 8 Iron 150, P2, score 4 @2
+finish | driver 250 > 8 iron 150 > two putts ;; that's it for this hole => 1 Driver 250, 8 Iron 150, P2, score 4 @2 || nothing
+finish | driver 250 > 8 iron 150 > two putts ;; finished whole one >> yes => 1 Driver 250, 8 Iron 150, P2, score 4 @2
+finish | driver 250 > 8 iron 150 > two putts ;; next hole => nothing || 1 Driver 250, 8 Iron 150, P2, score 4 @2
+finish | driver 250 > 8 iron 150 ;; I'm done with this hole => nothing
+finish | driver 250 > 8 iron 150 ;; I'm done with this hole >> yes => nothing
+finish | driver 250 > 8 iron 150 ;; next hole => nothing
+finish | driver 250 > 8 iron 150 > putt from 20 feet ;; finished the whole => nothing
+finish | driver 250 > 8 iron 150 > missed from 20 feet ;; next hole => nothing
+finish | driver 250 > 8 iron 150 > two putts ;; skip this hole => 1 Driver 250, 8 Iron 150, P2 @2
+finish | driver 250 > 8 iron 150 > two putts ;; moving to hole 2 => 1 Driver 250, 8 Iron 150, P2 @2
+finish | driver 250 > 8 iron 150 > two putts ;; I'm on hole too now => nothing || 1 Driver 250, 8 Iron 150, P2 @2
+# ---- "clear my strokes"
+clear | driver 250 > 8 iron 150 ;; clear my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; Clear my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; Claire my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; clear my strikes => empty @1
+clear | driver 250 > 8 iron 150 ;; clear all my shots => empty @1
+clear | driver 250 > 8 iron 150 ;; clear the whole => empty @1
+clear | driver 250 > 8 iron 150 ;; clear that whole => empty @1
+clear | driver 250 > 8 iron 150 ;; clear this whole => empty @1
+clear | driver 250 > 8 iron 150 ;; delete my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; erase my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; reset the hole => empty @1
+clear | driver 250 > 8 iron 150 ;; clear my strokes please => empty @1
+clear | driver 250 > 8 iron 150 ;; clear my strokes from hold won => empty @1
+clear | driver 250 > 8 iron 150 ;; clear my strokes on whole one => empty @1
+clear | driver 250 > 8 iron 150 ;; clean my strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; clear strokes => empty @1
+clear | driver 250 > 8 iron 150 ;; clear my strokes on hole one >> undo => 1 Driver 250, 8 Iron 150 @1
+clear | driver 250 > 8 iron 150 ;; clear my strokes on hole three => nothing
+clear | driver 250 > 8 iron 150 ;; I cleared the bunker => nothing
+clear | driver 250 > 8 iron 150 ;; don't clear my strokes => nothing
+clear | par > driver 250 ;; clear my strokes from hole to => 1 score 4 @2
+clear | par > driver 250 ;; clear my strokes from whole too => 1 score 4 @2
+clear | par > bogey > 5 iron > 9 iron > chipped on ;; Clear my strokes from all three => 1 score 4 + 2 score 4 @3
+clear | driver 250 > 8 iron 150 > two putts > par ;; clear my strokes >> yes => 1 score 4 @2
+clear | driver 250 > 8 iron 150 > two putts > par ;; clear my strokes >> no => nothing

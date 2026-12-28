@@ -81,7 +81,8 @@
           if (cur.made === true) return null;
           cur.leave = t.n; cur.made = false;
         } else {
-          const own = cur && cur.from == null && !cur.onto && cur.leave == null && !(done() && ['and', 'then', ','].includes(a));
+          // "Putt it to 3 feet from 30": the distance it was hit from can come after where it stopped.
+          const own = cur && cur.from == null && !cur.onto && (cur.leave == null || lead === 'from' && cur.made === false) && !(done() && ['and', 'then', ','].includes(a) && !(lead === 'from' && cur.leave != null));
           if (!own) open();
           cur.from = t.n; if (have) cur.ahead = true; listed = cur;
         }
@@ -93,7 +94,8 @@
       if (t.w === 'next' || t.w === 'another') { if (cur && cur.fresh && cur.from == null && cur.leave == null) { delete cur.fresh; cur.more = true; } else if (cur) open(); else open({ more: true }); continue; }
       const tap = TAP.has(t.w), in_ = (t.w === 'went' || t.w === 'dropped' || t.w === 'fell' || t.w === 'goes' || t.w === 'rolled') && b === 'in' || t.w === 'in' && ['putt', 'one', 'it', 'the'].concat('footer').some(x => x === a) && b === 'the' && w(i + 2) === 'hole' || t.w === 'dropped' || t.w === 'in' && T[i - 1] && T[i - 1].n != null && b === 'the' && w(i + 2) === 'hole';
       if (MADE.has(t.w) || tap || in_) {
-        if (tap && (MADE.has(a) || MISS.has(a) || MISS.has(w(i - 2)) || MADE.has(w(i - 2)))) continue; // "made the tap in"
+        // "Made the tap in" is one putt; "missed, tapped in" and "missed tapped in" are two (overnight 2026-12-28: the second was dropped).
+        if (tap && t.w !== 'tapped' && t.w !== 'tapping' && a !== ',' && (MADE.has(a) || MISS.has(a) || ['the', 'a', 'my', 'that', 'his', 'her'].includes(a) && (MISS.has(w(i - 2)) || MADE.has(w(i - 2))))) continue;
         if (!cur || done()) open(cur ? {} : { fresh: true });
         cur.made = true; if (tap) cur.tap = true; have = false; continue;
       }

@@ -756,7 +756,10 @@
   /** "I finished that hole": its strokes, all of them on this hole, are the score. Read back, because a count is not a score. */
   function finishedHole(card) {
     const hole = card.cursor, h = card.holeData[hole], acts = H.derive(H.actsOf(h).filter(a => a.type !== 'mulligan').map(settled)), n = H.count(acts);
-    if (!n) return ask('ask_result', 'no_result', say.askResult(hole), { hole, holes: [hole] });
+    // Overnight 2026-12-28: "I'm done with this hole" after two swings and no putt offered an eagle 2. A count is the score
+    // only once the ball is in: the last stroke a putt that went in (or one holed from off the green).
+    const last = H.counted(acts).slice(-1)[0], holed = !!last && (last.type === 'putt' && last.made === true || last.holed);
+    if (!n || !holed) return ask('ask_result', 'no_result', say.askResult(hole), { hole, holes: [hole] });
     const c = { hole, par: h.par ?? null, current: true, strokes: n, acts };
     return { ...readBack([c], ['finished_count'], { saveFirst: false }), ask: `${SP.result(n, h.par ?? null, hole)}: ${D.name(H.strokes(acts).filter(a => a.status === 'counted'))}. Is that right?` };
   }

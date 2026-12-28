@@ -129,7 +129,9 @@
       // "Hit my 3 foot 200 yards": nobody hits a stroke that is three feet long and two hundred yards; it was a wood.
       .replace(/\b([357]|three|five|seven)\s+(?:foot|feet)\s+(?=(?:about\s+|around\s+)?[1-3]\d\d\b(?!\s*(?:feet|foot|ft)\b))/gi, '$1 wood ')
       // "3 would 2:15", "driver 3:10": the phone wrote the yardage as a time. Only with a club and no word of time.
-      .replace(/\b([1-3]):([0-5]\d)\b(?!\s*(?:am|pm|a\.m|p\.m|o'clock|tee\s+time))/gi, (m, h, t, at, all) => /\b(?:drivers?|woods?|would|blood|irons?|hybrids?|wedges?|sandwich|[2-9]\s*i)\b[^.!?]{0,20}$/i.test(all.slice(0, at)) && !/\b(?:time|clock|minutes?|hours?|tee\s+time|at)\s*$/i.test(all.slice(0, at)) ? h + t : m)
+      .replace(/\b([1-3]):([0-5]\d)\b(?!\s*(?:am|pm|a\.m|p\.m|o'clock|tee\s+time))/gi, (m, h, t, at, all) => /\b(?:drivers?|drive|her|woods?|would|blood|irons?|hybrids?|wedges?|which|witch|wage|sandwich|[2-9]\s*i)\b[^.!?]{0,20}$/i.test(all.slice(0, at)) && !/\b(?:time|clock|minutes?|hours?|tee\s+time|at)\s*$/i.test(all.slice(0, at)) ? h + t : m)
+      // "To putts from 30 and 3": a count of putts, at the start or after a verb.
+      .replace(/(^|\b(?:had|took|with|and|then|i|it)\s+)(?:to|too)\s+(?=(?:putts|puts|pots)\b)/gi, '$1two ')
       // "Par on hole too": the hole's number heard as a word, at the end of what was said.
       .replace(/\b(on|for|from)\s+(?:hole|whole|hold)\s+(to|too)(?=[\s.!]*$)/gi, '$1 hole 2');
     text = clubs(yardages(yardages(clubs(String(text)))));
