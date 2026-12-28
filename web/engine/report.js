@@ -28,10 +28,14 @@
     const score = h.score ?? null, par = h.par ?? null;
     // Holed: the last putt went in, or the strokes logged are the whole score and the last of them is a putt not missed.
     const holed = !!last && (last.type === 'putt' && last.made === true || !!last.holed || score != null && hit.length === score && last.type === 'putt' && last.made !== false);
-    const puttsKnown = holed ? putts.length : null;
+    // Strokes missing from the hole, and no count of putts said: one of the missing may be a putt, so neither putts nor the green is counted.
+    const complete = score != null && hit.length === score;
+    const puttsKnown = holed && (score == null || complete || last.holed || putts.some(p => p.stated) || putts.length >= 3) ? putts.length : null;
     // A tally that disagrees with the score is shown, not settled: one of them is wrong and only the golfer knows which.
     const mismatch = score != null && hit.length > score ? hit.length : null;
-    const tee = swings[0] && hit[0] === swings[0] ? swings[0] : null;
+    // The first stroke logged is the tee shot only when none are missing, or when it says so.
+    const first = swings[0] && hit[0] === swings[0] ? swings[0] : null;
+    const tee = first && (score == null || complete || /driver/i.test(first.club || '') || /\btee|\bdrive/i.test(first.src && first.src.q || '')) ? first : null;
     let fairway = null;
     if (par != null && par >= 4 && tee) {
       const lie = String(tee.lie || '').toLowerCase();

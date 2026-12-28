@@ -26,8 +26,10 @@
   const FILL = set("i my the a an it that this was is and then so but just about around like maybe roughly probably of on in at up out from with hole cup pin green had one ones um uh okay ok yeah alright finally long little nice hit was from's it's its that's me myself next last another again time away stopped came lipped slid burned edge goes dropped fell");
   const RESULT = { par: 1, birdie: 1, bogey: 1, double: 1, triple: 1, eagle: 1, birdy: 1, boogie: 1, bogie: 1 };
 
+  // "Made a 3 footer to end the hole": the ending says nothing new, and its "to" is not where a putt stopped.
+  const ENDING = /[\s,]*\b(?:to|and|that)?\s*(?:end(?:ed|s)?|finish(?:ed|es)?|close[ds]?|complete[ds]?)(?:\s+(?:out|off|up))?(?:\s+(?:it|(?:the|that|this|on|off)\s+(?:the\s+)?(?:hole|whole|hold|haul)))?(?=\s*(?:[.,!]|$))/g;
   function split(text) {
-    const raw = String(text || '').toLowerCase().replace(/[’′]/g, "'").replace(/(\d)\s*'(?!\w)/g, '$1 feet ').replace(/(\d)\s*-?\s*(ft|foot|feet|footer|footers|inch|inches)\b/g, '$1 $2 ')
+    const raw = String(text || '').toLowerCase().replace(/[’′]/g, "'").replace(ENDING, ' ').replace(/(\d)\s*'(?!\w)/g, '$1 feet ').replace(/(\d)\s*-?\s*(ft|foot|feet|footer|footers|inch|inches)\b/g, '$1 $2 ')
       .replace(/\btap[ -]?in\b/g, 'tap').replace(/\bno good\b/g, 'missed').replace(/\b(two|three|four|2|3|4)[ -]?putt?ed\b/g, '$1 putts').replace(/\b(one|two|three|four)[ -](footers?|foot)\b/g, '$1 $2').replace(/[.,;:!]+(?=\s|$)/g, ' , ').replace(/(\w)-(\w)/g, '$1 $2');
     const w = raw.split(/\s+/).filter(Boolean), T = [];
     const num = (i) => /^\d{1,3}(\.\d)?$/.test(w[i] || '') ? [Number(w[i]), 1] : TENS[w[i]] ? (L.UNITS.indexOf(w[i + 1]) > 0 && L.UNITS.indexOf(w[i + 1]) < 10 ? [TENS[w[i]] + L.UNITS.indexOf(w[i + 1]), 2] : [TENS[w[i]], 1]) : L.UNITS.indexOf(w[i]) > 0 ? [L.UNITS.indexOf(w[i]), 1] : null;
@@ -42,9 +44,9 @@
       if (w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half') { v += 0.5; i += 3; }
       if (FT.has(w[i])) { unit = 'ft'; i++; while (FT.has(w[i])) i++; if (w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half') { v += 0.5; i += 3; } }
       else if (INCH.has(w[i])) { unit = 'ft'; v = Math.max(0.1, Math.round(v / 1.2) / 10); i++; }
-      if (T.length && T[T.length - 1].w === 'a') T.pop();
+      const art = T.length > 0 && ['a', 'the', 'my', 'from'].includes(T[T.length - 1].w); if (T.length && T[T.length - 1].w === 'a') T.pop();
       if (v === 1 && !unit && !PUTT.has(w[i])) { T.push({ w: 'one' }); continue; } // "the first one", not a distance
-      T.push({ n: v, unit });
+      T.push({ n: v, unit, art });
     }
     return T;
   }
@@ -64,9 +66,19 @@
     if (!putter && !green) return null;
     if (T.some(t => t.w === 'hit' || t.w === 'stopped') && !any(PUTT)) return null; // "hit it to 10 feet" is an approach
     if (!T.every((t, i) => t.n != null || t.w === ',' || PUTT.has(t.w) || MADE.has(t.w) || MISS.has(t.w) || TAP.has(t.w) || SIDE.has(t.w) || PAST.has(t.w) || SHORT.has(t.w) || LEFT.has(t.w) || HAVE.has(t.w) || FILL.has(t.w) || ORD[t.w] || RESULT[t.w] || t.w === 'to' || t.w === 'for')) return null;
+    // "From 25 and 1": the last distance of a list, not the word "one".
+    T.forEach((t, i) => { if (t.w === 'one' && ['and', ','].includes(w(i - 1)) && T[i - 2] && T[i - 2].n != null && (i === N - 1 || w(i + 1) === ',')) { delete t.w; t.n = 1; t.unit = null; } });
     const putts = []; let cur = null, count = null, result = null, have = false, listed = null;
     const open = (o = {}) => { cur = { ...o }; putts.push(cur); return cur; };
     const done = () => cur && (cur.made != null || cur.leave != null);
+    // "First from 20 feet, then made a 3 footer", "then made it from 3": made or missed belongs to the putt whose distance
+    // comes after it, when the putt being told already has one. With a count said, it is also the next one: "2 putts, first from 20, then made it".
+    const nextOne = (i) => {
+      if (!cur || cur.from == null || done()) return false;
+      let k = i + 1; while (T[k] && ['a', 'an', 'the', 'it', 'that', 'my', 'from', 'putt', 'one', 'next', 'second', 'third', 'last', 'about', 'around', 'like'].includes(T[k].w)) k++;
+      const n = T[k]; if (n && n.n != null && (n.unit || w(k - 1) === 'from') && (n.art || k === i + 1) && !PAST.has(w(k + 1)) && !SHORT.has(w(k + 1))) return true;
+      return count != null && cur.index != null && cur.index < count && putts.length < count && ['then', 'and', ','].includes(w(i - 1));
+    };
     for (let i = 0; i < N; i++) {
       const t = T[i], a = w(i - 1), b = w(i + 1);
       if (t.n != null) {
@@ -74,7 +86,7 @@
         let p = i - 1; while (p >= 0 && ['about', 'around', 'like', 'maybe', 'roughly', 'probably', 'just', 'a', 'the', 'it', 'me', 'myself', 'with', 'that', 'one'].includes(w(p))) p--;
         let q = p; while (q >= 0 && (ORD[w(q)] || PUTT.has(w(q)) || ['the', 'my'].includes(w(q)))) q--;
         const lead = w(p), after = b === 'and' ? '' : b, leaves = lead === 'to' || LEFT.has(lead) && !(lead === 'left' && MISS.has(w(p - 1))) || LEFT.has(w(q)) && q >= 0 || PAST.has(lead) || SHORT.has(lead) || SHORT.has(after) || PAST.has(after) && after !== 'by' || after === 'by' || after === 'left' && !MISS.has(a) && !['it', 'the', 'me', 'myself', 'that', 'my', 'a'].includes(w(i + 2)) && !(T[i + 2] && T[i + 2].n != null) || after === 'away' || after === 'to' && w(i + 2) === 'go' || w(i + 1) === 'from' && ['hole', 'cup', 'pin'].includes(w(i + 3));
-        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(listed && a === 'and') ) return null; // a bare number has to stand where a distance stands
+        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(listed && ['and', ',', 'then'].includes(a)) ) return null; // a bare number has to stand where a distance stands
         if (!(t.n > 0 && t.n <= MAX_FT)) return null;
         if (leaves) {
           if (!cur || cur.leave != null) { if (cur || on.last !== 'putt') { if (cur) return null; if (!any(PUTT)) return null; open(); } else open({ onto: true }); }
@@ -96,12 +108,12 @@
       if (MADE.has(t.w) || tap || in_) {
         // "Made the tap in" is one putt; "missed, tapped in" and "missed tapped in" are two (overnight 2026-12-28: the second was dropped).
         if (tap && t.w !== 'tapped' && t.w !== 'tapping' && a !== ',' && (MADE.has(a) || MISS.has(a) || ['the', 'a', 'my', 'that', 'his', 'her'].includes(a) && (MISS.has(w(i - 2)) || MADE.has(w(i - 2))))) continue;
-        if (!cur || done()) open(cur ? {} : { fresh: true });
+        if (!cur || done() || nextOne(i)) open(cur ? {} : { fresh: true });
         cur.made = true; if (tap) cur.tap = true; have = false; continue;
       }
       if (MISS.has(t.w) || ['lipped', 'slid', 'burned'].includes(t.w)) {
         if (cur && cur.made === false && ['lipped', 'slid', 'burned'].includes(t.w)) continue;
-        if (!cur || done()) open(cur ? {} : { fresh: true });
+        if (!cur || done() || nextOne(i)) open(cur ? {} : { fresh: true });
         cur.made = false; have = false; continue;
       }
       if (SHORT.has(t.w) && cur && cur.made == null && !(T[i + 1] && T[i + 1].n != null)) { cur.made = false; continue; }
@@ -121,11 +133,11 @@
       if (told.length > count || told.some(p => p.onto) || on.last === 'putt') return null;
       const last = told[told.length - 1];
       if (told.length < count) { if (last.made === true) told.splice(told.length - 1, 0, ...Array.from({ length: count - told.length }, () => ({ made: false }))); else while (told.length < count) told.push({}); }
-      told.forEach((p, k) => { if (k < count - 1) p.made = false; }); if (told[count - 1].made === false) return null; told[count - 1].made = true;
+      told.forEach((p, k) => { if (k < count - 1) p.made = false; }); if (told[count - 1].made === false) return { putts: [], unclear: 'last_missed', count }; told[count - 1].made = true;
     }
     told.forEach((p, k) => { if (k < told.length - 1 && p.made == null) p.made = false; delete p.ahead; });
     const end = told[told.length - 1], score = result && (result.named ? end.made === true : !result.of || count != null || result.of === end && end.made === true) ? result.word : null;
-    return { putts: told, ...(score ? { result: score } : {}) };
+    return { putts: told, ...(count != null ? { count } : {}), ...(score ? { result: score } : {}) };
   }
 
   /** The strokes with these putts on them, or null when they do not fit. `make(putt)` gives a new stroke its id and source. */
@@ -145,7 +157,7 @@
         if (t.made != null) { p.made = t.made; delete p.madeGuess; } if (t.leave != null) p.leave = t.leave; if (t.from != null) { p.from = t.from; delete p.fromGuess; } continue;
       }
       if (k === 0 && t.fresh && t.made === false && t.from == null && p && p.type === 'putt' && p.leave == null) return null; // "missed it" twice: the same miss, or another?
-      out.push(make({ ...(t.from != null ? { from: t.from } : {}), ...(t.made != null ? { made: t.made } : {}), ...(t.leave != null ? { leave: t.leave } : {}) }));
+      out.push(make({ ...(t.from != null ? { from: t.from } : {}), ...(t.made != null ? { made: t.made } : {}), ...(t.leave != null ? { leave: t.leave } : {}), ...(told.count != null ? { stated: true } : {}) }));
     }
     return H.derive(out);
   }
@@ -168,7 +180,8 @@
     const three = BANDS.map(([, , label]) => ({ label, holes: 0, three: 0 })); let noDistance = 0, unknownResult = 0, total = 0, threeNoDistance = 0, holesKnown = 0, threeTotal = 0;
     for (const card of [].concat(cards).filter(Boolean)) for (const h of Object.values(card.holeData)) {
       const hit = H.counted(H.actsOf(h)), P = hit.filter(a => a.type === 'putt'), end = hit[hit.length - 1];
-      const complete = h.score != null && hit.length === h.score;
+      // Strokes missing from the hole, and no count of putts said: the putts logged may not be all of them (QA 2026-12-28).
+      const complete = h.score != null && hit.length === h.score, all = h.score == null || complete || P.some(p => p.stated) || P.length >= 3;
       P.forEach((p, k) => {
         total++; const next = P[k + 1], made = p.made ?? (complete && p === end && !p.loose ? true : null), left = made ? 0 : p.leave ?? (next && next.from != null ? next.from : null);
         if (p.from == null) { noDistance++; return; }
@@ -178,7 +191,7 @@
         if (p.from >= lagFrom && left != null) { lag.tries++; if (left <= good) lag.close++; if (!made) lag.left.push(left); }
       });
       // Three-putts: only holes that ended with a putt that went in, so the count of putts is the whole count.
-      if (P.length && end && end.type === 'putt' && (end.made === true || complete && end.made !== false) && !(h.score != null && hit.length > h.score)) {
+      if (P.length && all && end && end.type === 'putt' && (end.made === true || complete && end.made !== false) && !(h.score != null && hit.length > h.score)) {
         holesKnown++; if (P.length >= 3) threeTotal++;
         if (P[0].from == null) { threeNoDistance++; continue; }
         const t = three[bandOf(P[0].from)]; if (t) { t.holes++; if (P.length >= 3) t.three++; }

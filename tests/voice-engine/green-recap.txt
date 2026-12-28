@@ -1,0 +1,64 @@
+# Ben, 2026-12-28: his phone is on the bag or cart, so he finishes the hole and then tells it once. The strokes are counted and
+# the score is saved without him saying one. Lake Junaluska, White tees, hole 1: 300-yard par 4, hole 2: 172-yard par 3. autoScore on.
+# turns, split by " > " => the card afterwards. "?" at the end: a yes or no is being asked.
+# ---- his own words, and the same thing in others
+driver 240 > gap wedge 60 > 2 putts, first from 20 feet then made a 3' to end the hole => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > 2 putts first from 20 feet then made a 3 footer to end the hole => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > to putts first from 20 feet then made a three-footer to end the whole => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > two pots first from 20 feet then maid a 3 footer => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > first putt was 20 feet, then made it from 3 => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > I had two putts, the first one was from 20 feet and then I made a 3 footer to finish the hole => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > gap wedge 60 > two putts from 25 and 1 => 1 Driver 240, Gap Wedge 60, P2 [from=25 made=false / from=1 made=true], score 4 @2
+driver 240 > gap wedge 60 > three putts, first from 40 feet, second from 6 feet, then made a 2 footer to end the hole => 1 Driver 240, Gap Wedge 60, P3 [from=40 made=false / from=6 made=false / from=2 made=true], score 5 @2
+driver 240 > gap wedge 60 > three putts from 40, 6 and 2 => 1 Driver 240, Gap Wedge 60, P3 [from=40 made=false / from=6 made=false / from=2 made=true], score 5 @2
+driver 240 > gap wedge 60 > one putt, made it from 8 feet to end the hole => 1 Driver 240, Gap Wedge 60, P1 [from=8 made=true], score 3 @2
+driver 240 > gap wedge 60 > two putts => 1 Driver 240, Gap Wedge 60, P2, score 4 @2
+driver 240 > chipped on then two putts, first from 10 feet then made a 2 footer => 1 Driver 240, C1 [lie=green], P2 [from=10 made=false / from=2 made=true], score 4 @2
+driver 240, gap wedge 60, two putts, first from 20 feet then made a 3 footer to end the hole => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+# ---- a stroke looks left out: a yes or no, never a number
+driver 240 > two putts => 1 Driver 240, P2 @1 ?
+driver 240 > two putts > no > gap wedge 60 => 1 Driver 240, Gap Wedge 60, P2, score 4 @2
+driver 240 > 2 putts, first from 20 feet then made a 3 footer > no > gap wedge 60 => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > 2 putts, first from 20 feet then made a 3 footer > no > I chipped on => 1 Driver 240, C1 [lie=green], P2 [from=20 made=false / from=3 made=true], score 4 @2
+driver 240 > two putts > no > 7 iron 165 => 1 Driver 240, 7 Iron 165, P2 @1 ?
+driver 240 > two putts > 7 iron 165 => 1 Driver 240, 7 Iron 165, P2 @1 ?
+two putts, first from 20 feet then made a 3 footer => 1 P2 [from=20 made=false / from=3 made=true] @1 ?
+driver 240 > gap wedge 60 > first putt from 20 feet, second putt from 3 feet => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3] @1 ?
+driver 240 in the water > gap wedge 60 > two putts => 1 Driver 240 lie=water, Gap Wedge 60, P2 @1 ?
+driver 240 > gap wedge 60 > 2 putts first from 20 feet then missed a 3 footer => 1 Driver 240, Gap Wedge 60 @1
+# ---- a question nobody heard, with the phone back on the bag
+driver 230 > lob wedge 20 > lob wedge 40 > 2 putts, first from 20 feet then made a 3 footer => 1 Driver 230, Lob Wedge 20, Lob Wedge 40, P2 [from=20 made=false / from=3 made=true] @1 ?
+driver 230 > lob wedge 20 > lob wedge 40 > 2 putts, first from 20 feet then made a 3 footer > 7 iron 165 => 1 Driver 230, Lob Wedge 20, Lob Wedge 40, P2 [from=20 made=false / from=3 made=true], score 5 + 2 7 Iron 165 @2
+driver 240 > 7 iron 50 => 1 Driver 240, 7 Iron @1 ?
+driver 240 > 7 iron 50 > yes => 1 Driver 240, 7 Iron 50 @1
+driver 240 > 7 iron 50 > two putts => 1 Driver 240, 7 Iron, P2, score 4 @2
+# ---- a score said out of habit is about the hole just played, not the next one
+driver 240 > gap wedge 60 > two putts > par => 1 Driver 240, Gap Wedge 60, P2, score 4 @2
+driver 240 > gap wedge 60 > two putts > bogey => 1 Driver 240, Gap Wedge 60, P2, score 4 @2 ?
+driver 240 > gap wedge 60 > two putts > bogey > yes => 1 Driver 240, Gap Wedge 60, P2, score 5 @2
+driver 240 > gap wedge 60 > two putts > birdie => 1 Driver 240, Gap Wedge 60, P2, score 4 @2
+driver 240 > gap wedge 60 > two putts > three putts => 1 Driver 240, Gap Wedge 60, P2, score 4 @2
+driver 240 > gap wedge 60 > two putts > undo > three putts => 1 Driver 240, Gap Wedge 60, P3, score 5 @2
+driver 240 > gap wedge 60 > 2 putts first from 20 feet then made a 3 footer for bogey => 1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3 made=true], score 5 @2
+driver 240 > gap wedge 60 > he had 2 putts, first from 20 feet then made a 3 footer => 1 Driver 240, Gap Wedge 60 @1
+# ---- QA 2026-12-28: distances
+driver 250 fairway, no wind, 7 iron 150 => 1 Driver 250 lie=fairway, 7 Iron 150 @1
+driver 250 no penalty, 7 iron 150 => 1 Driver 250, 7 Iron 150 @1
+driver 215 actually 225 => 1 Driver 225 @1
+driver 215 actually 85 => empty @1 ?
+driver 240 make that 3 wood => 1 3 Wood 240 @1
+driver 240 > it was 230 => 1 Driver 230 @1
+driver 240 > it went 230 => 1 Driver 230 @1
+driver 240 > that was a 3 wood => 1 3 Wood 240 @1
+driver 240 > that was a 7 iron => 1 Driver 240, 7 Iron @1
+180 with my driver => 1 Driver 180 @1
+150 yards with my 7 iron => 1 7 Iron 150 @1
+one fifty with my 7 iron => 1 7 Iron 150 @1
+driver 240 then 60 with my gap wedge => 1 Driver 240, Gap Wedge 60 @1
+lob wedge went 20 => 1 Lob Wedge 20 @1
+driver 240 > sand wedge went 30 => 1 Driver 240, Sand Wedge 30 @1
+# ---- QA 2026-12-28: words that were saved as a score
+double par => 1 score 8 @2
+driver 240 > took two shots to get out of the bunker => 1 Driver 240 @1 ?
+driver 240 > had a look at birdie from 12 feet => 1 Driver 240 @1
+thinking about hitting 7 iron 150 => empty @1

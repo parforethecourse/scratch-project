@@ -39,6 +39,9 @@ test('a full 18 at Lake Junaluska, reloaded on hole 8, adds up to a count done b
     await p.demo().send(turn, Date.now()); await settle();
   }
   assert.ok(reloaded);
+  // The page scores a hole from its strokes (Ben, 2026-12-28), so 18 was already saved as a 4 when "bogey" was said: the page asks, and the Yes button answers.
+  assert.match(p.els.get('report').innerHTML, /70 \(\+2\)/); assert.equal(p.els.get('yesno').hidden, false);
+  p.win.speechSynthesis = { cancel() {} }; p.els.get('yes').onclick(); delete p.win.speechSynthesis; await settle();
   const report = text(p.els.get('report').innerHTML), putting = text(p.els.get('putting').innerHTML);
 
   // ---- by hand. Pars (GolfPass, GolfLink): 4 3 4 5 3 4 5 4 3 | 4 3 5 3 4 3 4 3 4 = 35 + 33 = 68.

@@ -114,6 +114,25 @@
     return ranked[0].d <= 0.45 && ranked[1].d - ranked[0].d >= 0.05 ? `${ranked[0].n} ${m[2]}${m[3]}` : null;
   }
 
+  const CLUB = '(?:driver|hybrid|(?:[2-9]|two|three|four|five|six|seven|eight|nine)[\\s-]*(?:iron|wood|hybrid)|(?:(?:pitching|gap|sand|lob)\\s+)?wedge)', NUM = `(?:\\d{2,3}|(?:one|two)\\s+(?:oh\\s+)?(?:${tensRe}|${unitRe})(?:\\s+(?:${unitRe}))?|(?:${tensRe})(?:\\s+(?:${unitRe}))?)`;
+  const yds = (s) => { const w = s.toLowerCase().split(/\s+/); if (/^\d+$/.test(w[0])) return Number(w[0]); if (HUNDRED[w[0]] && w.length > 1) return HUNDRED[w[0]] * 100 + (w[1] === 'oh' ? number(w[2]) : below(w[1], w[2])); return below(w[0], w[1]); };
+  /** QA 2026-12-28: distances told in another order, and words that name a chance or a count, not a score. */
+  function golfTalk(text, card) {
+    const par = card.cursor && card.holeData[card.cursor] ? card.holeData[card.cursor].par : null;
+    return text
+      // "Lob wedge went 20" was saved as a score of 20.
+      .replace(new RegExp(`\\b(${CLUB})\\s+(?:that\\s+)?(?:only\\s+)?(?:went|flew|carried|traveled|travelled|goes)\\s+(?:about\\s+|like\\s+|only\\s+)?(${NUM})\\b(?!\\s*-?\\s*(?:feet|foot|ft|footers?|inch|inches|yards?|yds?|left|right|over|under|out|to|percent))`, 'gi'), (m, c, n) => `${c} ${yds(n)} yards`)
+      // "180 with my driver", "150 yards with my 7 iron", "150 7 iron": the distance first. Only as a clause of its own.
+      .replace(new RegExp(`(^|[,.;]\\s*|\\b(?:then|and)\\s+)((?:i\\s+)?(?:hit\\s+(?:it\\s+)?)?)(?:about\\s+)?(${NUM})\\s*(?:yards?|yds?)?\\s+(?:with|on|off|using)?\\s*(?:my\\s+|a\\s+|an\\s+|the\\s+)?(${CLUB})(?=\\s*(?:$|[,.;!]|\\b(?:then|and|on|in|to)\\b))`, 'gi'), (m, pre, hit, n, c) => { const v = yds(n); return v >= 10 && v <= 400 ? `${pre}${c} ${v} yards` : m; })
+      // "Had a look at birdie" was saved as a birdie: a chance is not a score.
+      .replace(/\b(?:had|have|got|gave myself|with|another|a)\s+(?:a\s+|an\s+)?(?:good\s+|great\s+|nice\s+|decent\s+|real\s+)?(?:look|looks|chance|shot|run|try|crack)\s+(?:at|for)\s+(?:a\s+|the\s+|my\s+)?(?:par|birdie|bogey|eagle)(?:\s+from\s+\S+(?:\s+(?:feet|foot|ft))?)?/gi, ' ')
+      // "Double par" was saved as par.
+      .replace(/^(?:(?:i\s+)?(?:made|got|took|had)\s+)?(?:a\s+)?double\s+par[\s.!]*$/i, m => par ? `made ${2 * par}` : m)
+      // Not hit yet.
+      .replace(/^(?:i'?m\s+|i\s+was\s+)?thinking\s+(?:about\s+|of\s+)?(?:hitting\s+|a\s+|my\s+)?/i, "I think I'll hit ")
+      .trim();
+  }
+
   /** "On all three" is "on hole three" only while hole three is being played; anywhere else it may mean three holes. */
   function repair(text, card) {
     text = String(text)
@@ -134,9 +153,10 @@
       .replace(/\b(from|a|an|my|the)\s+([1-9])\s+([0-9])(?=\s*-?\s*(?:feet|foot|ft|footers?)\b)/gi, '$1 $2$3')
       // "To putts from 30 and 3": a count of putts, at the start or after a verb.
       .replace(/(^|\b(?:had|took|with|and|then|i|it)\s+)(?:to|too)\s+(?=(?:putts|puts|pots)\b)/gi, '$1two ')
+      .replace(/\b(one|two|three|four|[1-4])\s+(?:pots|putz|puts)(?=\s*(?:$|[.,!]|(?:the|my)?\s*first\b|from\b|for\b|\d))/gi, '$1 putts')
       // "Par on hole too": the hole's number heard as a word, at the end of what was said.
       .replace(/\b(on|for|from)\s+(?:hole|whole|hold)\s+(to|too)(?=[\s.!]*$)/gi, '$1 hole 2');
-    text = clubs(yardages(yardages(clubs(String(text)))));
+    text = golfTalk(clubs(yardages(yardages(clubs(String(text))))), card);
     const cur = card.cursor; if (!cur) return text;
     return text.replace(/\b(on|from)\s+(all|hold|whole|haul)\s+([a-z]+|\d{1,2})\b(?=\s*(?:$|[.,!?;:]|(?:and|so|but|i|yet)\b))/gi, (m, prep, _, w) => {
       const n = number(w.toLowerCase()) ?? SOUNDS[w.toLowerCase()]; return n === cur ? `${prep} hole ${n}` : m;

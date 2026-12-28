@@ -43,7 +43,7 @@
 </head>
 <body>
 <h1>Voice engine sandbox</h1>
-<p><b>Version: Dec 28, morning</b></p>
+<p><b>Version: Dec 28, green recap</b></p>
 <p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
 (<code>scratch.voice-engine.v1:sandbox</code>), rounds kept on this phone, and no AI. Speak or type what a golfer would say.</p>
 <form id="f">
@@ -69,9 +69,10 @@
 <details><summary>Phone test steps</summary>
 <ol>
   <li><b>Whole hole in one go:</b> tap <b>Speak</b>, tell the hole with pauses, tap <b>Done</b>. "Got a bogey there, hit my driver 230 fairway, 6 iron 185 in the bunker, splashed out, two putts."</li>
-  <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." Finish with the score.</li>
+  <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." No score needed.</li>
   <li><b>Distances:</b> "driver 230", or just "driver" and then "I'm 85 yards out" at the ball: the hole's length does the rest.</li>
-  <li><b>Putts:</b> "First putt from 30 feet, left it 3 feet short", then "made it for par". Or all at once: "Two putts, 30 feet and 3 feet".</li>
+  <li><b>Finish the hole, then tell it once:</b> "2 putts, first from 20 feet, then made a 3 footer to end the hole." Your strokes are counted, the score is saved and it moves to the next hole. You don't say a score.</li>
+  <li><b>If it says "Is that right?"</b> a shot may be missing. Say "no", tell it the shot ("gap wedge 60"), and it counts again.</li>
   <li>Wrong? Say "undo that", or "make that a 6 iron" for the last club.</li>
   <li>Strokes that should not be there? Say "clear my strokes" or "clear that hole". Say "undo" to put them back.</li>
   <li>Tap <b>Hands-free</b> to have it listen again on its own after every reply.</li>
@@ -93,28 +94,28 @@
 <div id="report" aria-live="polite"></div>
 <div id="putting"></div>
 <div id="log"></div>
-<script src="vendor/double-metaphone.js?v=1228a"></script>
-<script src="lexicon.js?v=1228a"></script>
-<script src="sequence.js?v=1228a"></script>
-<script src="shots.js?v=1228a"></script>
-<script src="statements.js?v=1228a"></script>
-<script src="scope.js?v=1228a"></script>
-<script src="account.js?v=1228a"></script>
-<script src="analyze.js?v=1228a"></script>
-<script src="evidence.js?v=1228a"></script>
-<script src="history.js?v=1228a"></script>
-<script src="reducer.js?v=1228a"></script>
-<script src="speech.js?v=1228a"></script>
-<script src="delta.js?v=1228a"></script>
-<script src="decide.js?v=1228a"></script>
-<script src="proposal.js?v=1228a"></script>
-<script src="store.js?v=1228a"></script>
-<script src="hearing.js?v=1228a"></script>
-<script src="putting.js?v=1228a"></script>
-<script src="report.js?v=1228a"></script>
-<script src="engine.js?v=1228a"></script>
-<script src="rounds.js?v=1228a"></script>
-<script src="listen.js?v=1228a"></script>
+<script src="vendor/double-metaphone.js?v=1228b"></script>
+<script src="lexicon.js?v=1228b"></script>
+<script src="sequence.js?v=1228b"></script>
+<script src="shots.js?v=1228b"></script>
+<script src="statements.js?v=1228b"></script>
+<script src="scope.js?v=1228b"></script>
+<script src="account.js?v=1228b"></script>
+<script src="analyze.js?v=1228b"></script>
+<script src="evidence.js?v=1228b"></script>
+<script src="history.js?v=1228b"></script>
+<script src="reducer.js?v=1228b"></script>
+<script src="speech.js?v=1228b"></script>
+<script src="delta.js?v=1228b"></script>
+<script src="decide.js?v=1228b"></script>
+<script src="proposal.js?v=1228b"></script>
+<script src="store.js?v=1228b"></script>
+<script src="hearing.js?v=1228b"></script>
+<script src="putting.js?v=1228b"></script>
+<script src="report.js?v=1228b"></script>
+<script src="engine.js?v=1228b"></script>
+<script src="rounds.js?v=1228b"></script>
+<script src="listen.js?v=1228b"></script>
 <script>
 (() => {
   const V = window.ScratchVoice, OWNER = 'sandbox';
@@ -123,7 +124,7 @@
   const store = V.store.browserStore();
   let engine, n = 0;
   const $ = (id) => document.getElementById(id);
-  function play(round) { ROUND = round.id; engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true }); $('log').textContent = ''; return draw(); }
+  function play(round) { ROUND = round.id; engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true, autoScore: true }); $('log').textContent = ''; return draw(); }
   /** A new round is a new card. Earlier rounds stay on the phone, for the putting numbers and the log. */
   async function begin(course, tee, start) {
     const round = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), course, tee: tee || null, at: new Date().toISOString() };
