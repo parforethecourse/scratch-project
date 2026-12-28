@@ -121,7 +121,17 @@
       .replace(/\b([3579]|three|five|seven|nine)\s+(?:foot|feet)\s+(?=off\s+(?:the\s+)?(?:tee|tea|t|team)\b)/gi, '$1 wood ')
       .replace(/\bi'?m\s+(?=hit\s+(?:my|a|an|the|it)\b)/gi, 'I ')
       .replace(/\bmaid\s+(?=(?:tap|it|my|a|the|that|par|birdie|bogey|\d)\b)/gi, 'made ')
-      .replace(/\bfor\s+(?:a\s+|my\s+)?(?:boo|bo|boge|bogie|bogy|boogy|bowie|bookie|buggy)[\s.!]*$/i, 'for bogey');
+      .replace(/\bfor\s+(?:a\s+|my\s+)?(?:boo|bo|boge|bogie|bogy|boogy|bowie|bookie|buggy)[\s.!]*$/i, 'for bogey')
+      // Overnight 2026-12-28: "double boogie" was saved as a bogey, one stroke short. A double or triple keeps its size.
+      .replace(/\b(double|triple|quadruple|quad)[\s-]+(?:bogie|boogie|bogy|boogy|bogies|boogies|bogeys|bogey's|buggy|bowie|bookie|boge|boo)\b/gi, (_, k) => `${k.toLowerCase()} bogey`)
+      // "Made a part" at the end is a par: a putt that is made is "the putt" or "my putt", and one more putt changes the count.
+      .replace(/\b(made|got|make|making)\s+(?:a\s+)?(?:part|parr|pars)(?=[\s.!]*$|\s+(?:on|there|again|today|for|here)\b)/gi, '$1 a par')
+      // "Hit my 3 foot 200 yards": nobody hits a stroke that is three feet long and two hundred yards; it was a wood.
+      .replace(/\b([357]|three|five|seven)\s+(?:foot|feet)\s+(?=(?:about\s+|around\s+)?[1-3]\d\d\b(?!\s*(?:feet|foot|ft)\b))/gi, '$1 wood ')
+      // "3 would 2:15", "driver 3:10": the phone wrote the yardage as a time. Only with a club and no word of time.
+      .replace(/\b([1-3]):([0-5]\d)\b(?!\s*(?:am|pm|a\.m|p\.m|o'clock|tee\s+time))/gi, (m, h, t, at, all) => /\b(?:drivers?|woods?|would|blood|irons?|hybrids?|wedges?|sandwich|[2-9]\s*i)\b[^.!?]{0,20}$/i.test(all.slice(0, at)) && !/\b(?:time|clock|minutes?|hours?|tee\s+time|at)\s*$/i.test(all.slice(0, at)) ? h + t : m)
+      // "Par on hole too": the hole's number heard as a word, at the end of what was said.
+      .replace(/\b(on|for|from)\s+(?:hole|whole|hold)\s+(to|too)(?=[\s.!]*$)/gi, '$1 hole 2');
     text = clubs(yardages(yardages(clubs(String(text)))));
     const cur = card.cursor; if (!cur) return text;
     return text.replace(/\b(on|from)\s+(all|hold|whole|haul)\s+([a-z]+|\d{1,2})\b(?=\s*(?:$|[.,!?;:]|(?:and|so|but|i|yet)\b))/gi, (m, prep, _, w) => {

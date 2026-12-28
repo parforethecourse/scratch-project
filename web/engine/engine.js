@@ -91,6 +91,7 @@
       const order = HE.clearing(text); if (order) { const r = await clearHole(order, card, c); if (r) return r; }
       // "I hit my 5 iron, never mind, I hit my 9 iron 140": only what follows was meant.
       const meant = /^.+?\bnever\s?mind\b[\s,.]*(.+)$/i.exec(text); if (meant && EV.hasFacts(EV.check(A.analyze(meant[1])))) text = meant[1];
+      text = corrected(text);
       const hole = HE.holeLength(text);
       if (hole && card.cursor && !card.complete) {
         if (hole.text) text = hole.text;
@@ -132,6 +133,21 @@
       if (r.kind === 'read' && ['ignored', 'not_moved'].includes(r.reason) && !pending && HE.finished(text)) r = await holedOut(card, c) || r;
       if (!r.say) r = await otherwise(r, frame, text, c, card) || r;
       return r.say ? r : { ...r, heard: { question: frame.question, here: frame.holes.length > 0 && frame.holes.every(h => h.hole === card.cursor) ? D.recite(card) : null, golf: frame.strokesSeen || frame.shots.length > 0 || EV.hasFacts(frame) || (frame.remarkWords || []).length > 0 } };
+    }
+
+    /**
+     * Overnight 2026-12-28: "9 iron 140, no wait, 8 iron 140" was saved as two strokes and "7 iron 150 actually 160" as 150.
+     * One stroke said, a word that takes it back, and one stroke (or only a new yardage) after it: what follows was meant.
+     */
+    const TAKE_BACK = /(?<!\b(?:and|then))[\s,.]+(?:no[\s,.]+wait|wait[\s,.]+no|no[\s,.]+no|no|scratch that|strike that|i mean|no sorry|sorry|correction|actually|oops|or rather|make (?:that|it))[\s,.]+/i;
+    const shotsIn = (t) => { const f = EV.check(A.analyze(t)); return f.shots.length && !f.results.length && !f.putts.length && !f.chips.length && !f.holes.length ? f.shots.length : 0; };
+    function corrected(text) {
+      const m = TAKE_BACK.exec(text); if (!m || m.index === 0) return text;
+      const before = text.slice(0, m.index), after = text.slice(m.index + m[0].length).replace(/^(?:it was|it's|that's|that was)\s+/i, '');
+      if (shotsIn(before) !== 1) return text;
+      if (shotsIn(after) === 1) return after;
+      const n = /^(?:about\s+)?(\d{2,3})(\s*(?:yards?|yds))?[\s.!]*$/i.exec(after), last = /(\d{2,3})(\s*(?:yards?|yds))?[\s.!]*$/i.exec(before);
+      return n && last ? before.slice(0, last.index) + n[1] + (last[2] || '') : text;
     }
 
     /** Putt talk and nothing else: distance, made or missed, and what was left. Null leaves the words to the ordinary rules. */
@@ -363,6 +379,7 @@
     // ---------------------------------------------------------------- doing what was decided
     async function act(d, card, c, grants) {
       if (d.kind === 'undo') return undoTurn(c, card);
+      d = unlikely(d, card);
       if (d.keep != null) keepTracking.add(d.keep);
       if (d.kind === 'commit' || d.kind === 'pending_par') return commit(d, card, c, grants);
       if (!QUESTIONS.includes(d.kind)) return { kind: d.kind, reason: d.reason, say: d.say ?? null, decision: d };
@@ -387,6 +404,21 @@
           closed: holes.filter(h => R.isClosed(card.holeData[h])), recount: d.reason === 'fewer_than_logged',
           ...(confirm ? { batch: R.toEvents(d.changes).map(({ auth, ...e }) => R.digest(e)) } : {}) } };
       return { kind: d.kind, reason: d.reason, say: saved && saved.say && !(saved.waiting && NAMED_IN_QUESTION.includes(d.reason)) ? `${saved.say} ${words}` : words, promptId: id, decision: d, ...(saved ? { receipt: saved.receipt, saved } : {}) };
+    }
+
+    /**
+     * Overnight 2026-12-28: "driver 25" and "7 iron 15" were saved as heard. A phone that drops a digit writes a number
+     * no golfer hits with that club, so a yardage outside the club's range is read back before it is saved, never fixed.
+     */
+    const RANGE = [[/^(?:mini )?driver$/i, 50, 400], [/wood$/i, 50, 330], [/hybrid$/i, 40, 300], [/iron$/i, 20, 280], [/wedge$/i, 5, 180]];
+    function unlikely(d, card) {
+      if (d.kind !== 'commit' || !d.changes || d.changes.some(ch => ch.auth || ch.clear)) return d;
+      const old = new Set(Object.values(card.holeData).flatMap(h => H.actsOf(h)).map(a => a.id));
+      const odd = d.changes.flatMap(ch => ch.acts || []).filter(a => !old.has(a.id) && a.type === 'swing' && a.status === 'counted' && a.total != null).some(a => {
+        const yd = a.unit === 'm' ? a.total * 1.094 : a.total, r = RANGE.find(([re]) => re.test(a.club || ''));
+        return yd < 10 || yd > 400 || (r && (yd < r[1] || yd > r[2]));
+      });
+      return odd ? { ...d, kind: 'confirm', reason: [d.reason, 'unlikely_yardage'].filter(Boolean).join(','), question: { ...(d.question || {}), holes: d.changes.map(ch => ch.hole) } } : d;
     }
 
     async function commit(d, card, c, grants, before) {
