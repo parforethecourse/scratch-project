@@ -15,6 +15,7 @@
   /**
    * @typedef {{type:'WriteActs', hole:number, acts:any[], none?:string[]} | {type:'RecordResult'|'CorrectResult', hole:number, strokes:number}
    *   | {type:'PendingResult', hole:number, relative:number} | {type:'AddNote', hole:number, text:string}
+   *   | {type:'ClearHole', hole:number, result:boolean}   empties a hole; `result` takes its score and notes off too
    *   | {type:'SetYards', hole:number, yards:number} | {type:'SkipHole', hole:number} | {type:'PlayFrom', hole:number}} Event  each also carries `auth`
    * @typedef {{batchId:string, owner:string, roundId:string, events:Event[], before:Object<string,any>, cursorBefore:number, source?:any}} Batch
    */
@@ -120,6 +121,7 @@
     const a = e.auth;
     if (!a || typeof a !== 'object') return 'no_authority';
     const closed = isClosed(c.holeData[e.hole]);
+    if (e.type === 'ClearHole' && closed && a.kind !== 'confirmed') return 'closed_hole'; // a finished hole is only emptied after a yes
     const d = e.type === 'WriteActs' ? H.diff(H.actsOf(c.holeData[e.hole]), e.acts || []) : null;
     switch (a.kind) {
       case 'open_hole':
@@ -134,7 +136,7 @@
         const g = liveGrant(o, a, e, 'answer');
         if (!g) return 'no_grant';
         if (g.version !== o.version) return 'card_changed';
-        if (['AddNote', 'SkipHole', 'SetYards'].includes(e.type)) return 'answer_not_a_result';
+        if (['AddNote', 'SkipHole', 'SetYards', 'ClearHole'].includes(e.type)) return 'answer_not_a_result';
         // A score that was already there may change only if the question was about a hole that had one.
         if (e.type === 'CorrectResult' && !(g.closed || []).includes(e.hole)) return 'answer_not_about_that';
         return d ? transition(a.kind, d, { ...o, strokes: new Set(g.strokes || []), recount: !!g.recount }, closed) : null;
@@ -171,6 +173,7 @@
     const ev = [];
     for (const c of changes) {
       const auth = c.auth || (c.current ? { kind: 'open_hole' } : null), t = { hole: c.hole, ...(auth ? { auth } : {}) };
+      if (c.clear) { ev.push({ type: 'ClearHole', ...t, result: !!c.whole }); continue; }
       if (c.playFrom) ev.push({ type: 'PlayFrom', ...t });
       if (c.acts) ev.push({ type: 'WriteActs', ...t, acts: c.acts, ...(c.none ? { none: c.none } : {}) });
       if (c.skip) ev.push({ type: 'SkipHole', ...t }); // closes the hole, so its strokes come first
@@ -271,6 +274,10 @@
         if (next.legacy && !(next.score != null && H.count(e.acts) > next.score)) delete next.legacy;
         for (const k of e.none || []) if (['putts', 'chips', 'penalties'].includes(k) && next[k] == null) next[k] = 0;
         c.holeData[e.hole] = next; return null;
+      }
+      case 'ClearHole': {
+        const { score, pending, closed, legacy, notes, putts, chips, penalties, ...rest } = h;
+        c.holeData[e.hole] = H.view(e.result ? rest : { ...rest, ...(score != null ? { score } : {}), ...(pending ? { pending } : {}), ...(closed ? { closed } : {}) }, []); return null;
       }
       // A remark kept for the golfer: never strokes, never closes the hole.
       case 'AddNote':
