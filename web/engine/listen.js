@@ -38,7 +38,7 @@
   }
 
   /**
-   * @param {{create:()=>any, onText:(text:string)=>void, onPartial?:(text:string)=>void, onError?:(code:string)=>void,
+   * @param {{create:()=>any, onText:(text:string, alternatives:string[])=>void, onPartial?:(text:string)=>void, onError?:(code:string)=>void,
    *   onEnd?:()=>void, onLate?:(text:string)=>void, silenceMs?:number|null, maxMs?:number, setTimer?:(f:()=>void,ms:number)=>any, clearTimer?:(t:any)=>void}} o
    */
   function capture(o) {
@@ -47,6 +47,7 @@
     let live = [], interim = '', rec = null, stopping = false, done = false, quiet = null, limit = null, quick = 0;
     const current = (withInterim) => join(withInterim && interim ? [...live, interim] : live);
     const text = (withInterim) => clean(addRun(runs, current(withInterim)).join(' '));
+    let others = []; // the phone's second choices for what is in text(), best first
     let given = null; // what was handed over
 
     function close(error) {
@@ -55,13 +56,13 @@
       // Words still marked interim when the golfer taps are words they said: keep them.
       const heard = text(true);
       if (error) { if (o.onError) o.onError(error); }
-      given = heard; if (heard) o.onText(heard); else if (o.onEnd) o.onEnd();
+      given = heard; if (heard) o.onText(heard, others.filter(t => words(t) !== words(heard))); else if (o.onEnd) o.onEnd();
     }
     function finish() { if (done || stopping) return; stopping = true; try { rec.stop(); } catch (_) { close(); return; } setTimer(() => { if (interim) setTimer(() => close(), 4500); else close(); }, 1500); }
     function bump() { if (o.silenceMs == null) return; if (quiet) clearTimer(quiet); quiet = setTimer(finish, o.silenceMs); }
 
     function run() {
-      rec = o.create(); rec.continuous = true; rec.interimResults = true;
+      rec = o.create(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
       let got = false;
       const mine = rec;
       rec.onresult = (e) => {
@@ -69,6 +70,9 @@
         got = true; quick = 0; live = []; interim = '';
         for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) live.push(t); else interim += ' ' + t; }
         interim = clean(interim);
+        const finals = Array.from(e.results).filter(r => r.isFinal); others = [];
+        for (let k = 1; k < 5; k++) if (finals.some(r => r[k])) others.push(clean(addRun(runs, join(finals.map(r => (r[k] || r[0]).transcript))).join(' ')));
+        others = [...new Set(others)];
         if (done) { const t = text(false); if (t && words(t) !== words(given)) { given = t; if (o.onLate) o.onLate(t); } return; } // the phone finished after we stopped waiting
         bump(); if (o.onPartial) o.onPartial(text(true));
       };

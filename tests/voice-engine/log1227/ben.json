@@ -1,0 +1,440 @@
+{
+ "tester": "Ben",
+ "exportedAt": "2026-12-27T17:37:45.648Z",
+ "page": "/scratch-project/engine/demo.html",
+ "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Mobile/15E148 Safari/604.1",
+ "stats": {
+  "turns": 19,
+  "saved": 8,
+  "readBack": 2,
+  "asked": 3,
+  "questionRate": 26
+ },
+ "turns": [
+  {
+   "at": "2026-12-27T17:31:37.148Z",
+   "heard": "I hit my driver 250 yards",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Driver 250 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:31:48.070Z",
+   "heard": "If I have three wood 192",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "intent",
+   "said": "Nothing saved. Tell me once you've hit it.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:31:56.606Z",
+   "heard": "Yep I hit my three blood 192 yards",
+   "channel": "speech",
+   "answering": false,
+   "kind": "confirm",
+   "reason": "open_words,unprompted_yes",
+   "said": "Shot 192 on hole 1?",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:32:04.354Z",
+   "heard": "Yes three would",
+   "channel": "speech",
+   "answering": true,
+   "kind": "confirm",
+   "reason": "ambiguous_answer",
+   "said": "Please say yes or no. Shot 192 on hole 1?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:32:14.186Z",
+   "heard": "Yes",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "confirmed",
+   "said": "Shot 192 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:32:24.792Z",
+   "heard": "Pitching wedge 120",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Pitching Wedge 120 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:32:34.316Z",
+   "heard": "I miss my first put about 30 feet",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Putt, from 30 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:32:45.402Z",
+   "heard": "I made my second butt from 5 feet for a boogie on the hole",
+   "channel": "speech",
+   "answering": false,
+   "kind": "confirm",
+   "reason": "open_words",
+   "said": "Bogey, 5 on hole 1?",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": 5,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:32:52.806Z",
+   "heard": "Yes two pots",
+   "channel": "speech",
+   "answering": true,
+   "kind": "confirm",
+   "reason": "ambiguous_answer",
+   "said": "Please say yes or no. Bogey, 5 on hole 1?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:32:59.603Z",
+   "heard": "Yes",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "confirmed",
+   "said": "Bogey, 5 on hole 1. Saved. Now on hole 2.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": 5,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:33:10.920Z",
+   "heard": "Five iron 185",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "5 Iron 185 on hole 2. Saved.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:33:20.847Z",
+   "heard": "99 135",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:33:40.757Z",
+   "heard": "I hit my five iron Never mind I hit my Nine iron 140 yard yards",
+   "channel": "speech",
+   "answering": false,
+   "kind": "ask_sequence",
+   "reason": "same_club",
+   "said": "9 Iron 140, holding 5 Iron on hole 2. Saved. 5 Iron again on hole 2. Was that a mulligan?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:33:52.766Z",
+   "heard": "No no fire",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "counted",
+   "said": "A second 5 Iron on hole 2. Saved.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:34:04.985Z",
+   "heard": "No there was no second five iron I meant to say nine iron",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:34:17.053Z",
+   "heard": "I chipped on to the green I have 15 foot feet for a birdie",
+   "channel": "speech",
+   "answering": false,
+   "kind": "ask_result",
+   "reason": "shots_exceed_total",
+   "said": "I count 4 strokes on hole 2, but heard 3. What did you make?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:34:33.373Z",
+   "heard": "I hit my five iron my nine iron and then I chipped on that's only three",
+   "channel": "speech",
+   "answering": true,
+   "kind": "ask_sequence",
+   "reason": "longer_club",
+   "said": "Holding 5 Iron, 9 Iron and chip on hole 2. Are you on hole 3? What did you finish with on hole 2?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:34:46.532Z",
+   "heard": "Nope still on hold too I just made my putt for a part",
+   "channel": "speech",
+   "answering": true,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "Are you on hole 3? What did you finish with on hole 2?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:34:52.234Z",
+   "heard": "No I'm on hold too",
+   "channel": "speech",
+   "answering": true,
+   "kind": "ask_sequence",
+   "reason": "early_answer",
+   "said": "Nothing saved from that. Are you on hole 3? What did you finish with on hole 2?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:34:59.894Z",
+   "heard": "02",
+   "channel": "speech",
+   "answering": true,
+   "kind": "ask_sequence",
+   "reason": "early_answer",
+   "said": "Nothing saved from that. Are you on hole 3? What did you finish with on hole 2?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:35:09.460Z",
+   "heard": "I am on whole too",
+   "channel": "speech",
+   "answering": true,
+   "kind": "read",
+   "reason": "already_there",
+   "said": "Okay, hole 2. Are you on hole 3? What did you finish with on hole 2?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:35:18.366Z",
+   "heard": "Par",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Par, 4 on hole 2. 5 Iron, 9 Iron, chip on hole 3. Saved. Now on hole 3.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": 4,
+     "putts": null
+    },
+    {
+     "hole": 3,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:35:32.381Z",
+   "heard": "I haven't had a shot yet on all three",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:35:39.641Z",
+   "heard": "Clear my strokes from all three",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:35:55.475Z",
+   "heard": "All right I made a bogey on all three",
+   "channel": "speech",
+   "answering": false,
+   "kind": "ask_target",
+   "reason": "unexplained_number",
+   "said": "Which hole was the bogey on?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:36:00.370Z",
+   "heard": "03",
+   "channel": "speech",
+   "answering": true,
+   "kind": "ask_target",
+   "reason": "early_answer",
+   "said": "Nothing saved from that. Which hole was the bogey on?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:36:06.655Z",
+   "heard": "43",
+   "channel": "speech",
+   "answering": true,
+   "kind": "ask_target",
+   "reason": "early_answer",
+   "said": "Nothing saved from that. Which hole was the bogey on?",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:36:13.913Z",
+   "heard": "Three",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Bogey, 4 on hole 3. Saved. Now on hole 4.",
+   "changes": [
+    {
+     "hole": 3,
+     "strokes": 4,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:36:55.438Z",
+   "heard": "Three wood off the tea",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "at": "2026-12-27T17:37:03.982Z",
+   "heard": "Three wood",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "3 Wood on hole 4. Saved.",
+   "changes": [
+    {
+     "hole": 4,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:37:12.910Z",
+   "heard": "I hit it 210 yards",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "shot_result",
+   "said": "Added 210 to your 3 Wood on hole 4. Saved.",
+   "changes": [
+    {
+     "hole": 4,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:37:24.754Z",
+   "heard": "Sandwich 105 yards",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Sand Wedge 105 on hole 4. Saved.",
+   "changes": [
+    {
+     "hole": 4,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "at": "2026-12-27T17:37:33.041Z",
+   "heard": "Made my birdie put",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Birdie, 4 on hole 4, at least 1 putt. Saved. Now on hole 5.",
+   "changes": [
+    {
+     "hole": 4,
+     "strokes": 4,
+     "putts": null
+    }
+   ]
+  }
+ ]
+}

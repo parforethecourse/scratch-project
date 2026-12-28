@@ -1,0 +1,651 @@
+{
+ "tester": "Ben",
+ "exportedAt": "2026-12-28T02:56:32.980Z",
+ "page": "/scratch-project/engine/demo.html",
+ "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Mobile/15E148 Safari/604.1",
+ "stats": {
+  "turns": 19,
+  "saved": 14,
+  "readBack": 1,
+  "asked": 1,
+  "questionRate": 11
+ },
+ "rounds": [
+  {
+   "id": "rmy6oh3xdtf6a",
+   "course": "practice",
+   "tee": null,
+   "at": "2026-12-28T02:48:35.617Z",
+   "courseName": "Practice (made-up 9 holes)",
+   "cursor": 4,
+   "holes": {
+    "1": {
+     "par": 4,
+     "notes": [
+      "Chipped onto the green"
+     ],
+     "shots": [
+      {
+       "club": "3 Wood",
+       "pinFt": 3
+      },
+      {
+       "club": "5 Iron",
+       "total": 195,
+       "unit": "yd"
+      }
+     ],
+     "putts": 2,
+     "chips": 1,
+     "puttLog": [
+      {
+       "from": 25,
+       "made": false
+      },
+      {
+       "made": true
+      }
+     ],
+     "chipLog": [
+      {
+       "lie": "green"
+      }
+     ],
+     "acts": [
+      {
+       "id": "v1-1798426307803.1",
+       "type": "swing",
+       "status": "counted",
+       "at": 1798426307821,
+       "src": {
+        "c": "v1-1798426307803",
+        "q": "hit a 3 foot"
+       },
+       "club": "3 Wood",
+       "pinFt": 3
+      },
+      {
+       "id": "v4-1798426335923.1",
+       "type": "swing",
+       "status": "counted",
+       "at": 1798426335925,
+       "src": {
+        "c": "v4-1798426335923",
+        "q": "five iron 195"
+       },
+       "club": "5 Iron",
+       "total": 195,
+       "unit": "yd"
+      },
+      {
+       "id": "v5-1798426351138.1",
+       "type": "chip",
+       "status": "counted",
+       "at": 1798426351143,
+       "src": {
+        "c": "v5-1798426351138",
+        "q": "Chipped onto the green"
+       },
+       "lie": "green"
+      },
+      {
+       "id": "v6-1798426359044.p0",
+       "type": "putt",
+       "status": "counted",
+       "at": 1798426359048,
+       "src": {
+        "c": "v6-1798426359044",
+        "q": "Missed my first put from 25 feet out"
+       },
+       "from": 25,
+       "made": false
+      },
+      {
+       "id": "v7-1798426367933.1",
+       "type": "putt",
+       "status": "counted",
+       "at": 1798426367937,
+       "src": {
+        "c": "v7-1798426367933",
+        "q": "tap in"
+       },
+       "made": true
+      }
+     ],
+     "score": 5
+    },
+    "2": {
+     "par": 4,
+     "notes": [
+      "Chipped onto the green"
+     ],
+     "shots": [
+      {
+       "club": "Driver",
+       "total": 255,
+       "unit": "yd"
+      },
+      {
+       "club": "7 Iron",
+       "total": 160,
+       "unit": "yd"
+      }
+     ],
+     "putts": 1,
+     "chips": 1,
+     "puttLog": [
+      {
+       "from": 17,
+       "made": true
+      }
+     ],
+     "chipLog": [
+      {
+       "lie": "green"
+      }
+     ],
+     "acts": [
+      {
+       "id": "v13-1798426455830.1",
+       "type": "swing",
+       "status": "counted",
+       "at": 1798426455833,
+       "src": {
+        "c": "v13-1798426455830",
+        "q": "driver 255 yards"
+       },
+       "club": "Driver",
+       "total": 255,
+       "unit": "yd"
+      },
+      {
+       "id": "v14-1798426499567.1",
+       "type": "swing",
+       "status": "counted",
+       "at": 1798426499570,
+       "src": {
+        "c": "v14-1798426499567",
+        "q": "Seven iron 160"
+       },
+       "club": "7 Iron",
+       "total": 160,
+       "unit": "yd"
+      },
+      {
+       "id": "v15-1798426516710.1",
+       "type": "chip",
+       "status": "counted",
+       "at": 1798426516712,
+       "src": {
+        "c": "v15-1798426516710",
+        "q": "Chipped onto the green"
+       },
+       "lie": "green"
+      },
+      {
+       "id": "v16-1798426524723.p0",
+       "type": "putt",
+       "status": "counted",
+       "at": 1798426524725,
+       "src": {
+        "c": "v16-1798426524723",
+        "q": "Made Birdie put from 17 feet"
+       },
+       "from": 17,
+       "made": true
+      }
+     ],
+     "score": 4
+    },
+    "3": {
+     "par": 3,
+     "notes": [
+      "Hit my seven iron 160 yards onto the green"
+     ],
+     "shots": [
+      {
+       "club": "7 Iron",
+       "total": 160,
+       "unit": "yd",
+       "lie": "green"
+      }
+     ],
+     "putts": 1,
+     "puttLog": [
+      {
+       "from": 15,
+       "made": true
+      }
+     ],
+     "acts": [
+      {
+       "id": "v20-1798426565779.1",
+       "type": "swing",
+       "status": "counted",
+       "at": 1798426565783,
+       "src": {
+        "c": "v20-1798426565779",
+        "q": "seven iron 160 yards"
+       },
+       "club": "7 Iron",
+       "total": 160,
+       "unit": "yd",
+       "lie": "green"
+      },
+      {
+       "id": "v21-1798426576325.p0",
+       "type": "putt",
+       "status": "counted",
+       "at": 1798426576327,
+       "src": {
+        "c": "v21-1798426576325",
+        "q": "Made my birdie put from 15 feet"
+       },
+       "from": 15,
+       "made": true
+      }
+     ],
+     "score": 2
+    },
+    "4": {
+     "par": 5,
+     "shots": []
+    },
+    "5": {
+     "par": 4,
+     "shots": []
+    },
+    "6": {
+     "par": 4,
+     "shots": []
+    },
+    "7": {
+     "par": 3,
+     "shots": []
+    },
+    "8": {
+     "par": 4,
+     "shots": []
+    },
+    "9": {
+     "par": 5,
+     "shots": []
+    }
+   }
+  }
+ ],
+ "turns": [
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:51:47.826Z",
+   "heard": "I hit a 3 foot off the tea",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "All right I hit a 3 foot off the tea",
+    "I hit a 3 foot off the T"
+   ],
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Shot 3 feet on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:00.322Z",
+   "heard": "No I hate it I hit a three wood off the tea",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "I hate it I hit a three wood off the tea",
+    "No I hate it I had a three wood off the tea",
+    "No I hate it I hit a three word off the tea",
+    "No I hate it I hit a three wood off the T"
+   ],
+   "kind": "confirm",
+   "reason": "open_words",
+   "said": "That shot was 3 Wood 3 feet on hole 1?",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:06.706Z",
+   "heard": "Yes",
+   "channel": "speech",
+   "answering": true,
+   "kind": "commit",
+   "reason": "confirmed",
+   "said": "That shot was 3 Wood 3 feet on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:15.929Z",
+   "heard": "Hit a five iron 195",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "5 Iron 195 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:31.150Z",
+   "heard": "Chipped onto the green",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Chip on the green on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:39.051Z",
+   "heard": "Missed my first put from 25 feet out",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "putts",
+   "said": "Putt, missed from 25 on hole 1. Saved.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:52:47.942Z",
+   "heard": "Maid tap in for Boo",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "Made tap in for",
+    "Maid tapping for"
+   ],
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Another putt, 2 in all on hole 1. Saved. That's 5.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:53:07.749Z",
+   "heard": "All right that completes whole one",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "All right that complete whole one"
+   ],
+   "kind": "read",
+   "reason": "ignored",
+   "said": "On hole 1 I have 3 Wood 3 feet, 5 Iron 195, chip and 2 putts. That's 5. Tell me what to add or change.",
+   "changes": []
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:53:23.285Z",
+   "heard": "Nothing go to the next hole",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "Nothing go to the next hall",
+    "Nothing go to the next fall",
+    "Nothing go to the next level",
+    "Nothing go to the next phone"
+   ],
+   "kind": "read",
+   "reason": "not_moved",
+   "said": "Still on hole 1. Say your score to finish it, or \"skip this hole\".",
+   "changes": []
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:53:29.463Z",
+   "heard": "Bogey",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Bogey, 5 on hole 1. Saved. Now on hole 2.",
+   "changes": [
+    {
+     "hole": 1,
+     "strokes": 5,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:53:58.201Z",
+   "heard": "Driver off the T this is a 400 yard par four",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "Driver off the tea this is a 400 yard par four",
+    "Driver off the T this is a 400 yard part four"
+   ],
+   "kind": "commit",
+   "reason": "strokes_only",
+   "said": "Holding Driver 400 on hole 2. Say \"save it\" to count it.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:54:06.090Z",
+   "heard": "No",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "held_dropped",
+   "said": "Left out Driver 400 on hole 2.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:54:15.842Z",
+   "heard": "I hit my driver 255 yards",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "I have my driver 255 yards"
+   ],
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Driver 255 on hole 2. Saved.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:54:59.575Z",
+   "heard": "Seven iron 160",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "7 Iron 160 on hole 2. Saved.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:55:16.716Z",
+   "heard": "Chipped onto the green",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Chip on the green on hole 2. Saved.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:55:24.729Z",
+   "heard": "Made Birdie put from 17 feet",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "Made Birdie putt from 17 feet"
+   ],
+   "kind": "ask_result",
+   "reason": "shots_exceed_total",
+   "said": "Putt, made from 17 on hole 2. Saved. I count 4 strokes on hole 2, but heard 3. What did you make?",
+   "changes": []
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:55:36.136Z",
+   "heard": "Car",
+   "channel": "speech",
+   "answering": true,
+   "alternatives": [
+    "Far",
+    "Are",
+    "Four",
+    "Bar"
+   ],
+   "cutIn": true,
+   "kind": "read",
+   "reason": "ignored",
+   "said": "No shot or score in that, so nothing saved.",
+   "changes": []
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:55:41.627Z",
+   "heard": "I made a par",
+   "channel": "speech",
+   "answering": false,
+   "alternatives": [
+    "I made a part",
+    "I made a car",
+    "I made a poor"
+   ],
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Par, 4 on hole 2. Saved. Now on hole 3.",
+   "changes": [
+    {
+     "hole": 2,
+     "strokes": 4,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:55:57.552Z",
+   "heard": "I'm hit my seven iron 160 and landed on the green",
+   "channel": "speech",
+   "answering": false,
+   "kind": "read",
+   "reason": "intent",
+   "said": "Nothing saved. Tell me once you've hit it.",
+   "changes": []
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:56:05.787Z",
+   "heard": "Hit my seven iron 160 yards onto the green",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "7 Iron 160 on the green on hole 3. Saved.",
+   "changes": [
+    {
+     "hole": 3,
+     "strokes": null,
+     "putts": null
+    }
+   ]
+  },
+  {
+   "round": "rmy6oh3xdtf6a",
+   "at": "2026-12-28T02:56:16.334Z",
+   "heard": "Made my birdie put from 15 feet",
+   "channel": "speech",
+   "answering": false,
+   "kind": "commit",
+   "reason": "recognised",
+   "said": "Putt, made from 15 on hole 3. Saved. Birdie, 2 on hole 3. Saved. Now on hole 4.",
+   "changes": [
+    {
+     "hole": 3,
+     "strokes": 2,
+     "putts": null
+    }
+   ]
+  }
+ ]
+}

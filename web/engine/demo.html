@@ -26,27 +26,49 @@
   .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
   .tools input { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; width: 9em; }
   .tools button { padding: 8px 12px; font-size: 14px; }
+  select { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; background: #fff; color: inherit; }
+  #setup, #now, #putting { background: #fff; border: 1px solid #dfe6e0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  #yesno { display: flex; gap: 8px; margin: 10px 0; } #yesno[hidden] { display: none; } #yesno button { flex: 1; padding: 14px; font-size: 18px; }
+  #setup[hidden] { display: none; }
+  #now b { font-size: 18px; } #now ol { margin: 6px 0 0; padding-left: 22px; } #now .none { color: #55645a; margin: 6px 0 0; }
+  .wide { overflow-x: auto; } .wide th:first-child { position: sticky; left: 0; background: #fff; }
+  #putting h2 { font-size: 16px; margin: 0 0 6px; } #putting table { margin: 0; } #putting td.pct { font-weight: 600; } #putting p { margin: 8px 0 0; font-size: 14px; }
   details { margin: 8px 0; font-size: 14px; color: #3d4a41; }
 </style>
 </head>
 <body>
 <h1>Voice engine sandbox</h1>
+<p><b>Version: Dec 27, night</b></p>
 <p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
-(<code>scratch.voice-engine.v1:sandbox</code>), a synthetic 9-hole round, and no AI. Speak or type what a golfer would say.</p>
+(<code>scratch.voice-engine.v1:sandbox</code>), rounds kept on this phone, and no AI. Speak or type what a golfer would say.</p>
 <form id="f">
   <input id="t" type="text" autocomplete="off" placeholder="I made a bogey">
   <button>Say</button>
   <button type="button" id="mic" class="secondary">🎤 Speak</button>
   <button type="button" id="hf" class="secondary">Hands-free: off</button>
   <button type="button" id="undo" class="secondary">Undo</button>
+  <button type="button" id="clearhole" class="secondary">Clear hole</button>
   <button type="button" id="reset" class="secondary">New round</button>
 </form>
+<div id="yesno" hidden><button type="button" id="yes">Yes</button> <button type="button" id="no" class="secondary">No</button></div>
+<div id="setup" hidden>
+  <label>Course <select id="course"></select></label>
+  <label>Tees <select id="tee"></select></label>
+  <label>Start on hole <select id="start"></select></label>
+  <button type="button" id="begin">Start this round</button>
+  <button type="button" id="cancel" class="secondary">Cancel</button>
+  <button type="button" id="remove" class="secondary">Delete the round I'm on</button>
+</div>
 <div id="status" role="status" aria-live="polite">Idle. Tap Hands-free to start.</div>
+<div id="now"></div>
 <details><summary>Phone test steps</summary>
 <ol>
   <li><b>Whole hole in one go:</b> tap <b>Speak</b>, tell the hole with pauses, tap <b>Done</b>. "Got a bogey there, hit my driver 230 fairway, 6 iron 185 in the bunker, splashed out, two putts."</li>
   <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." Finish with the score.</li>
+  <li><b>Distances:</b> "driver 230", or just "driver" and then "I'm 85 yards out" at the ball: the hole's length does the rest.</li>
+  <li><b>Putts:</b> "First putt from 30 feet, left it 3 feet short", then "made it for par". Or all at once: "Two putts, 30 feet and 3 feet".</li>
   <li>Wrong? Say "undo that", or "make that a 6 iron" for the last club.</li>
+  <li>Strokes that should not be there? Say "clear my strokes" or "clear that hole". Say "undo" to put them back.</li>
   <li>Tap <b>Hands-free</b> to have it listen again on its own after every reply.</li>
   <li>Say a plain score: "I made a bogey". It should save and move to the next hole.</li>
   <li>Say a score with a remark: "Par, windy out here". It reads the score back; say "yes" to save or "no" to cancel.</li>
@@ -61,44 +83,92 @@
   <button type="button" id="share" class="secondary">Send my log</button>
   <button type="button" id="clearlog" class="secondary">Clear log</button>
 </div>
-<table id="card"></table>
+<div class="wide"><table id="card"></table></div>
 <div id="totals" style="margin:6px 0;font-weight:600"></div>
+<div id="putting"></div>
 <div id="log"></div>
-<script src="vendor/double-metaphone.js"></script>
-<script src="lexicon.js"></script>
-<script src="sequence.js"></script>
-<script src="shots.js"></script>
-<script src="statements.js"></script>
-<script src="scope.js"></script>
-<script src="account.js"></script>
-<script src="analyze.js"></script>
-<script src="evidence.js"></script>
-<script src="history.js"></script>
-<script src="reducer.js"></script>
-<script src="speech.js"></script>
-<script src="delta.js"></script>
-<script src="decide.js"></script>
-<script src="proposal.js"></script>
-<script src="store.js"></script>
-<script src="engine.js"></script>
-<script src="listen.js"></script>
+<script src="vendor/double-metaphone.js?v=1227c"></script>
+<script src="lexicon.js?v=1227c"></script>
+<script src="sequence.js?v=1227c"></script>
+<script src="shots.js?v=1227c"></script>
+<script src="statements.js?v=1227c"></script>
+<script src="scope.js?v=1227c"></script>
+<script src="account.js?v=1227c"></script>
+<script src="analyze.js?v=1227c"></script>
+<script src="evidence.js?v=1227c"></script>
+<script src="history.js?v=1227c"></script>
+<script src="reducer.js?v=1227c"></script>
+<script src="speech.js?v=1227c"></script>
+<script src="delta.js?v=1227c"></script>
+<script src="decide.js?v=1227c"></script>
+<script src="proposal.js?v=1227c"></script>
+<script src="store.js?v=1227c"></script>
+<script src="hearing.js?v=1227c"></script>
+<script src="putting.js?v=1227c"></script>
+<script src="engine.js?v=1227c"></script>
+<script src="rounds.js?v=1227c"></script>
+<script src="listen.js?v=1227c"></script>
 <script>
 (() => {
-  const V = window.ScratchVoice, OWNER = 'sandbox', ROUND = 'demo';
+  const V = window.ScratchVoice, OWNER = 'sandbox';
+  const COURSES = V.rounds.COURSES, book = V.rounds.list(localStorage);
+  let ROUND = null; // the round being played
   const store = V.store.browserStore();
   let engine, n = 0;
   const $ = (id) => document.getElementById(id);
-  async function reset() {
-    const card = V.reducer.newCard({ owner: OWNER, roundId: ROUND, holes: 9, pars: { 1: 4, 2: 4, 3: 3, 4: 5, 5: 4, 6: 4, 7: 3, 8: 4, 9: 5 } });
-    await store.transact(OWNER, ROUND, () => ({ card }));
-    engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true });
-    $('log').textContent = ''; draw();
+  function play(round) { ROUND = round.id; engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true }); $('log').textContent = ''; return draw(); }
+  /** A new round is a new card. Earlier rounds stay on the phone, for the putting numbers and the log. */
+  async function begin(course, tee, start) {
+    const round = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), course, tee: tee || null, at: new Date().toISOString() };
+    await store.transact(OWNER, round.id, () => ({ card: V.rounds.card(V.reducer, OWNER, round.id, course, tee, start) }));
+    book.add(round); return play(round);
+  }
+  /** Phones reload pages on their own: the round that was open goes on where it was. */
+  async function resume() {
+    const r = book.open;
+    if (r && await store.load(OWNER, r.id)) { await play(r); status(COURSES[r.course].practice ? 'This is the practice course. For a real round, tap New round and pick the course.' : 'Your round is still here. Tap Speak to go on.'); }
+    else { await begin('practice', null, 1); $('setup').hidden = false; status('Pick your course, or tap Cancel to practice.'); }
+  }
+  const options = (id, list) => { $(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
+  options('course', Object.entries(COURSES).map(([k, c]) => [k, c.name]));
+  function courseChanged() { const c = COURSES[$('course').value], tees = Object.keys(c.tees); options('tee', tees.length ? tees.map(t => [t, `${t} (${c.tees[t].reduce((a, b) => a + b, 0)} yards)`]) : [['', 'None']]); if (c.tees.White) $('tee').value = 'White'; options('start', c.pars.map((_, i) => [i + 1, i + 1])); }
+  $('course').onchange = courseChanged; courseChanged();
+  $('reset').onclick = () => { $('setup').hidden = !$('setup').hidden; };
+  let sure = null; const calm = () => { clearTimeout(sure); sure = null; $('remove').textContent = "Delete the round I'm on"; };
+  $('cancel').onclick = () => { $('setup').hidden = true; calm(); };
+  $('remove').onclick = async () => { // two taps: the second within five seconds
+    if (memo) return;
+    if (!sure) { $('remove').textContent = 'Tap again to delete it'; sure = setTimeout(calm, 5000); return; }
+    calm(); book.remove(ROUND); $('setup').hidden = true; await resume(); status(`Round deleted. Now on: ${COURSES[book.open.course].name}.`);
+  };
+  $('begin').onclick = async () => {
+    if (memo) return status('Finish what you are saying first.', 'error');
+    try { await begin($('course').value, $('tee').value, Number($('start').value)); $('setup').hidden = true; status('New round. Tap Speak.'); } catch (_) { status('Could not save a new round on this phone. The last one is still here.', 'error'); }
+  };
+  function drawNow(c) {
+    const r = book.open, h = c.cursor && c.holeData[c.cursor], acts = h ? V.history.actsOf(h).filter(a => a.type !== 'mulligan') : [];
+    const one = (a) => (a.type === 'putt' ? 'Putt' + (a.from != null ? ` from ${a.from} ft` : ', no distance') + (a.made === true ? ', made' : a.made === false ? ', missed' : '') + (a.leave != null ? `, left ${a.leave} ft` : '') : a.type === 'swing' ? [(a.club || 'Shot') + (a.total == null ? ', no distance' : ` ${a.total} ${a.unit === 'm' ? 'meters' : 'yards'}`), V.speech.describeShot({ ...a, club: ' ', total: undefined, kind: undefined }).trim()].filter(Boolean).join(', ') : V.delta.name([a])) + (a.status === 'unresolved' ? ' ?' : '');
+    $('now').textContent = '';
+    const head = document.createElement('b'); head.textContent = c.complete || !h ? 'Round finished' : `Hole ${c.cursor} · par ${h.par}${h.yards ? ` · ${h.yards} yards` : ''}`; $('now').append(head);
+    $('now').append(` ${COURSES[r.course].name}${r.tee ? ', ' + r.tee + ' tees' : ''}`);
+    if (acts.length) { const l = document.createElement('ol'); for (const a of acts) { const li = document.createElement('li'); li.textContent = one(a); l.append(li); } $('now').append(l); }
+    else if (h && !c.complete) { const p = document.createElement('p'); p.className = 'none'; p.textContent = 'Nothing on this hole yet.'; $('now').append(p); }
+  }
+  /** Make % by distance: one hue, darker is better, and every cell says its count, because two putts prove little. */
+  async function drawPutting() {
+    const real = book.all().filter(r => !COURSES[r.course].practice), use = real.length ? real : book.all().slice(-1), cards = [];
+    for (const r of use) cards.push(await store.load(OWNER, r.id));
+    const s = V.putting.stats(cards), shade = (b) => b.pct == null ? '' : `style="background:rgba(47,107,69,${(0.08 + 0.42 * b.pct / 100).toFixed(2)})"`;
+    $('putting').innerHTML = `<h2>Putting${real.length ? `, ${real.length} round${real.length > 1 ? 's' : ''}` : ' (practice)'}</h2><table><tr><th>From</th><th>Made</th><th>Make %</th><th>Left when missed</th></tr>` +
+      s.bands.map(b => `<tr><th>${b.label}</th><td>${b.tries ? `${b.made} of ${b.tries}` : 'none yet'}</td><td class="pct" ${shade(b)}>${b.pct == null ? '' : b.pct + '%'}</td><td>${b.avgLeft == null ? '' : b.avgLeft + ' ft'}</td></tr>`).join('') + '</table>' +
+      `<p><b>Lag putts (${s.lag.from} ft and up):</b> ${s.lag.tries ? `${s.lag.close} of ${s.lag.tries} finished within ${s.lag.good} ft${s.lag.avgLeft != null ? `, ${s.lag.avgLeft} ft left on average when missed` : ''}` : 'none with a second distance yet'}.</p>` +
+      (s.noDistance ? `<p>${s.noDistance} of ${s.total} putts had no distance and are not counted here.</p>` : '');
   }
   async function draw() {
     const c = await store.load(OWNER, ROUND); if (!c) return;
     const hs = Object.keys(c.holeData).map(Number);
     const row = (label, f) => `<tr><th>${label}</th>${hs.map(h => `<td class="${h === c.cursor ? 'cur' : ''}">${f(c.holeData[h], h) ?? ''}</td>`).join('')}</tr>`;
-    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(V.speech.describeShot).join('<br>')) +
+    $('card').innerHTML = row('Hole', (_, h) => h) + row('Par', h => h.par) + (hs.some(h => c.holeData[h].yards) ? row('Yards', h => h.yards) : '') + row('Score', h => h.score ?? (h.pending ? `(${h.pending.relative >= 0 ? '+' : ''}${h.pending.relative})` : '')) + row('Putts', h => h.putts) + row('Shots', h => (h.shots || []).map(V.speech.describeShot).join('<br>')) +
       row('Putt feet', h => (h.puttLog || []).filter(p => p.from != null).map(p => p.from + (p.made ? ' ✓' : p.made === false ? ' ✗' : '')).join(', ')) +
       row('Fairway', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).fairway] || '') +
       row('Green in reg.', h => ({ true: '✓', false: '✗' })[V.reducer.holeStats(h).gir] || '') +
@@ -107,6 +177,8 @@
       row('Gross', h => { const t = V.reducer.holeTotals(h); return t ? t.gross : ''; }) +
       row('Net', h => { const t = V.reducer.holeTotals(h); return t ? t.net : ''; }) +
       row('Notes', h => (h.notes || []).map(n => n.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])).join(' · '));
+    $('yesno').hidden = !(engine.pending && engine.pending.kind === 'confirm');
+    drawNow(c); await drawPutting();
     const t = V.reducer.totals(c);
     $('totals').textContent = t.holes ? `Through ${t.holes}: gross ${t.gross} (with ${t.mulligans} mulligan${t.mulligans === 1 ? '' : 's'}) · net ${t.net}` : '';
   }
@@ -135,7 +207,8 @@
   let lastHeard = null;
   function record(o) {
     if (!lastHeard) return;
-    session.push({ at: new Date().toISOString(), heard: lastHeard.text, channel: lastHeard.channel, answering: lastHeard.answering,
+    session.push({ round: ROUND, at: new Date().toISOString(), heard: lastHeard.text, channel: lastHeard.channel, answering: lastHeard.answering,
+      ...(lastHeard.alternatives && lastHeard.alternatives.length ? { alternatives: lastHeard.alternatives } : {}), ...(lastHeard.cutIn ? { cutIn: true } : {}),
       kind: o.kind, reason: o.reason || null, said: o.say || null,
       changes: (o.decision && o.decision.changes || []).map(c => ({ hole: c.hole, strokes: c.strokes ?? null, putts: c.putts ?? null })) });
     lastHeard = null;
@@ -154,8 +227,9 @@
   }
   stats();
   async function shareLog() {
+    const rounds = []; for (const r of book.all()) { const c = await store.load(OWNER, r.id); if (c) rounds.push({ ...r, courseName: COURSES[r.course].name, cursor: c.cursor, holes: c.holeData }); }
     const tester = $('tester').value.trim() || 'anonymous';
-    const body = JSON.stringify({ tester, exportedAt: new Date().toISOString(), page: location.pathname, userAgent: navigator.userAgent, stats: stats(), turns: session }, null, 1);
+    const body = JSON.stringify({ tester, exportedAt: new Date().toISOString(), page: location.pathname, userAgent: navigator.userAgent, stats: stats(), rounds, turns: session }, null, 1);
     const name = `voice-log-${tester.replace(/[^a-z0-9]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
     try {
       const file = new File([body], name, { type: 'application/json' });
@@ -184,8 +258,8 @@
     draw();
     if (o.say) status('Speaking…', 'speaking');
     const played = await speak(o.say);
-    if (!handsFree) status(o.promptId ? 'Waiting for your answer. Tap Speak.' : 'Idle.');
-    if (o.promptId && played) engine.armPrompt(o.promptId);
+    if (!handsFree && !memo) status(o.promptId ? 'Waiting for your answer. Tap Speak.' : 'Idle.');
+    if (o.promptId && played && cutIn !== o.promptId) engine.armPrompt(o.promptId);
     if (handsFree) listen();
   }
   async function send(text, startedAt) {
@@ -197,9 +271,17 @@
   }
   $('f').onsubmit = (e) => { e.preventDefault(); const t = $('t').value.trim(); $('t').value = ''; if (t) send(t, Date.now()); };
   $('undo').onclick = async () => { const o = await engine.handle({ id: 'u' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'undo', startedAt: Date.now() }); await reply(o); };
-  $('reset').onclick = reset;
+  // A tap on Yes is an answer to what is on the screen, whether or not the phone got to say it.
+  for (const w of ['yes', 'no']) $(w).onclick = () => { const p = engine.pending; if (memo || !p) return; speechSynthesis?.cancel?.(); engine.armPrompt(p.id); cutIn = p.id; send(w, Date.now()); };
+  $('clearhole').onclick = () => { if (!memo) send('clear this hole', Date.now()); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('mic').disabled = true; $('hf').disabled = true; status('This browser has no speech recognition. Type instead, or use Chrome.', 'error'); }
+  /**
+   * Tapping the mic cuts the spoken question off. For "which hole" and "what did you make" that tap is the start of the
+   * answer. A yes that saves still has to follow the whole read-back.
+   */
+  let cutIn = null;
+  function answerNow() { const p = engine.pending; if (p && p.kind !== 'confirm' && engine.armPrompt(p.id)) cutIn = p.id; }
   let memo = null; // the open memo, if the mic is on
   /**
    * One memo. From the mic button it stays open through pauses until the button is tapped again, so a whole hole can
@@ -218,10 +300,10 @@
       create: () => { const r = new SR(); r.lang = 'en-US'; return r; },
       silenceMs: tapToEnd ? null : promptAtStart ? 1200 : 2500, maxMs: 120000,
       onPartial: (t) => status('Listening… ' + t, 'listening'),
-      onText: (text) => {
+      onText: (text, alternatives) => {
         over(); log('you', text);
-        lastHeard = { text, channel: 'speech', answering: promptAtStart != null };
-        first = engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', tapped: !handsFree, text, startedAt, promptId: promptAtStart, cursorAtCapture: cur });
+        lastHeard = { text, channel: 'speech', answering: promptAtStart != null, alternatives, cutIn: promptAtStart != null && cutIn === promptAtStart };
+        first = engine.handle({ id: 'v' + (++n) + '-' + Date.now(), owner: OWNER, roundId: ROUND, channel: 'speech', tapped: !handsFree, text, alternatives, startedAt, promptId: promptAtStart, cursorAtCapture: cur });
         first.then(reply);
       },
       // The phone finished the sentence after we had stopped waiting. If the first part saved nothing, hear the whole.
@@ -239,10 +321,10 @@
       }
     });
   }
-  $('mic').onclick = () => { unlockSpeech(); if (memo) memo.finish(); else { speechSynthesis?.cancel?.(); listen(); } };
+  $('mic').onclick = () => { unlockSpeech(); if (memo) memo.finish(); else { answerNow(); speechSynthesis?.cancel?.(); listen(); } };
   $('hf').onclick = () => { unlockSpeech(); handsFree = !handsFree; if (!handsFree) { if (memo) memo.finish(); status('Idle.'); } $('hf').textContent = 'Hands-free: ' + (handsFree ? 'on' : 'off'); if (handsFree) listen(); };
-  window.__voiceDemo = { send, reset, stats, session: () => session };
-  reset();
+  window.__voiceDemo = { send, begin, stats, session: () => session };
+  resume();
 })();
 </script>
 </body>

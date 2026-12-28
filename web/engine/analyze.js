@@ -188,6 +188,16 @@
    */
   function fixSpeech(text, soundAlike) {
     text = text
+      // "Wood" heard as "blood", "word", "hood": only after a wood's number, with a yardage or nothing behind it.
+      .replace(/\b([357]|three|five|seven)\s+(?:blood|bloods|wouldn't|word|hood|wud)\b(?=\s*(?:$|[.,!?]|\d{2,3}\b|off\b|from\b))/gi, '$1 wood')
+      // "Putt" heard as "butt", and "two putts" as "two pots" when that is all that was said.
+      .replace(/\b(first|second|third|fourth|next|last|birdie|par|bogey|eagle|a|my)\s+butt\b(?=\s*(?:$|[.,!?]|from\b|for\b|about\b|in\b))/gi, '$1 putt')
+      .replace(/^((?:(?:yes|yeah|yep|yup|and|with)[\s,]+)*(?:one|two|three|four|[1-4])\s+)(?:pots|butts|pats|putz)[\s.!]*$/i, '$1putts')
+      .replace(/\bi\s+miss\s+(?=(?:my|the|a)\s+(?:\w+\s+){0,2}putt?\b)/gi, 'I missed ')
+      // "Made my putt for a part": a putt is made for a score, and this one sounds like par.
+      .replace(/\b(putts?\s+for\s+(?:a\s+|my\s+)?)(?:part|parr|pars|pear|pair)\b(?!\s+of\b)/gi, '$1par')
+      // "I have 15 feet for a birdie": what is left, not what was made.
+      .replace(/\b(?:and\s+)?i(?:'ve|\s+have|'ve\s+got|\s+got|\s+had)\s+(?:about\s+|like\s+)?(?:a\s+)?\d{1,3}[\s-]+(?:(?:foot|feet|footer|ft)\s*)+(?:putt?\s+)?(?:left\s+)?for\s+(?:a\s+|my\s+|the\s+)?(?:birdie|birdy|par|bogey|boogie|eagle)\b(?!\s+(?:and|but|then)\b)/gi, ' ')
       .replace(/\b(\w+(?:\s+\w+){3,})[\s,.]+\1(?=[\s.!]*$)/i, '$1') // the phone wrote the same words down twice
       .replace(/\b(should|could|would|might|must)(?:['’]ve|ve|a)\b/gi, '$1 have')
       .replace(/(\d)\s*['’′](?![\w'’])/g, '$1 feet') // "15' from the pin"
@@ -252,6 +262,7 @@
     return text
       .replace(/\b(off|from|on)((?:\s+the)?)\s+T\s?(\d{2,3})\b/g, '$1$2 tee $3')
       .replace(/\boff\s+(the|this)\s+(first|second|third|next)\s+(?:teeth|tea|t|team)\b/gi, 'off $1 $2 tee')
+      .replace(/\boff\s+the\s+(?:tea|t|team)\b(?=\s*(?:$|[.,!?]|\d))/gi, 'off the tee')
       .replace(/\bweight\s+for\b/gi, 'wait for')
       .replace(new RegExp(`\\b(${L.UNITS.slice(2, 10).join('|')})(wood|iron|hybrid)\\b`, 'gi'), '$1 $2') // "Threewood"
       .replace(new RegExp(`\\b((?:hit|hitting|my|a|with)\\s+(?:my\\s+|a\\s+)?)([2-9]|${L.UNITS.slice(2, 10).join('|')})\\s+(?:rm|rn|arm|earn|urn)\\b`, 'gi'), '$1$2 iron')
@@ -882,7 +893,7 @@
   const ROUND_WORDS = words('score, scores, total, card, scorecard, par, hole, holes, doing, standing, strokes, putts, over, under, shoot, shooting, record, recorded, saved, make, made, get, got, do, did, round, front, back, nine');
   const THIS_ONE = words('this, this one, this hole, here, current hole, current, the, one, hole, on, it, was, that, for, i, mean, meant, i mean'), LAST_ONE = words("last, previous, before, one before, just finished, just played, the, one, hole, on, it, was, that, for, i, mean, meant, i mean, that's, we, prior");
   // Undo is a verb of taking back plus something already said, and nothing else in the sentence.
-  const TAKE_BACK = words('undo, scratch, delete, erase, remove, cancel, strike'), TAKE = words('take, took, get, rid, drop'), AWAY = words('back, off, away, out, rid');
+  const TAKE_BACK = words('undo, clear, scratch, delete, erase, remove, cancel, strike'), TAKE = words('take, took, get, rid, drop'), AWAY = words('back, off, away, out, rid');
   const TAKEN = words("that, it, this, the, my, last, one, thing, shot, swing, stroke, putt, chip, club, entry, score, hole, please, just, can, could, you, of, those, previous, penalty, wrong, for, me");
   function wholeUndo(T) {
     const w = T.filter(t => !t.p).flatMap(t => t.t.split(' ')), body = w.filter((x, i) => !(i === 0 && ['no', 'nope', 'oops', 'sorry', 'wait'].includes(x)) && !L.INTERJECTIONS.has(x));

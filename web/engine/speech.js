@@ -53,7 +53,7 @@
   function describePutts(log) {
     const told = (log || []).filter(p => p.from != null);
     if (!told.length) return '';
-    return ', ' + told.map(p => `${p.made === true ? 'made from' : p.made === false ? 'missed from' : 'from'} ${p.from}`).join(', ');
+    return ', ' + told.map(p => `${p.made === true ? 'made from' : p.made === false ? 'missed from' : 'from'} ${p.from}${p.made === false && p.leave != null ? `, left ${p.leave}` : ''}`).join(', ');
   }
   function describeChip(a) { return describeShot({ ...a, club: a.club ? `with ${a.club}` : ' ' }).replace(/\s+/g, ' ').replace(/\s$/, '').replace(/^(?=\S)/, ' '); }
   /** "Bogey, 5 on hole 5", "5 on hole 5", "Hole in one on hole 3". */

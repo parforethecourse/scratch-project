@@ -66,3 +66,11 @@ test('mic: a final that comes after Done is waited for, and one that comes later
   b.say('I hit driver'); assert.equal(late, 'I hit driver');
   const c = rig({ onLate: t => { late = t; } }); late = null; slow(c); c.c.cancel(); c.say('I hit driver'); assert.equal(late, null, 'a cancelled memo stays cancelled');
 });
+
+test("the phone's second choices are handed over with the text", () => {
+  const got = []; let r; const { capture } = require('../../web/engine/listen.js');
+  const c = capture({ create: () => (r = { start() {}, stop() { r.onend(); } }), onText: (t, alts) => got.push(t, alts), setTimer: () => 0, clearTimer() {} });
+  assert.equal(r.maxAlternatives, 5);
+  r.onresult({ results: [Object.assign([{ transcript: 'evan iron' }, { transcript: 'seven iron' }], { isFinal: true }), Object.assign([{ transcript: '150' }], { isFinal: true })] });
+  c.finish(); assert.deepEqual(got, ['evan iron 150', ['seven iron 150']]);
+});
