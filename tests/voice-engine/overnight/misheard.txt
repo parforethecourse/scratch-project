@@ -212,3 +212,12 @@ clear | par > driver 250 ;; clear my strokes from whole too => 1 score 4 @2
 clear | par > bogey > 5 iron > 9 iron > chipped on ;; Clear my strokes from all three => 1 score 4 + 2 score 4 @3
 clear | driver 250 > 8 iron 150 > two putts > par ;; clear my strokes >> yes => 1 score 4 @2
 clear | driver 250 > 8 iron 150 > two putts > par ;; clear my strokes >> no => nothing
+# ---- added after the first run: a putt named for the score it would make ("birdie putt") is not that score unless it went in
+putt | driver 260 > 9 iron 140 ;; birdie putt from 12 feet missed >> tapped in for par => 1 Driver 260, 9 Iron 140, P2 [from=12 made=false / made=true], score 4 @2
+putt | driver 260 > 9 iron 140 ;; I hit my birdie butt 3 feet past >> made the comebacker => 1 Driver 260, 9 Iron 140, P2 [made=false / from=3 made=true inferred=true] @1
+putt | driver 260 > 9 iron 140 on the green ;; my birdie pot went 3 feet past => 1 Driver 260, 9 Iron 140 lie=green, P1 [made=false] @1
+putt | driver 260 > 9 iron 140 on the green ;; left my birdie putt 2 feet short => 1 Driver 260, 9 Iron 140 lie=green, P1 [made=false] @1
+putt | driver 260 > 9 iron 140 on the green ;; I missed my birdie putt from 15 feet => 1 Driver 260, 9 Iron 140 lie=green, P1 [from=15 made=false] @1
+putt | driver 260 > 9 iron 140 on the green ;; made my birdie putt => 1 Driver 260, 9 Iron 140 lie=green, P1 [made=true], score 3 @2
+putt | driver 260 > 9 iron 140 on the green ;; missed the birdie putt made the par putt => 1 Driver 260, 9 Iron 140 lie=green, P2 [made=false / made=true], score 4 @2
+putt | driver 260 > 9 iron 140 on the green ;; I had 25 feet for birdie >> two putted => 1 Driver 260, 9 Iron 140 lie=green, P2 [from=25 made=false / made=true] @1

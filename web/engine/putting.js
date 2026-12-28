@@ -59,7 +59,7 @@
     const w = (i) => (T[i] && T[i].w) || '', any = (s) => T.some(t => s.has(t.w));
     const dist = T.filter(t => t.n != null && t.unit).length, green = on.last === 'putt' || on.last === 'green';
     // A sound-alike of "putt" counts where only the noun can stand.
-    T.forEach((t, i) => { if (PUTT_SOUND.has(t.w) && (T[i - 1] && T[i - 1].n != null && T[i - 1].unit || ORD[w(i - 1)] || w(i - 1) === 'my' || i > 0 && ['next', 'last'].includes(w(i - 1)))) t.w = 'putt'; });
+    T.forEach((t, i) => { if (PUTT_SOUND.has(t.w) && (T[i - 1] && T[i - 1].n != null && T[i - 1].unit || ORD[w(i - 1)] || w(i - 1) === 'my' || i > 0 && ['next', 'last'].includes(w(i - 1)) || RESULT[w(i - 1)] && t.w !== 'part')) t.w = 'putt'; }); // "my birdie butt"
     const putter = any(PUTT) || T.some(t => ORD[t.w]) && dist > 0;
     if (!putter && !green) return null;
     if (T.some(t => t.w === 'hit' || t.w === 'stopped') && !any(PUTT)) return null; // "hit it to 10 feet" is an approach
@@ -105,6 +105,10 @@
         cur.made = false; have = false; continue;
       }
       if (SHORT.has(t.w) && cur && cur.made == null && !(T[i + 1] && T[i + 1].n != null)) { cur.made = false; continue; }
+      // "Birdie putt", "par putt": names the putt, not the score. Overnight 2026-12-28: "birdie putt from 12 feet missed" and
+      // "left my birdie putt 2 feet short" were saved as birdies. It is the score only when that putt is said to go in:
+      // "made my birdie putt", "sank the par putt". Anything else is a putt and no score.
+      if (RESULT[t.w] && PUTT.has(b)) { const made = [w(i - 1), w(i - 2), w(i - 3)].some(x => MADE.has(x) || TAP.has(x)) && ![w(i - 1), w(i - 2), w(i - 3)].some(x => MISS.has(x) || LEFT.has(x) || x === 'hit'); result = made ? { word: t.w, of: null, named: true } : result; continue; }
       if (RESULT[t.w]) { result = { word: t.w, of: a === 'for' || ['my', 'the', 'a'].includes(a) || PUTT.has(b) ? cur : null }; continue; } // "for par" is the score only when that putt went in last
     }
     const told = putts.filter(p => p.from != null || p.leave != null || p.made != null);
@@ -120,7 +124,7 @@
       told.forEach((p, k) => { if (k < count - 1) p.made = false; }); if (told[count - 1].made === false) return null; told[count - 1].made = true;
     }
     told.forEach((p, k) => { if (k < told.length - 1 && p.made == null) p.made = false; delete p.ahead; });
-    const end = told[told.length - 1], score = result && (!result.of || count != null || result.of === end && end.made === true) ? result.word : null;
+    const end = told[told.length - 1], score = result && (result.named ? end.made === true : !result.of || count != null || result.of === end && end.made === true) ? result.word : null;
     return { putts: told, ...(score ? { result: score } : {}) };
   }
 
