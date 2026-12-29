@@ -83,3 +83,14 @@ run([
   ['driver 240 > two putts > 7 iron 165', '1 Driver 240, P2 + 2 7 Iron 165 @2'],
   ['two putts > 7 iron 165', '1 P2 + 2 7 Iron 165 @2'],
 ]);
+
+// 4. "No" and the left-out shot in one breath score the hole as "no" and then the shot do.
+const NO = '1 Driver 240, Gap Wedge 60, P2, score 4 @2';
+run([
+  ['driver 240 > two putts > no gap wedge 60', NO],
+  ['driver 240 > two putts > no, gap wedge 60', NO],
+  ['driver 240 > two putts > no I hit gap wedge 60', NO],
+  ['driver 240 > two putts > no > gap wedge 60', NO],
+  ['driver 240 > two putts > no gap wedge 60 > 7 iron 165', '1 Driver 240, Gap Wedge 60, P2, score 4 + 2 7 Iron 165 @2'],
+  ['driver 240 > two putts > no gap wedge 60 > undo', CLUBS + ' @1'],
+]);

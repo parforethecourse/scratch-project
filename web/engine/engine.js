@@ -110,6 +110,16 @@
       countWords = /\b(?:two|three|four|five|six|[2-6])\s+(?:shots?|strokes?|swings?)\b/i.test(text) && !/\b(?:in|total|all)\b/i.test(text);
       let frame = EV.check(A.analyze(text));
 
+      // Round day 2026-12-29: "no gap wedge 60" to "Birdie, 3 on hole 1 ... Is that right?" is "no" and then the shot that was left out,
+      // in one breath. It is heard as the two, so it scores the hole the same way.
+      if (pending && pending.question.reason === 'auto_score' && pending.version === card.version && frame.leadingDeny && (frame.shots.length || frame.chips.length || frame.chipMentions.length || frame.penalties.length) && !frame.putts.length && !frame.results.length && !frame.holes.length) {
+        const m = /^\s*(?:no|nope|nah|wrong|not quite|that's wrong)\b[\s,.!]*(?:i\s+(?:also\s+)?(?:hit|had)\s+(?:a\s+|my\s+)?|(?:you\s+)?(?:missed|forgot)\s+(?:my\s+|a\s+|the\s+)?)?(.+)$/i.exec(text);
+        if (m && m[1].trim()) {
+          const { cursorAtCapture, ...rest } = c, no = await turn({ ...c, id: c.id + 'n', text: 'no' });
+          if (no.kind === 'read' && no.reason === 'cancelled' && leftOut === card.cursor) { const then = await turn({ ...rest, id: c.id + '~', text: m[1], promptId: null }); return { ...then, say: then.say }; }
+          return no;
+        }
+      }
       { const r = await asideFirst(frame, text, c, card); if (r) return r; }
       { const r = await afterAuto(frame, text, c, card); if (r) return r; }
       // "Was that a mulligan?" was never answered and the hole is being finished: both strokes were hit, so both count, and the
