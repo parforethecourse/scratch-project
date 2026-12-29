@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirPods and phone-in-the-bag test</title>
+<style>
+  body { font: 17px/1.45 system-ui, sans-serif; margin: 0; padding: 14px; max-width: 760px; color: #1d2a22; background: #f6f8f5; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 14px 0 6px; }
+  .box { background: #fff; border: 1px solid #dfe6e0; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .sheet ol { margin: 4px 0 0; padding-left: 22px; } .sheet li { margin: 3px 0; }
+  .note { color: #55645a; font-size: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  button { padding: 14px 16px; font-size: 17px; border-radius: 10px; border: 1px solid #2f6b45; background: #2f6b45; color: #fff; }
+  button.secondary { background: #fff; color: #2f6b45; } button.on { outline: 3px solid #f0b400; }
+  button:disabled { opacity: .45; }
+  #state { font-size: 22px; font-weight: 700; padding: 12px; border-radius: 10px; background: #fff; border: 2px solid #dfe6e0; text-align: center; }
+  #state.listening { background: #e7f6ea; border-color: #2f6b45; } #state.error { background: #fdecea; border-color: #b3261e; }
+  #log { font: 15px/1.35 ui-monospace, Menlo, monospace; background: #111; color: #e8f0ea; border-radius: 10px; padding: 10px; min-height: 260px; max-height: 60vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+  #log .click { color: #ffd54a; font-weight: 700; } #log .err { color: #ff8a80; font-weight: 700; } #log .heard { color: #9be7a4; font-weight: 700; } #log .page { color: #90caf9; }
+  #recs audio { width: 100%; margin: 4px 0; }
+  select { padding: 10px; font-size: 16px; border-radius: 8px; }
+  #bag { position: fixed; inset: 0; background: #000; color: #333; display: none; z-index: 10; align-items: center; justify-content: center; flex-direction: column; text-align: center; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #bag.show { display: flex; } #bag .big { font-size: 60px; color: #1b1b1b; } #bag .hint { color: #3a3a3a; margin-top: 12px; }
+  #bag .bar { width: 60%; height: 6px; background: #151515; border-radius: 3px; margin-top: 18px; overflow: hidden; } #bag .bar i { display: block; height: 100%; width: 0; background: #2f6b45; }
+</style>
+</head>
+<body>
+<h1>AirPods and phone-in-the-bag test</h1>
+<p class="note">A test page, not a feature. It does not load or touch any round: nothing here reads or writes the sandbox's saved data, and
+the log lives only in this page. Recordings stay on the phone, in this page, and are deleted when you tap End test or close the page.
+Way A uses the phone's own speech recognition, the same one the sandbox uses now. Way B only records and plays back; nothing is sent anywhere.</p>
+
+<div class="box sheet">
+  <b>Test sheet (about 5 minutes)</b>
+  <ol>
+    <li>Phone in hand, screen on: click, say "driver 240", click.</li>
+    <li>Same, 10 times in a row. How many worked?</li>
+    <li>Bag screen on, phone in the bag, walk 5 minutes, then repeat.</li>
+    <li>Lock the phone, then repeat.</li>
+    <li>Take a call or play music, come back, then repeat.</li>
+  </ol>
+  <p class="note" style="margin:6px 0 0">Then tap <b>Copy log</b> and send it. Do the sheet once with Way A and once with Way B if you have time.
+  "Click" means one press on the AirPods stem (or the play/pause button on any headphones).</p>
+</div>
+
+<div class="box">
+  <div class="row">
+    <button id="start">Start</button>
+    <button id="wayA" class="secondary">Way A: speech recognition</button>
+    <button id="wayB" class="secondary">Way B: record only</button>
+  </div>
+  <div class="row">
+    <label class="note">Audio session
+      <select id="session"><option value="">leave as is</option><option value="play-and-record">play-and-record</option><option value="playback">playback</option></select></label>
+    <label class="note">Quiet loop <select id="loopOn"><option value="1">on</option><option value="0">off</option></select></label>
+  </div>
+  <p class="note" id="loopNote">iPhone sends headphone clicks only to the page that is playing audio, so after Start a very quiet sound plays in a loop.
+  You should hear nothing or almost nothing. It stops when the test ends. Set Quiet loop to off before Start to test without it.</p>
+  <div id="state">Not started</div>
+  <div class="row">
+    <button id="click" class="secondary" disabled>On-screen click (no AirPods)</button>
+    <button id="bagOn" class="secondary" disabled>Bag screen</button>
+    <button id="end" class="secondary" disabled>End test</button>
+  </div>
+</div>
+
+<div class="box"><b>Recordings (Way B)</b><div id="recs" class="note">None yet.</div></div>
+
+<div class="row"><button id="copy">Copy log</button><button id="clearLog" class="secondary">Clear log</button></div>
+<div id="log"></div>
+<textarea id="copyArea" style="position:absolute;left:-9999px;top:0" aria-hidden="true"></textarea>
+
+<div id="bag" aria-label="Bag screen">
+  <div class="big" id="bagState">●</div>
+  <div class="hint">Bag screen. Buttons are locked.<br>Press and hold anywhere for 2 seconds to leave.</div>
+  <div class="bar"><i id="bagBar"></i></div>
+</div>
+
+<script src="listen.js?v=1229a"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const t0 = Date.now(), lines = [];
+  const stamp = () => { const d = new Date(), p = (n, k = 2) => String(n).padStart(k, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)} +${((Date.now() - t0) / 1000).toFixed(1)}s`; };
+  function log(text, kind) {
+    const line = `${stamp()}  ${text}`; lines.push(line);
+    const div = document.createElement('div'); if (kind) div.className = kind; div.textContent = line; $('log').appendChild(div); $('log').scrollTop = $('log').scrollHeight;
+  }
+  const err = (where, e) => log(`ERROR ${where}: ${e && (e.name || '')} ${e && (e.message || e.error || e)}`.trim(), 'err');
+
+  // ------------------------------------------------------------------ what this phone has
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const has = { mediaSession: 'mediaSession' in navigator, wakeLock: 'wakeLock' in navigator, speech: !!SR, recorder: typeof MediaRecorder !== 'undefined', audioSession: 'audioSession' in navigator,
+    standalone: !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) };
+  log(`page loaded. ${navigator.userAgent}`, 'page');
+  log(`has: ${Object.entries(has).map(([k, v]) => `${k}=${v ? 'yes' : 'no'}`).join(' ')}`, 'page');
+
+  // ------------------------------------------------------------------ tones, so he never has to look
+  let ctx = null;
+  function tone(kind) {
+    const plan = { listening: [[660, 0.12], [880, 0.16]], stopped: [[520, 0.12], [390, 0.2]], error: [[220, 0.18], [0, 0.08], [220, 0.18], [0, 0.08], [220, 0.3]] }[kind];
+    try {
+      if (!ctx) return log(`tone ${kind}: no audio context`, 'err');
+      if (ctx.state !== 'running') { log(`tone ${kind}: audio context is ${ctx.state}, resuming`, 'page'); ctx.resume().catch(e => err('audio context resume', e)); }
+      let at = ctx.currentTime + 0.02;
+      for (const [hz, len] of plan) {
+        if (hz) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.5, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + len); o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len + 0.02); }
+        at += len;
+      }
+      log(`tone: ${kind}`);
+    } catch (e) { err(`tone ${kind}`, e); }
+  }
+
+  // ------------------------------------------------------------------ the quiet loop
+  /** One second of a very faint 200 Hz hum, as a WAV made here: nothing is downloaded. */
+  function quietWav() {
+    const rate = 22050, n = rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * 200 * i / rate) * 12), true); // about 0.04% of full scale
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  let loop = null, loopUrl = null;
+  function startLoop() {
+    loopUrl = quietWav(); loop = new Audio(loopUrl); loop.loop = true; loop.setAttribute('playsinline', '');
+    for (const ev of ['play', 'playing', 'pause', 'ended', 'stalled', 'suspend', 'waiting']) loop.addEventListener(ev, () => log(`quiet loop: ${ev}`, 'page'));
+    return loop.play().then(() => log('quiet loop playing'), e => err('quiet loop play', e));
+  }
+
+  // ------------------------------------------------------------------ headphone controls
+  const ACTIONS = ['play', 'pause', 'stop', 'nexttrack', 'previoustrack', 'seekforward', 'seekbackward', 'togglemicrophone', 'hangup'];
+  const TOGGLE = new Set(['play', 'pause', 'togglemicrophone']);
+  function setupControls() {
+    if (!has.mediaSession) return log('no navigator.mediaSession on this phone', 'err');
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Scratch AirPods test', artist: 'The Scratch Project' }); } catch (e) { err('media metadata', e); }
+    const ok = [], no = [];
+    for (const a of ACTIONS) {
+      try { navigator.mediaSession.setActionHandler(a, (d) => { log(`CLICK received: ${a}${d && d.action && d.action !== a ? ' (' + d.action + ')' : ''}`, 'click'); if (TOGGLE.has(a)) toggle(`headphones ${a}`); }); ok.push(a); }
+      catch (e) { no.push(a); }
+    }
+    log(`headphone controls set: ${ok.join(', ') || 'none'}${no.length ? `; not supported: ${no.join(', ')}` : ''}`);
+    setPlaying();
+  }
+  /** Keep telling the phone this page is playing, so a click is always a play/pause for it. */
+  function setPlaying() { try { navigator.mediaSession.playbackState = 'playing'; } catch (_) {} if (loop && loop.paused && running) loop.play().catch(e => err('quiet loop play again', e)); }
+
+  // ------------------------------------------------------------------ keep the screen on
+  let lock = null;
+  async function wake() {
+    if (!has.wakeLock) return log('no screen wake lock on this phone', 'err');
+    try { lock = await navigator.wakeLock.request('screen'); log('screen wake lock on'); lock.addEventListener('release', () => log('screen wake lock released', 'page')); }
+    catch (e) { err('screen wake lock', e); }
+  }
+
+  // ------------------------------------------------------------------ listening between clicks
+  let running = false, way = 'A', listening = false, rec = null, recStream = null, recorder = null, chunks = [], recs = [];
+  function show(text, cls) { $('state').textContent = text; $('state').className = cls || ''; $('bagState').style.color = cls === 'listening' ? '#1f4d2e' : cls === 'error' ? '#5a1a16' : '#1b1b1b'; }
+  function toggle(from) {
+    if (!running) return log(`click from ${from} ignored: test not started`);
+    if (listening) stop(from); else begin(from);
+  }
+  async function begin(from) {
+    listening = true; show(`Listening (way ${way})`, 'listening'); log(`mic ON (way ${way}, from ${from})`);
+    if (way === 'A') {
+      if (!SR) { listening = false; tone('error'); show('No speech recognition', 'error'); return log('no speech recognition on this phone', 'err'); }
+      try {
+        rec = ScratchVoice.listen.capture({
+          create: () => { const r = new SR(); r.lang = 'en-US'; r.onstart = () => log('speech recognition started'); r.onaudiostart = () => log('speech recognition: audio started'); return r; },
+          silenceMs: null, maxMs: 60000,
+          onPartial: (t) => show(`Listening: ${t}`, 'listening'),
+          onText: (text) => { log(`WORDS heard: "${text}"`, 'heard'); },
+          onEnd: () => { log('no words heard', 'err'); tone('error'); },
+          onError: (code) => { log(`ERROR speech recognition: ${code}`, 'err'); tone('error'); listening = false; rec = null; show(`Error: ${code}`, 'error'); }
+        });
+        tone('listening');
+      } catch (e) { err('speech recognition start', e); tone('error'); listening = false; show('Error', 'error'); }
+    } else {
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true }); log(`mic stream open: ${recStream.getAudioTracks().map(t => t.label || 'microphone').join(', ')}`);
+        recStream.getAudioTracks().forEach(t => { t.onmute = () => log('mic track muted', 'page'); t.onunmute = () => log('mic track unmuted', 'page'); t.onended = () => log('mic track ended', 'page'); });
+        chunks = []; recorder = new MediaRecorder(recStream); recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        recorder.onerror = (e) => err('recorder', e.error || e); recorder.start(); tone('listening');
+      } catch (e) { err('mic for recording', e); tone('error'); listening = false; show('Error: no mic', 'error'); if (recStream) recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+    }
+    setPlaying();
+  }
+  function stop(from) {
+    listening = false; log(`mic OFF (way ${way}, from ${from})`); show(`Stopped. Click to listen (way ${way}).`);
+    if (way === 'A' && rec) { rec.finish(); rec = null; tone('stopped'); }
+    if (way === 'B' && recorder) {
+      const r = recorder, s = recStream; recorder = null; recStream = null;
+      r.onstop = () => {
+        s.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: r.mimeType || 'audio/mp4' }), url = URL.createObjectURL(blob), n = recs.length + 1;
+        recs.push(url); log(`recording ${n} kept: ${(blob.size / 1024).toFixed(1)} KB`, blob.size > 2000 ? 'heard' : 'err'); if (blob.size <= 2000) tone('error'); else tone('stopped');
+        if (n === 1) $('recs').textContent = ''; const a = document.createElement('audio'); a.controls = true; a.src = url; const l = document.createElement('div'); l.textContent = `Recording ${n} at ${stamp()}`; $('recs').append(l, a);
+      };
+      try { r.stop(); } catch (e) { err('recorder stop', e); }
+    }
+    setPlaying();
+  }
+
+  // ------------------------------------------------------------------ the buttons
+  function pick(w) { if (listening) stop('switching way'); way = w; $('wayA').classList.toggle('on', w === 'A'); $('wayB').classList.toggle('on', w === 'B'); log(`way ${w} chosen`); if (running) show(`Ready. Click to listen (way ${w}).`); }
+  $('wayA').onclick = () => pick('A'); $('wayB').onclick = () => pick('B'); pick('A');
+  $('start').onclick = async () => {
+    if (running) return;
+    log('Start tapped');
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.onstatechange = () => log(`audio context: ${ctx.state}`, 'page'); await ctx.resume(); } catch (e) { err('audio context', e); }
+    const type = $('session').value; if (type && has.audioSession) { try { navigator.audioSession.type = type; log(`audio session set to ${type}`); } catch (e) { err('audio session', e); } } else log(`audio session: ${has.audioSession ? navigator.audioSession.type + ' (left as is)' : 'not on this phone'}`);
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); log('microphone allowed'); s.getTracks().forEach(t => t.stop()); log('mic closed until the first click'); } catch (e) { err('microphone permission', e); }
+    if ($('loopOn').value === '1') await startLoop(); else log('quiet loop off');
+    setupControls(); await wake();
+    running = true; ['click', 'bagOn', 'end'].forEach(id => { $(id).disabled = false; }); $('start').disabled = true;
+    show(`Ready. Click to listen (way ${way}).`); tone('stopped');
+  };
+  $('click').onclick = () => { log('CLICK received: on-screen button', 'click'); toggle('on-screen button'); };
+  $('end').onclick = () => end('End test');
+  function end(why) {
+    if (!running) return; if (listening) stop(why); running = false; log(`test ended (${why})`);
+    if (has.mediaSession) for (const a of ACTIONS) { try { navigator.mediaSession.setActionHandler(a, null); } catch (_) {} }
+    if (loop) { loop.pause(); loop.removeAttribute('src'); loop.load(); loop = null; } if (loopUrl) { URL.revokeObjectURL(loopUrl); loopUrl = null; }
+    if (lock) { lock.release().catch(() => {}); lock = null; }
+    recs.forEach(u => URL.revokeObjectURL(u)); if (recs.length) log(`${recs.length} recording${recs.length > 1 ? 's' : ''} deleted`); recs = []; $('recs').textContent = 'None yet.';
+    if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+    ['click', 'bagOn', 'end'].forEach(id => { $(id).disabled = true; }); $('start').disabled = false; show('Test ended');
+  }
+
+  // ------------------------------------------------------------------ the bag screen: dark, every button locked, long press to leave
+  let hold = null, held = 0;
+  $('bagOn').onclick = () => { $('bag').classList.add('show'); log('bag screen on'); };
+  const bag = $('bag');
+  const down = (e) => { e.preventDefault(); const at = Date.now(); clearInterval(hold); hold = setInterval(() => { held = Date.now() - at; $('bagBar').style.width = Math.min(100, held / 20) + '%'; if (held >= 2000) { clearInterval(hold); bag.classList.remove('show'); $('bagBar').style.width = '0'; log('bag screen off (long press)'); } }, 50); };
+  const up = (e) => { e.preventDefault(); clearInterval(hold); if (held && held < 2000) log('bag screen: touch ignored'); held = 0; $('bagBar').style.width = '0'; };
+  bag.addEventListener('touchstart', down, { passive: false }); bag.addEventListener('touchend', up, { passive: false }); bag.addEventListener('touchcancel', up, { passive: false });
+  bag.addEventListener('mousedown', down); bag.addEventListener('mouseup', up); bag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+
+  // ------------------------------------------------------------------ what the phone does to the page
+  document.addEventListener('visibilitychange', () => { log(`page ${document.visibilityState === 'hidden' ? 'HIDDEN (screen locked or app switched)' : 'visible again'}`, 'page'); if (document.visibilityState === 'visible' && running) { if (!lock) wake(); setPlaying(); } });
+  window.addEventListener('pagehide', () => log('pagehide', 'page')); window.addEventListener('pageshow', () => log('pageshow', 'page'));
+  document.addEventListener('freeze', () => log('page frozen', 'page')); document.addEventListener('resume', () => log('page resumed', 'page'));
+  window.addEventListener('blur', () => log('window lost focus', 'page')); window.addEventListener('focus', () => log('window has focus', 'page'));
+  window.addEventListener('error', (e) => err('page', e.message || e)); window.addEventListener('unhandledrejection', (e) => err('promise', e.reason));
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => log('audio devices changed (AirPods in or out?)', 'page'));
+  window.addEventListener('beforeunload', () => { recs.forEach(u => URL.revokeObjectURL(u)); });
+
+  // ------------------------------------------------------------------ copy the log
+  $('copy').onclick = async () => {
+    const text = lines.join('\n');
+    try { await navigator.clipboard.writeText(text); log(`log copied (${lines.length} lines)`); return; } catch (_) {}
+    const ta = $('copyArea'); ta.value = text; ta.focus(); ta.select(); try { document.execCommand('copy'); log(`log copied (${lines.length} lines)`); } catch (e) { err('copy log', e); }
+  };
+  $('clearLog').onclick = () => { lines.length = 0; $('log').textContent = ''; log('log cleared'); };
+})();
+</script>
+</body>
+</html>
