@@ -236,7 +236,7 @@
       const a = hit[k - 1], b = hit[k]; if (b.type !== 'putt' || b.from == null || b.fromGuess || a.made === true || a.holed) continue;
       const left = a.type === 'putt' ? (a.leaveGuess ? null : a.leave) : a.pinFtGuess ? null : a.pinFt; if (left == null) continue;
       const big = Math.max(left, b.from), slack = a.type === 'putt' ? Math.max(2, 0.4 * big) : Math.max(3, 0.5 * big);
-      if (Math.abs(left - b.from) > slack) return { left, from: b.from };
+      if (Math.abs(left - b.from) > slack) return { left, from: b.from, a: a.id, b: b.id };
     }
     return null;
   }

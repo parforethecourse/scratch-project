@@ -15,10 +15,14 @@ run([
   // a real approach still stops where it was said to
   ['driver 240 > gap wedge 60 to 20 feet > two putts', '1 Driver 240, Gap Wedge 60 pinFt=20, P2 [from=20 made=false inferred=true / made=true], score 4 @2'],
   [S + '20 feet', CLUBS + ' pinFt=20 @1'],
-  // distances that cannot both be right: nothing is saved
-  [S + 'first putt from 20 feet left it 6 feet then tapped in from 2', CLUBS + ' @1'],
-  ['driver 240 > gap wedge 60 to 20 feet > made it from 3', CLUBS + ' pinFt=20 @1'],
-  ['driver 240 > 7 iron > 20 feet then made it from 3', '1 Driver 240, 7 Iron @1'],
+  // distances that cannot both be right: the putts are kept without either distance, and the hole waits for its score
+  [S + 'first putt from 20 feet left it 6 feet then tapped in from 2', CLUBS + ', P2 [from=20 made=false / made=true] @1'],
+  [S + 'first putt from 20 feet left it 6 feet then tapped in from 2 > yes', CLUBS + ', P2 [from=20 made=false / made=true] @1'],
+  [S + 'first putt from 20 feet left it 6 feet then tapped in from 2 > 7 iron 165', CLUBS + ', P2 [from=20 made=false / made=true] + 2 7 Iron 165 @2'],
+  ['driver 240 > gap wedge 60 to 20 feet > made it from 3', CLUBS + ' pinFt=20, P1 [made=true] @1'],
+  // with a shot left out the yards fall short, and it is still two putts: the count is asked about
+  ['driver 240 > 7 iron > 20 feet then made it from 3', '1 Driver 240, 7 Iron, P2 [from=20 made=false / from=3 made=true], score 4 @2'],
+  ['driver 240 > 15 feet then made it from 3 > 7 iron 170', '1 Driver 240, P2 [from=15 made=false / from=3 made=true] + 2 7 Iron 170 @2'],
   ['driver 240 > gap wedge 60 to 20 feet > two putts from 22 and 3', '1 Driver 240, Gap Wedge 60 pinFt=20, P2 [from=22 made=false / from=3 made=true], score 4 @2'],
 ]);
 
@@ -108,3 +112,40 @@ run([
   ['driver 240 > two putts > RELOAD > gap wedge 60', '1 Driver 240, P2, waiting Gap Wedge @1', true],
   ['driver 300 > made a 12 footer > RELOAD > 7 iron 165', '1 Driver 300, P1 [from=12 made=true], score 2 + 2 7 Iron 165 @2'],
 ]);
+
+// Four holes in a row, every question ignored, reloads at random: every saved hole checked against what was played, and against the
+// same memos with no reload. No stroke on the wrong hole, and no score that is not the number of strokes played.
+test('400 four-hole stretches with every question ignored and random reloads', async () => {
+  let seed = 1229; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, pick = (a) => a[Math.floor(rnd() * a.length)];
+  const PLAY = { 1: [['driver 240', 'gap wedge 60'], ['3 wood 210', 'gap wedge 90'], ['driver 220', 'sand wedge 50', 'lob wedge 30']], 2: [['7 iron 170'], ['6 iron 172'], ['8 iron 140', 'lob wedge 30']],
+    3: [['driver 230', 'gap wedge 60'], ['3 wood 200', 'pitching wedge 90'], ['driver 250', 'lob wedge 40']], 4: [['driver 250', '5 wood 180', 'lob wedge 30'], ['driver 240', '3 wood 200', 'sand wedge 20'], ['driver 260', '4 iron 170', 'gap wedge 30']] };
+  const name = (s) => s.replace(/\s\d+$/, '').replace(/\b[a-z]/g, m => m.toUpperCase()), yd = (s) => Number(/\d+$/.exec(s)[0]);
+  const ONE = [([a]) => `one putt from ${a} feet`, ([a]) => `made a ${a} footer to end the hole`];
+  const TWO = [([a, b]) => `2 putts, first from ${a} feet then made a ${b}' to end the hole`, ([a, b]) => `first putt from ${a} feet made the next one from ${b}`, ([a, b]) => `${a} feet then made it from ${b}`,
+    ([a, b]) => `two putts from ${a} and ${b}`, ([a, b]) => `two putts from ${a} ${b}`, ([a, b]) => `missed from ${a} feet and knocked in the ${b} footer`, ([a, b]) => `two putts, missed from ${a}, made from ${b}`];
+  const THREE = [([a, b, c]) => `${a} footer then ${b} feet then tapped in from ${c} feet`, ([a, b, c]) => `three putts from ${a} ${b} and ${c}`, ([a, b, c]) => `three putts from ${a}, ${b} and ${c}`, ([a, b, c]) => `missed from ${a} missed from ${b} made from ${c}`];
+  const bad = [], differ = [], known = []; let scored = 0, holes = 0;
+  for (let i = 0; i < 400; i++) {
+    const turns = [], want = {};
+    for (const h of [1, 2, 3, 4]) {
+      const all = pick(PLAY[h]), k = all.length > 1 && rnd() < 0.2 ? 1 + Math.floor(rnd() * (all.length - 1)) : -1, told = all.filter((s, j) => j !== k || yd(s) < 40), gone = all.length - told.length ? yd(all[k]) : 0;
+      const p = pick([1, 2, 2, 2, 3]), d = [pick([12, 15, 20, 30, 40]), pick([4, 5, 6, 8]), pick([1, 2, 3])].slice(0, p); if (p === 2) d[1] = pick([2, 3, 4]);
+      for (const s of told) { turns.push(s); if (rnd() < 0.15) turns.push('RELOAD'); }
+      turns.push(pick(p === 1 ? ONE : p === 2 ? TWO : THREE)(d)); if (rnd() < 0.25) turns.push('RELOAD');
+      want[h] = { shots: all.map(s => `${name(s)} ${yd(s)}`), told: told.map(s => `${name(s)} ${yd(s)}`), strokes: all.length + p, d, gone };
+    }
+    const x = (await go(turns)).at(-1), y = (await go(turns.filter(t => t !== 'RELOAD'))).at(-1);
+    for (const h of [1, 2, 3, 4]) {
+      const w = want[h], got = x.card.holeData[h], acts = (got.acts || []).filter(a => a.status === 'counted'), sw = acts.filter(a => a.type === 'swing').map(a => `${a.club} ${a.total}`);
+      holes++; if (got.score != null) scored++;
+      const foreign = sw.filter(s => !w.shots.includes(s)), P = acts.filter(a => a.type === 'putt');
+      if (foreign.length) bad.push(`${turns.join(' > ')}: hole ${h} has ${foreign}`);
+      // Known limit (docs/Green-Recap.md): a left-out shot of 26 to 50 yards at par or worse is saved with "say undo if you left out a chip".
+      if (got.score != null && got.score !== w.strokes) (w.gone && w.gone <= 50 && got.score === w.strokes - 1 ? known : bad).push(`${turns.join(' > ')}: hole ${h} saved ${got.score}, played ${w.strokes}`);
+      if (P.some((a, j) => a.from != null && a.from !== w.d[j])) bad.push(`${turns.join(' > ')}: hole ${h} putts ${P.map(a => a.from)}`);
+      if (show({ holeData: { [h]: got } }) !== show({ holeData: { [h]: y.card.holeData[h] } })) differ.push(`${turns.join(' > ')}: hole ${h}`);
+    }
+  }
+  console.log(`# ${holes} holes, ${scored} scored, ${differ.length} differ from the same memos without a reload, ${known.length} saved one short after a left-out shot of 26 to 50 yards (known limit)`);
+  assert.deepEqual(bad, []);
+});

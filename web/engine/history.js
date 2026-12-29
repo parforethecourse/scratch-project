@@ -86,7 +86,7 @@
       if (a.type !== 'putt') return;
       if (a.fromGuess) { delete a.from; delete a.fromGuess; }
       if (a.madeGuess) { delete a.made; delete a.madeGuess; }
-      if (a.from == null && p) { const v = p.type === 'putt' ? p.leave : p.pinFt; if (v != null) { a.from = v; a.fromGuess = true; } }
+      if (a.from == null && p && !a.doubt) { const v = p.type === 'putt' ? p.leave : p.pinFt; if (v != null) { a.from = v; a.fromGuess = true; } } // doubt: its distance clashed with the one before, so none is guessed
       const next = live[k + 1];
       if (a.made == null && next && next.type === 'putt') { a.made = false; a.madeGuess = true; }
       if (a.made == null && !next && a.stated) { a.made = true; a.madeGuess = true; }
