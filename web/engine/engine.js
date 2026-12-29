@@ -382,7 +382,12 @@
     async function green(text, card, c, measured) {
       if (card.complete || !card.cursor || c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return null;
       const h = card.holeData[card.cursor], acts = H.actsOf(h), hit = H.counted(acts), last = hit[hit.length - 1]; if (H.waiting(acts)) return null;
-      const told = PU.read(text, { last: !last ? null : last.type === 'putt' ? 'putt' : last.lie === 'green' || last.pinFt != null ? 'green' : 'other' }); if (!told) return null;
+      const lie = !last ? null : last.type === 'putt' ? 'putt' : last.lie === 'green' || last.pinFt != null ? 'green' : 'other';
+      let told = PU.read(text, { last: lie });
+      // Round day 2026-12-29: "20 footer then 6 feet then tapped in from 2 feet" after driver 240 and gap wedge 60 on a 300-yard
+      // hole. The yards told reach the hole, so the ball is on the green and those are putts, not where the wedge stopped.
+      if (!told && lie === 'other' && reached(h, hit)) { const g = PU.read(text, { last: 'green' }); if (g && g.putts.length >= 2 && g.putts[0].from != null && !g.putts[0].onto) told = g; }
+      if (!told) return null;
       if (told.unclear) return out('read', 'putts_unclear', `You said ${told.count} putt${told.count > 1 ? 's' : ''}, but the last one missed. Nothing saved. How many putts was it?`);
       const same = last && last.type === 'putt' && last.made == null && /^(?:(?:and|then|so|i|just|but)\s+)*(?:made|missed|holed|drained|sank)\s+(?:it|that)\b/i.test(text.trim()); // the putt just told, not another
       if (measured && !same && told.ahead == null && !told.putts.some(p => p.from != null || p.leave != null)) return null; // no distance in it: the ordinary rules go first
@@ -418,6 +423,14 @@
       if (!told.result || first.kind !== 'commit' || !first.card) return first;
       const { cursorAtCapture, ...rest } = c, score = await fresh(EV.check(A.analyze(told.result)), told.result, { ...rest, id: c.id + '+' }, first.card);
       return { ...score, say: [first.say, score.say].filter(Boolean).join(' '), card: score.card || first.card };
+    }
+
+    /** The yards told add up to about the length of the hole: every stroke so far is a swing with its distance, and no putt yet. */
+    function reached(h, hit) {
+      if (h.yards == null || !hit.length || hit.some(a => a.type === 'putt' || a.type === 'chip')) return false;
+      const sw = hit.filter(a => a.type !== 'penalty'); if (!sw.length || sw.some(a => a.type !== 'swing' || a.total == null)) return false;
+      const gap = h.yards - sw.reduce((t, a) => t + (a.unit === 'm' ? a.total * 1.094 : a.total), 0);
+      return gap <= 30 && gap >= -60;
     }
 
     /** The open hole told over again, every stroke in order and nothing new: a recap, not the same strokes hit twice. */
@@ -621,6 +634,10 @@
         const had = new Set(H.actsOf(card.holeData[ch.hole]).map(a => a.id)), all = H.actsOf(then.holeData[ch.hole]); if (!all.some(a => a.type === 'putt' && !had.has(a.id))) continue;
         const on = new Set(all.flatMap(a => [a.from, a.made === true ? null : a.leave, a.pinFt, a.total])), lost = PU.feet(HE.repair(String(c.text), card)).filter(n => !on.has(n));
         if (lost.length) return { ...out('read', 'distance_unplaced', `I couldn't place ${lost.join(' and ')} feet, so I didn't save the putts. Say it like this: first from 20 feet, then made a 3 footer.`) };
+        // Round day 2026-12-29: one putt left 6 feet and the next was from 2, or the approach stopped 20 feet away and the first putt
+        // was from 3. They cannot both be right, so neither is saved.
+        const clash = PU.clash(H.counted(all));
+        if (clash) return { ...out('read', 'putts_clash', `You said ${clash.left} feet and then a putt from ${clash.from} feet, so I didn't save the putts. Say it like this: first from 20 feet, then made a 3 footer.`) };
       }
       if (d.keep != null) keepTracking.add(d.keep);
       if (d.kind === 'commit' || d.kind === 'pending_par') return commit(d, card, c, grants);

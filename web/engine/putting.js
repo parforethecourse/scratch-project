@@ -49,7 +49,7 @@
       if (FT.has(w[i])) { unit = 'ft'; i++; while (FT.has(w[i])) i++; if (w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half') { v += 0.5; i += 3; } }
       else if (INCH.has(w[i])) { unit = 'ft'; v = Math.max(0.1, Math.round(v / 1.2) / 10); i++; }
       const art = T.length > 0 && ['a', 'the', 'my', 'from'].includes(T[T.length - 1].w); if (T.length && T[T.length - 1].w === 'a') T.pop();
-      if (v === 1 && !unit && !PUTT.has(w[i])) { T.push({ w: 'one' }); continue; } // "the first one", not a distance
+      if (v === 1 && !unit && !PUTT.has(w[i]) && !(T.length && T[T.length - 1].w === 'from')) { T.push({ w: 'one' }); continue; } // "the first one", not a distance; "made it from 1" is
       T.push({ n: v, unit, art });
     }
     return T;
@@ -213,5 +213,20 @@
     const T = split(text); return T.filter((t, i) => t.n != null && t.n <= MAX_FT && (t.unit || t.n <= 60 && T[i - 1] && T[i - 1].w === 'from' && !/^(?:yards?|yds?|out)$/.test((T[i + 1] && T[i + 1].w) || ''))).map(t => t.n);
   }
 
-  return Object.freeze({ read, apply, stats, count, feet });
+  /**
+   * Two distances that cannot both be right (round day 2026-12-29): where a stroke stopped (a putt's leave, an approach's pinFt) and
+   * where the putt after it was hit from. Putts are read to within 2 feet or 40%, an approach from the fairway to within 3 feet or half.
+   * A distance that was only guessed is not checked. Null when they agree.
+   */
+  function clash(hit) {
+    for (let k = 1; k < hit.length; k++) {
+      const a = hit[k - 1], b = hit[k]; if (b.type !== 'putt' || b.from == null || b.fromGuess || a.made === true || a.holed) continue;
+      const left = a.type === 'putt' ? (a.leaveGuess ? null : a.leave) : a.pinFtGuess ? null : a.pinFt; if (left == null) continue;
+      const big = Math.max(left, b.from), slack = a.type === 'putt' ? Math.max(2, 0.4 * big) : Math.max(3, 0.5 * big);
+      if (Math.abs(left - b.from) > slack) return { left, from: b.from };
+    }
+    return null;
+  }
+
+  return Object.freeze({ read, apply, stats, count, feet, clash });
 });
