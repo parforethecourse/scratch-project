@@ -86,7 +86,7 @@
       if (a.type !== 'putt') return;
       if (a.fromGuess) { delete a.from; delete a.fromGuess; }
       if (a.madeGuess) { delete a.made; delete a.madeGuess; }
-      if (a.from == null && p) { const v = p.type === 'putt' ? p.leave : p.pinFt; if (v != null) { a.from = v; a.fromGuess = true; } }
+      if (a.from == null && p && !a.doubt) { const v = p.type === 'putt' ? p.leave : p.pinFt; if (v != null) { a.from = v; a.fromGuess = true; } } // doubt: its distance clashed with the one before, so none is guessed
       const next = live[k + 1];
       if (a.made == null && next && next.type === 'putt') { a.made = false; a.madeGuess = true; }
       if (a.made == null && !next && a.stated) { a.made = true; a.madeGuess = true; }
@@ -239,7 +239,7 @@
       if (!a || typeof a.id !== 'string' || !a.id || ids.has(a.id)) return 'act_id';
       ids.add(a.id);
       if (!TYPES.includes(a.type) || !['counted', 'replay', 'unresolved', 'announced'].includes(a.status) || (a.type === 'mulligan') !== (a.status === 'announced')) return 'act_type';
-      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally', 'words'].includes(a.why)) return 'act_why';
+      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally', 'words', 'which'].includes(a.why)) return 'act_why'; // which: kept aside, its hole not known yet
       if (!(a.club == null || typeof a.club === 'string')) return 'shot';
       if (a.total != null && !(a.total > 0 && a.total < 1000)) return 'shot';
     }

@@ -27,18 +27,23 @@
   .tools input { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; width: 9em; }
   .tools button { padding: 8px 12px; font-size: 14px; }
   select { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; background: #fff; color: inherit; }
-  #setup, #now, #putting { background: #fff; border: 1px solid #dfe6e0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  #setup, #now, #putting, #report { background: #fff; border: 1px solid #dfe6e0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
   #yesno { display: flex; gap: 8px; margin: 10px 0; } #yesno[hidden] { display: none; } #yesno button { flex: 1; padding: 14px; font-size: 18px; }
   #setup[hidden] { display: none; }
   #now b { font-size: 18px; } #now ol { margin: 6px 0 0; padding-left: 22px; } #now .none { color: #55645a; margin: 6px 0 0; }
   .wide { overflow-x: auto; } .wide th:first-child { position: sticky; left: 0; background: #fff; }
   #putting h2 { font-size: 16px; margin: 0 0 6px; } #putting table { margin: 0; } #putting td.pct { font-weight: 600; } #putting p { margin: 8px 0 0; font-size: 14px; }
   details { margin: 8px 0; font-size: 14px; color: #3d4a41; }
+  #report h2, #putting h3 { font-size: 16px; margin: 0 0 6px; } #putting h3 { margin-top: 12px; } #report table { margin: 6px 0 0; }
+  #report .big { font-size: 22px; font-weight: 700; } #report dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0 0; font-size: 15px; }
+  #report dt { color: #55645a; } #report dd { margin: 0; font-weight: 600; } #report .why { font-weight: 400; color: #55645a; font-size: 13px; }
+  #report ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; } #report .ok { color: #2f6b45; margin: 6px 0 0; font-size: 14px; }
+  #report td:first-child, #putting td:first-child { text-align: left; }
 </style>
 </head>
 <body>
 <h1>Voice engine sandbox</h1>
-<p><b>Version: Dec 27, night</b></p>
+<p><b>Version: Dec 29, round day 2</b></p>
 <p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
 (<code>scratch.voice-engine.v1:sandbox</code>), rounds kept on this phone, and no AI. Speak or type what a golfer would say.</p>
 <form id="f">
@@ -64,9 +69,10 @@
 <details><summary>Phone test steps</summary>
 <ol>
   <li><b>Whole hole in one go:</b> tap <b>Speak</b>, tell the hole with pauses, tap <b>Done</b>. "Got a bogey there, hit my driver 230 fairway, 6 iron 185 in the bunker, splashed out, two putts."</li>
-  <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." Finish with the score.</li>
+  <li><b>Shot by shot:</b> tap <b>Speak</b> after each shot. "Fatted my 7 iron, short of the green." No score needed.</li>
   <li><b>Distances:</b> "driver 230", or just "driver" and then "I'm 85 yards out" at the ball: the hole's length does the rest.</li>
-  <li><b>Putts:</b> "First putt from 30 feet, left it 3 feet short", then "made it for par". Or all at once: "Two putts, 30 feet and 3 feet".</li>
+  <li><b>Finish the hole, then tell it once:</b> "2 putts, first from 20 feet, then made a 3 footer to end the hole." Your strokes are counted, the score is saved and it moves to the next hole. You don't say a score.</li>
+  <li><b>If it says "Is that right?"</b> a shot may be missing. Say "no", tell it the shot ("gap wedge 60"), and it counts again.</li>
   <li>Wrong? Say "undo that", or "make that a 6 iron" for the last club.</li>
   <li>Strokes that should not be there? Say "clear my strokes" or "clear that hole". Say "undo" to put them back.</li>
   <li>Tap <b>Hands-free</b> to have it listen again on its own after every reply.</li>
@@ -85,29 +91,31 @@
 </div>
 <div class="wide"><table id="card"></table></div>
 <div id="totals" style="margin:6px 0;font-weight:600"></div>
+<div id="report" aria-live="polite"></div>
 <div id="putting"></div>
 <div id="log"></div>
-<script src="vendor/double-metaphone.js?v=1227c"></script>
-<script src="lexicon.js?v=1227c"></script>
-<script src="sequence.js?v=1227c"></script>
-<script src="shots.js?v=1227c"></script>
-<script src="statements.js?v=1227c"></script>
-<script src="scope.js?v=1227c"></script>
-<script src="account.js?v=1227c"></script>
-<script src="analyze.js?v=1227c"></script>
-<script src="evidence.js?v=1227c"></script>
-<script src="history.js?v=1227c"></script>
-<script src="reducer.js?v=1227c"></script>
-<script src="speech.js?v=1227c"></script>
-<script src="delta.js?v=1227c"></script>
-<script src="decide.js?v=1227c"></script>
-<script src="proposal.js?v=1227c"></script>
-<script src="store.js?v=1227c"></script>
-<script src="hearing.js?v=1227c"></script>
-<script src="putting.js?v=1227c"></script>
-<script src="engine.js?v=1227c"></script>
-<script src="rounds.js?v=1227c"></script>
-<script src="listen.js?v=1227c"></script>
+<script src="vendor/double-metaphone.js?v=1229b"></script>
+<script src="lexicon.js?v=1229b"></script>
+<script src="sequence.js?v=1229b"></script>
+<script src="shots.js?v=1229b"></script>
+<script src="statements.js?v=1229b"></script>
+<script src="scope.js?v=1229b"></script>
+<script src="account.js?v=1229b"></script>
+<script src="analyze.js?v=1229b"></script>
+<script src="evidence.js?v=1229b"></script>
+<script src="history.js?v=1229b"></script>
+<script src="reducer.js?v=1229b"></script>
+<script src="speech.js?v=1229b"></script>
+<script src="delta.js?v=1229b"></script>
+<script src="decide.js?v=1229b"></script>
+<script src="proposal.js?v=1229b"></script>
+<script src="store.js?v=1229b"></script>
+<script src="hearing.js?v=1229b"></script>
+<script src="putting.js?v=1229b"></script>
+<script src="report.js?v=1229b"></script>
+<script src="engine.js?v=1229b"></script>
+<script src="rounds.js?v=1229b"></script>
+<script src="listen.js?v=1229b"></script>
 <script>
 (() => {
   const V = window.ScratchVoice, OWNER = 'sandbox';
@@ -116,7 +124,7 @@
   const store = V.store.browserStore();
   let engine, n = 0;
   const $ = (id) => document.getElementById(id);
-  function play(round) { ROUND = round.id; engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true }); $('log').textContent = ''; return draw(); }
+  function play(round) { ROUND = round.id; engine = V.engine.createEngine({ store, owner: OWNER, roundId: ROUND, requireArmedPrompt: true, autoScore: true }); $('log').textContent = ''; return draw(); }
   /** A new round is a new card. Earlier rounds stay on the phone, for the putting numbers and the log. */
   async function begin(course, tee, start) {
     const round = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), course, tee: tee || null, at: new Date().toISOString() };
@@ -154,15 +162,41 @@
     if (acts.length) { const l = document.createElement('ol'); for (const a of acts) { const li = document.createElement('li'); li.textContent = one(a); l.append(li); } $('now').append(l); }
     else if (h && !c.complete) { const p = document.createElement('p'); p.className = 'none'; p.textContent = 'Nothing on this hole yet.'; $('now').append(p); }
   }
-  /** Make % by distance: one hue, darker is better, and every cell says its count, because two putts prove little. */
-  async function drawPutting() {
-    const real = book.all().filter(r => !COURSES[r.course].practice), use = real.length ? real : book.all().slice(-1), cards = [];
-    for (const r of use) cards.push(await store.load(OWNER, r.id));
-    const s = V.putting.stats(cards), shade = (b) => b.pct == null ? '' : `style="background:rgba(47,107,69,${(0.08 + 0.42 * b.pct / 100).toFixed(2)})"`;
-    $('putting').innerHTML = `<h2>Putting${real.length ? `, ${real.length} round${real.length > 1 ? 's' : ''}` : ' (practice)'}</h2><table><tr><th>From</th><th>Made</th><th>Make %</th><th>Left when missed</th></tr>` +
-      s.bands.map(b => `<tr><th>${b.label}</th><td>${b.tries ? `${b.made} of ${b.tries}` : 'none yet'}</td><td class="pct" ${shade(b)}>${b.pct == null ? '' : b.pct + '%'}</td><td>${b.avgLeft == null ? '' : b.avgLeft + ' ft'}</td></tr>`).join('') + '</table>' +
-      `<p><b>Lag putts (${s.lag.from} ft and up):</b> ${s.lag.tries ? `${s.lag.close} of ${s.lag.tries} finished within ${s.lag.good} ft${s.lag.avgLeft != null ? `, ${s.lag.avgLeft} ft left on average when missed` : ''}` : 'none with a second distance yet'}.</p>` +
-      (s.noDistance ? `<p>${s.noDistance} of ${s.total} putts had no distance and are not counted here.</p>` : '');
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  /**
+   * Make % by distance, lags and three-putts: one hue, darker is better, and every cell says its count, because two putts
+   * prove little. This round and all rounds on this phone are shown apart.
+   */
+  function puttingTable(s, title) {
+    const shade = (p) => p == null ? '' : `style="background:rgba(47,107,69,${(0.08 + 0.42 * p / 100).toFixed(2)})"`, C = V.putting.count;
+    const skipped = [s.noDistance ? `${s.noDistance} had no distance` : '', s.unknownResult ? `${s.unknownResult} had no result (made or missed)` : ''].filter(Boolean);
+    return `<h3>${esc(title)}</h3><div class="wide"><table><tr><th>From</th><th>Made</th><th>Make %</th><th>Left when missed</th></tr>` +
+      s.bands.map(b => `<tr><th>${b.label}</th><td>${C(b.made, b.tries)}</td><td class="pct" ${shade(b.pct)}>${b.pct == null ? '' : b.pct + '%'}</td><td>${b.avgLeft == null ? '' : b.avgLeft + ' ft'}</td></tr>`).join('') + '</table></div>' +
+      `<p><b>Lag putts (${s.lag.from} ft and up):</b> ${s.lag.tries ? `${C(s.lag.close, s.lag.tries)} finished within ${s.lag.good} ft (${s.lag.pct}%)${s.lag.avgLeft != null ? `, ${s.lag.avgLeft} ft left on average when missed` : ''}` : 'none with a second distance yet'}.</p>` +
+      `<div class="wide"><table><tr><th>First putt from</th><th>Three-putts</th><th>%</th></tr>` + s.threePutts.bands.map(b => `<tr><th>${b.label}</th><td>${b.holes ? `${b.three} of ${b.holes} holes` : 'none yet'}</td><td class="pct" ${shade(b.pct == null ? null : 100 - b.pct)}>${b.pct == null ? '' : b.pct + '%'}</td></tr>`).join('') + '</table></div>' +
+      (s.threePutts.noDistance ? `<p>${s.threePutts.noDistance} hole${s.threePutts.noDistance > 1 ? 's' : ''} with no first-putt distance left out of three-putts by distance.</p>` : '') +
+      (skipped.length ? `<p>Of ${s.total} putts, ${skipped.join(' and ')}, so ${skipped.length > 1 || s.noDistance + s.unknownResult > 1 ? 'they are' : 'it is'} not counted above.</p>` : '');
+  }
+  async function drawPutting(c) {
+    const real = book.all().filter(r => !COURSES[r.course].practice), cards = [];
+    for (const r of real) { const k = await store.load(OWNER, r.id); if (k) cards.push(k); }
+    const here = puttingTable(V.putting.stats([c]), 'Putting, this round');
+    $('putting').innerHTML = `<h2>Putting</h2>${here}` + (real.length ? puttingTable(V.putting.stats(cards), `Putting, all ${real.length} round${real.length > 1 ? 's' : ''} on this phone`) : '<p>Practice rounds are not added to all rounds.</p>');
+  }
+  /** The after-round report: what the card says, counted, with what is missing listed so it can be filled in. */
+  function drawReport(c) {
+    const r = V.report.round(c), t = r.total, of = V.report.of, rel = V.report.rel, line = (p) => p.scored ? `${p.score} on par ${p.par} (${rel(p.toPar)})${p.scored < p.holes ? `, ${p.scored} of ${p.holes} holes` : ''}` : 'no holes scored';
+    if (!t.scored && !r.holes.some(h => h.strokes)) { $('report').innerHTML = '<h2>After-round report</h2><p class="ok">Nothing scored yet.</p>'; return; }
+    const fw = r.fairways, g = r.gir, p = r.putts, notFw = fw.holes - fw.of, notGir = g.holes - g.of;
+    $('report').innerHTML = `<h2>After-round report</h2><div class="big">${t.scored ? `${t.score} (${rel(t.toPar)})` : '–'}</div>` +
+      `<div class="why">${t.scored ? `Through ${t.scored} hole${t.scored > 1 ? 's' : ''}, par ${t.par} for those holes` : ''}${r.mulligans ? ` · ${r.mulligans} mulligan${r.mulligans > 1 ? 's' : ''} not counted` : ''}</div><dl>` +
+      r.nines.map(n => `<dt>${n.label}</dt><dd>${line(n)}</dd>`).join('') +
+      `<dt>Fairways</dt><dd>${of(fw.hit, fw.of)}${notFw ? ` <span class="why">${notFw} not counted</span>` : ''}</dd>` +
+      `<dt>Greens in reg.</dt><dd>${of(g.hit, g.of)}${notGir ? ` <span class="why">${notGir} not counted</span>` : ''}</dd>` +
+      `<dt>Putts</dt><dd>${p.total == null ? 'none known yet' : `${p.total} on ${p.holes} hole${p.holes > 1 ? 's' : ''} (${p.perHole} a hole)`}${p.of > p.holes ? ` <span class="why">${p.of - p.holes} hole${p.of - p.holes > 1 ? 's' : ''} not known</span>` : ''}</dd>` +
+      `<dt>Three-putts</dt><dd>${p.holes ? `${p.threePutts.length} of ${p.holes} holes${p.threePutts.length ? ` <span class="why">(hole${p.threePutts.length > 1 ? 's' : ''} ${p.threePutts.join(', ')})</span>` : ''}` : 'none known yet'}</dd></dl>` +
+      (r.clubs.length ? `<div class="wide"><table><tr><th>Club</th><th>Average</th><th>Shots</th><th>Shortest–longest</th></tr>` + r.clubs.map(k => `<tr><td>${esc(k.club)}</td><td>${k.avg == null ? '–' : k.avg + ' yd'}</td><td>${k.shots}${k.noDistance ? ` <span class="why">+${k.noDistance} with no distance</span>` : ''}</td><td>${k.min !== k.max ? `${k.min}–${k.max}` : ''}</td></tr>`).join('') + '</table></div>' : '') +
+      (r.missing.length ? `<p><b>Missing (${r.missing.length})</b>, to fill in:</p><ul>${r.missing.map(m => `<li>${esc(m.say)}</li>`).join('')}</ul>` : '<p class="ok">Nothing missing: every number above is counted from what you said.</p>');
   }
   async function draw() {
     const c = await store.load(OWNER, ROUND); if (!c) return;
@@ -178,7 +212,7 @@
       row('Net', h => { const t = V.reducer.holeTotals(h); return t ? t.net : ''; }) +
       row('Notes', h => (h.notes || []).map(n => n.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])).join(' · '));
     $('yesno').hidden = !(engine.pending && engine.pending.kind === 'confirm');
-    drawNow(c); await drawPutting();
+    drawNow(c); drawReport(c); await drawPutting(c);
     const t = V.reducer.totals(c);
     $('totals').textContent = t.holes ? `Through ${t.holes}: gross ${t.gross} (with ${t.mulligans} mulligan${t.mulligans === 1 ? '' : 's'}) · net ${t.net}` : '';
   }

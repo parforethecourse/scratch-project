@@ -756,7 +756,10 @@
   /** "I finished that hole": its strokes, all of them on this hole, are the score. Read back, because a count is not a score. */
   function finishedHole(card) {
     const hole = card.cursor, h = card.holeData[hole], acts = H.derive(H.actsOf(h).filter(a => a.type !== 'mulligan').map(settled)), n = H.count(acts);
-    if (!n) return ask('ask_result', 'no_result', say.askResult(hole), { hole, holes: [hole] });
+    // Overnight 2026-12-28: "I'm done with this hole" after two swings and no putt offered an eagle 2. A count is the score
+    // only once the ball is in: the last stroke a putt that went in (or one holed from off the green).
+    const last = H.counted(acts).slice(-1)[0], holed = !!last && (last.type === 'putt' && last.made === true || last.holed);
+    if (!n || !holed) return ask('ask_result', 'no_result', say.askResult(hole), { hole, holes: [hole] });
     const c = { hole, par: h.par ?? null, current: true, strokes: n, acts };
     return { ...readBack([c], ['finished_count'], { saveFirst: false }), ask: `${SP.result(n, h.par ?? null, hole)}: ${D.name(H.strokes(acts).filter(a => a.status === 'counted'))}. Is that right?` };
   }
@@ -910,7 +913,7 @@
   function leave(card, hole) {
     const acts = H.actsOf(card.holeData[hole]); if (!H.waiting(acts)) return {};
     const last = R.nextOpen(card, hole) == null;
-    return { acts: H.derive(acts.filter(a => a.type !== 'mulligan' && a.why !== 'words' && (last || !(a.status === 'unresolved' && ['hole', 'next'].includes(a.why)))).map(a => a.status === 'unresolved' ? settled(a) : a)) };
+    return { acts: H.derive(acts.filter(a => a.type !== 'mulligan' && a.why !== 'words' && (last || !(a.status === 'unresolved' && ['hole', 'next'].includes(a.why)))).map(a => a.status === 'unresolved' && a.why !== 'which' ? settled(a) : a)) }; // a shot kept aside stays aside
   }
   function carried(card, hole) {
     const to = R.nextOpen(card, hole), wait = H.unresolved(H.actsOf(card.holeData[hole])).filter(a => ['hole', 'next'].includes(a.why));
@@ -1207,7 +1210,7 @@
 
   /** The question the card itself is waiting on, if any. Asked again after an Undo gives the waiting strokes back. */
   function standing(card) {
-    const hole = card.cursor, h = hole && card.holeData[hole], acts = H.actsOf(h), wait = H.unresolved(acts); if (!wait.length || card.complete) return null;
+    const hole = card.cursor, h = hole && card.holeData[hole], acts = H.actsOf(h), wait = H.unresolved(acts).filter(a => a.why !== 'which'); if (!wait.length || card.complete) return null; // a shot kept aside is asked about by the engine
     const next = R.nextOpen(card, hole), a = wait[0], holes = [hole, next].filter(n => n != null);
     if (a.why === 'replay') return ask('ask_sequence', 'same_club', SEQ.mulliganLine(a.club, hole, card.version), { hole, next, holes, why: 'same_club' });
     if (a.why === 'hole') return ask('ask_sequence', 'longer_club', next != null ? `Are you on hole ${next}? What did you finish with on hole ${hole}?` : `${a.club} on hole ${hole} still?`, { hole, next, holes, why: 'longer_club' });
