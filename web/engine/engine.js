@@ -629,8 +629,9 @@
       d = unlikely(d, card);
       // A distance said and not on the card means the putts were read wrong ("first from 20, made the next one from 3" was one putt
       // made from 20). Nothing is saved rather than that.
-      if (cfg.autoScore && c.text && ['commit', 'confirm'].includes(d.kind) && d.changes.length) for (const ch of d.changes) {
-        const then = R.preview(card, R.toEvents(d.changes), now()); if (!then) break;
+      // What is saved before a question is checked too (round day 2026-12-29: "7 iron 165 two putts from 20 and 3" lost the 3 that way).
+      if (cfg.autoScore && c.text && ['commit', 'confirm'].includes(d.kind) && d.changes.length) for (const ch of [...(d.save || []), ...d.changes]) {
+        const then = R.preview(card, R.toEvents([...(d.save || []), ...d.changes]), now()); if (!then) break;
         const had = new Set(H.actsOf(card.holeData[ch.hole]).map(a => a.id)), all = H.actsOf(then.holeData[ch.hole]); if (!all.some(a => a.type === 'putt' && !had.has(a.id))) continue;
         const on = new Set(all.flatMap(a => [a.from, a.made === true ? null : a.leave, a.pinFt, a.total])), lost = PU.feet(HE.repair(String(c.text), card)).filter(n => !on.has(n));
         if (lost.length) return { ...out('read', 'distance_unplaced', `I couldn't place ${lost.join(' and ')} feet, so I didn't save the putts. Say it like this: first from 20 feet, then made a 3 footer.`) };

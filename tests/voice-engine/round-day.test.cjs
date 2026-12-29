@@ -28,3 +28,13 @@ run([
   [S + 'first putt from 20 feet made the next one from 3', CLUBS + ', P2 [from=20 made=false / from=3 made=true], score 4 @2'],
   [S + 'two putts > RELOAD > bogey', CLUBS + ', P2, score 4 @2', true],
 ]);
+
+// 2. Putt distances given as bare numbers, with no commas, were dropped and nobody was told.
+run([
+  [S + 'three putts from 30 6 and 2 for bogey', CLUBS + ', P3 [from=30 made=false / from=6 made=false / from=2 made=true], score 5 @2'],
+  [S + 'three putts from 30 6 and 2', CLUBS + ', P3 [from=30 made=false / from=6 made=false / from=2 made=true], score 5 @2'],
+  [S + 'three putts from 30, 6 and 2', CLUBS + ', P3 [from=30 made=false / from=6 made=false / from=2 made=true], score 5 @2'],
+  [S + 'two putts from 50 4', CLUBS + ', P2 [from=50 made=false / from=4 made=true], score 4 @2'],
+  [S + 'three putts 18 3 1', CLUBS + ', P3 [from=18 made=false / from=3 made=false / from=1 made=true], score 5 @2'],
+  ['driver 240 > 7 iron 165 two putts from 20 and 3', '1 Driver 240, 7 Iron 165, P2 [from=20 made=false / from=3 made=true], score 4 @2'],
+]);

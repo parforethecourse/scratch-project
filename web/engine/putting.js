@@ -71,7 +71,8 @@
     if (T.some(t => t.w === 'hit' || t.w === 'stopped') && !any(PUTT)) return null; // "hit it to 10 feet" is an approach
     if (!T.every((t, i) => t.n != null || t.w === ',' || PUTT.has(t.w) || MADE.has(t.w) || MISS.has(t.w) || TAP.has(t.w) || SIDE.has(t.w) || PAST.has(t.w) || SHORT.has(t.w) || LEFT.has(t.w) || HAVE.has(t.w) || FILL.has(t.w) || ORD[t.w] || RESULT[t.w] || t.w === 'to' || t.w === 'for')) return null;
     // "From 25 and 1": the last distance of a list, not the word "one".
-    T.forEach((t, i) => { if (t.w === 'one' && ['and', ','].includes(w(i - 1)) && T[i - 2] && T[i - 2].n != null && (i === N - 1 || w(i + 1) === ',')) { delete t.w; t.n = 1; t.unit = null; } });
+    const counted = T.some((t, i) => t.n != null && !t.unit && PUTT.has(w(i + 1)));
+    T.forEach((t, i) => { if (t.w === 'one' && (['and', ','].includes(w(i - 1)) && T[i - 2] && T[i - 2].n != null || counted && T[i - 1] && T[i - 1].n != null) && (i === N - 1 || w(i + 1) === ',')) { delete t.w; t.n = 1; t.unit = null; } });
     const putts = []; let cur = null, count = null, result = null, have = false, listed = null;
     const open = (o = {}) => { cur = { ...o }; putts.push(cur); return cur; };
     const done = () => cur && (cur.made != null || cur.leave != null);
@@ -90,7 +91,7 @@
         let p = i - 1; while (p >= 0 && ['about', 'around', 'like', 'maybe', 'roughly', 'probably', 'just', 'a', 'the', 'it', 'me', 'myself', 'with', 'that', 'one'].includes(w(p))) p--;
         let q = p; while (q >= 0 && (ORD[w(q)] || PUTT.has(w(q)) || ['the', 'my'].includes(w(q)))) q--;
         const lead = w(p), after = b === 'and' ? '' : b, leaves = lead === 'to' || LEFT.has(lead) && !(lead === 'left' && MISS.has(w(p - 1))) || LEFT.has(w(q)) && q >= 0 || PAST.has(lead) || SHORT.has(lead) || SHORT.has(after) || PAST.has(after) && after !== 'by' || after === 'by' || after === 'left' && !MISS.has(a) && !['it', 'the', 'me', 'myself', 'that', 'my', 'a'].includes(w(i + 2)) && !(T[i + 2] && T[i + 2].n != null) || after === 'away' || after === 'to' && w(i + 2) === 'go' || w(i + 1) === 'from' && ['hole', 'cup', 'pin'].includes(w(i + 3));
-        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(count != null && !cur && (PUTT.has(a) || a === ',') && T.slice(i).filter(x => x.n != null).length === count && T.slice(i).every(x => x.n != null || ['and', ',', 'then'].includes(x.w))) && !(listed && ['and', ',', 'then'].includes(a)) ) return null; // a bare number has to stand where a distance stands
+        if (!t.unit && !leaves && lead !== 'from' && !(cur && PUTT.has(a)) && !(count != null && !cur && (PUTT.has(a) || a === ',') && T.slice(i).filter(x => x.n != null).length === count && T.slice(i).every(x => x.n != null || ['and', ',', 'then'].includes(x.w))) && !(listed && ['and', ',', 'then'].includes(a)) && !(listed && count != null && T[i - 1] && T[i - 1].n != null)) return null; // a bare number has to stand where a distance stands ("three putts from 30 6 and 2": a list after a count, round day 2026-12-29)
         if (!(t.n > 0 && t.n <= MAX_FT)) return null;
         if (leaves) {
           if (!cur || cur.leave != null) { if (cur || on.last !== 'putt') { if (cur) return null; if (!any(PUTT)) return null; open(); } else open({ onto: true }); }
@@ -210,7 +211,15 @@
   const count = (k, n) => n ? `${k} of ${n}` : 'none yet';
   /** Every distance in feet that was said, so what is saved can be checked against it. */
   function feet(text) {
-    const T = split(text); return T.filter((t, i) => t.n != null && t.n <= MAX_FT && (t.unit || t.n <= 60 && T[i - 1] && T[i - 1].w === 'from' && !/^(?:yards?|yds?|out)$/.test((T[i + 1] && T[i + 1].w) || ''))).map(t => t.n);
+    const T = split(text), on = new Set(), nx = (i) => (T[i + 1] && T[i + 1].w) || '';
+    T.forEach((t, i) => {
+      if (t.n == null || t.n > MAX_FT) return;
+      if (t.unit || t.n <= 60 && T[i - 1] && T[i - 1].w === 'from' && !/^(?:yards?|yds?|out)$/.test(nx(i))) { on.add(i); return; }
+      // "From 30 6 and 2", "from 20 and 3": the rest of a list of feet (round day 2026-12-29: these were dropped and nobody was told).
+      let j = i - 1; while (j >= 0 && ['and', ',', 'then'].includes(T[j].w)) j--;
+      if (on.has(j) && !T[j].unit && t.n <= 60 && !PUTT.has(nx(i)) && !/^(?:yards?|yds?|out|iron|wood|hybrid)$/.test(nx(i))) on.add(i);
+    });
+    return T.filter((t, i) => on.has(i)).map(t => t.n);
   }
 
   /**
