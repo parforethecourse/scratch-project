@@ -42,7 +42,8 @@ for (const [said, want, asks] of [
   [S + 'first putt from 20 feet, second putt from 3 feet' + I, '1 Driver 240, Gap Wedge 60, P2 [from=20 made=false / from=3], score 4' + IRON], ['driver 230 > lob wedge 20 > lob wedge 40 > two putts' + I, '1 Driver 230, Lob Wedge 20, Lob Wedge 40, P2, score 5' + IRON],
   ['driver 240 > 7 iron 50 > two putts' + I, '1 Driver 240, 7 Iron, P2, score 4' + IRON], [F + 'bogey' + I, PAR + IRON],
   // a shot of just the missing length is asked about, and nothing is written first
-  ['driver 240 > two putts > gap wedge 60', '1 Driver 240, P2 @1', true], ['driver 240 > two putts > gap wedge 60 > yes', PAR + ' @2'], ['driver 240 > two putts > gap wedge 60 > no', '1 Driver 240, P2 @1'],
+  // Round day 2026-12-29 (Ben): the shot is kept aside, on neither hole, while asked about, and "no" puts it on hole 2 instead of losing it.
+  ['driver 240 > two putts > gap wedge 60', '1 Driver 240, P2, waiting Gap Wedge @1', true], ['driver 240 > two putts > gap wedge 60 > yes', PAR + ' @2'], ['driver 240 > two putts > gap wedge 60 > no', '1 Driver 240, P2 + 2 Gap Wedge 60 @2'],
   ['driver 260 > two putts', '1 Driver 260, P2 @1', true],
 ]) test(said, async () => { const x = (await go(said.split(' > '))).at(-1); assert.equal(show(x.card), want, x.say); assert.equal(x.asks, !!asks, x.say); assert.doesNotMatch(x.say, /What did you (?:make|finish)/); });
 

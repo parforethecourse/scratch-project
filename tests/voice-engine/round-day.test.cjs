@@ -61,3 +61,25 @@ test('50 recaps: no wrong number saved', async () => {
   console.log('# 50 recaps', JSON.stringify(now), 'then next tee shot', JSON.stringify(then), 'tee shot held on hole 1:', JSON.stringify(held));
   assert.deepEqual(wrong, []);
 });
+
+// 3. A shot that could fill the gap on the hole just finished is asked about and kept aside, counted on neither hole, until the hole
+// is said. An unanswered question or a reload does not lose it.
+const PW = 'driver 180 > two putts > pitching wedge 120', SW = 'driver 240 > two putts > sand wedge 30';
+run([
+  [PW, '1 Driver 180, P2, waiting Pitching Wedge @1', true],
+  [PW + ' > yes', '1 Driver 180, Pitching Wedge 120, P2, score 4 @2'],
+  [PW + ' > no', '1 Driver 180, P2 + 2 Pitching Wedge 120 @2'],
+  [PW + ' > hole 2', '1 Driver 180, P2 + 2 Pitching Wedge 120 @2'],
+  [PW + ' > 7 iron 165', '1 Driver 180, P2, waiting Pitching Wedge + 2 7 Iron 165 @2'],
+  [PW + ' > 7 iron 165 > two putts > hole 1', '1 Driver 180, Pitching Wedge 120, P2, score 4 + 2 7 Iron 165, P2, score 3 @3'],
+  [PW + ' > RELOAD > yes', '1 Driver 180, Pitching Wedge 120, P2, score 4 @2'],
+  [PW + ' > RELOAD > no', '1 Driver 180, P2 + 2 Pitching Wedge 120 @2'],
+  [PW + ' > RELOAD > 7 iron 165', '1 Driver 180, P2, waiting Pitching Wedge + 2 7 Iron 165 @2'],
+  [PW + ' > two putts > hole 2', '1 Driver 180, P2 + 2 Pitching Wedge 120, P2 @2', true],
+  [SW, '1 Driver 240, P2, waiting Sand Wedge @1', true],
+  [SW + ' > yes', '1 Driver 240, Sand Wedge 30, P2, score 4 @2'],
+  [SW + ' > 7 iron 165 > RELOAD > hole 1', '1 Driver 240, Sand Wedge 30, P2, score 4 + 2 7 Iron 165 @2'],
+  // a shot too long for the gap is the next tee shot, as before
+  ['driver 240 > two putts > 7 iron 165', '1 Driver 240, P2 + 2 7 Iron 165 @2'],
+  ['two putts > 7 iron 165', '1 P2 + 2 7 Iron 165 @2'],
+]);

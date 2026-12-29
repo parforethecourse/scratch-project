@@ -18,7 +18,7 @@
   'use strict';
   const PROMPT_MS = 90000;
   // These questions say which strokes they are about, so a receipt that they are being held would only repeat it.
-  const NAMED_IN_QUESTION = ['same_club', 'shots_exceed_total', 'close_previous'];
+  const NAMED_IN_QUESTION = ['same_club', 'shots_exceed_total', 'close_previous', 'which_hole'];
   const QUESTIONS = ['confirm', 'ask_target', 'ask_result', 'ask_sequence'];
 
   /**
@@ -110,6 +110,7 @@
       countWords = /\b(?:two|three|four|five|six|[2-6])\s+(?:shots?|strokes?|swings?)\b/i.test(text) && !/\b(?:in|total|all)\b/i.test(text);
       let frame = EV.check(A.analyze(text));
 
+      { const r = await asideFirst(frame, text, c, card); if (r) return r; }
       { const r = await afterAuto(frame, text, c, card); if (r) return r; }
       // "Was that a mulligan?" was never answered and the hole is being finished: both strokes were hit, so both count, and the
       // score is read back with them in it.
@@ -350,17 +351,74 @@
       const to = R.nextOpen(card, hole); if (!to || to === hole) return null;
       const { cursorAtCapture, ...rest } = c, sw = H.counted(acts).filter(a => a.type === 'swing'), gap = h.yards != null && sw.every(a => a.total != null) ? h.yards - sw.reduce((t, a) => t + a.total, 0) : null;
       const y = frame.shots.length === 1 && !frame.putts.length && !frame.chips.length ? frame.shots[0].total : null, nx = card.holeData[to], tee = nx.par === 3 ? nx.yards == null || y >= 0.6 * nx.yards : y >= 140;
-      if (y != null && gap != null && gap > 0 && Math.abs(gap - y) <= 25 && !tee) {
+      // Round day 2026-12-29: "driver 180", "two putts", no answer, "pitching wedge 120" went on hole 2. A shot that could fill the gap
+      // left on this hole is asked about, and kept aside on the card, counted on neither hole, until the hole is said.
+      if (y != null && gap != null && (sw.length && gap > 25 && y <= gap + 25 || gap > 0 && Math.abs(gap - y) <= 25 && !tee)) {
         const ch = beforePutts(frame, card, c); if (ch) {
-          pending = null; const n = H.counted(ch.acts).length, name = DL.name(ch.acts.filter(a => !acts.some(b => b.id === a.id)));
-          const q = await act({ kind: 'confirm', reason: 'left_out', changes: [{ ...ch, strokes: n }], ask: `Was ${name} a shot I missed on hole ${hole}? That makes it ${n}.`, question: { holes: [hole] } }, card, c, {});
-          return { ...q, card };
+          pending = null; const n = H.counted(ch.acts).length, fresh = ch.acts.filter(a => !acts.some(b => b.id === a.id)), name = DL.name(fresh);
+          const kept = { hole, par: h.par ?? null, current: true, acts: H.derive([...JSON.parse(JSON.stringify(acts)), ...JSON.parse(JSON.stringify(fresh)).map(a => ({ ...a, status: 'unresolved', why: 'which' }))]) };
+          const q = await act({ kind: 'confirm', reason: 'which_hole', save: [kept], changes: [{ ...ch, strokes: n }], ask: `Was ${name} on hole ${hole}? Yes makes hole ${hole} a ${n}. No puts it on hole ${to}.`, question: { holes: [hole] } }, card, c, {});
+          return { ...q, card: q.card || card };
         }
       }
       pending = null;
       const go = await turn({ ...rest, id: c.id + '>', text: `go to hole ${to}`, promptId: null }); if (go.kind !== 'commit' || !go.card || go.card.cursor !== to) return null;
       unanswered = null; const next = await turn({ ...rest, id: c.id + '~', promptId: null });
       return { ...next, card: next.card || go.card, say: [`Hole ${hole} has no score yet. I count ${H.counted(acts).length} and a shot may be missing.`, next.say].filter(Boolean).join(' ') };
+    }
+
+    // ---------------------------------------------------------------- a shot kept aside (round day 2026-12-29)
+    /**
+     * A shot that may belong to the hole just finished or the next one is kept on the card, counted on neither, until the golfer says
+     * which. It is read off the card, so a reload or a missed question does not lose it. With the question open, yes and no are its
+     * answer (toQuestion). Otherwise "hole 1", "hole 2", or yes or no after a reload, place it; anything else is play going on: the
+     * next hole is opened, the shot stays aside on this one, and the memo is heard there.
+     */
+    async function asideFirst(frame, text, c, card) {
+      if (!cfg.autoScore || c.moving || card.complete || !card.cursor || c.cursorAtCapture != null && c.cursorAtCapture !== card.cursor) return null;
+      const cur = card.cursor, aside = (n) => H.unresolved(H.actsOf(card.holeData[n]), 'which').length > 0;
+      const hole = aside(cur) ? cur : Object.keys(card.holeData).map(Number).filter(n => n !== cur && aside(n)).sort((x, y) => y - x)[0] ?? null;
+      if (hole == null || frame.undo) return null;
+      const kept = H.unresolved(H.actsOf(card.holeData[hole]), 'which'), to = R.nextOpen(card, hole), asked = pending && pending.question.reason === 'which_hole' && pending.version === card.version;
+      const plain = !EV.hasFacts(frame) && !frame.results.length && !frame.question, said = /^\s*(?:(?:it was|that was|that's|on)\s+)?(?:hole\s+|number\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)[\s.!]*$/i.exec(text);
+      const named = said ? (Number(said[1]) || WORD_N.indexOf(said[1].toLowerCase()) + 1) : frame.holes.length === 1 && plain ? frame.holes[0].hole : null;
+      const yes = plain && frame.leadingAffirm && !frame.holes.length, no = plain && frame.leadingDeny && !frame.holes.length;
+      if (hole !== cur) { // asked about at the bag, once play has gone on
+        if (named === hole) return keptOn(card, c, hole, hole);
+        if (named === cur && to === cur) return keptOn(card, c, hole, cur);
+        return null;
+      }
+      if (asked && (yes || no)) return null; // the open question takes it
+      if (asked) pending = null;
+      if (named === hole || yes) return keptOn(card, c, hole, hole);
+      if (named != null && named === to || no) return keptOn(card, c, hole, to);
+      if (to == null) return null;
+      const { cursorAtCapture, ...rest } = c;
+      const go = await turn({ ...rest, id: c.id + '>', text: `go to hole ${to}`, promptId: null, moving: true }); if (go.kind !== 'commit' || !go.card || go.card.cursor !== to) return null;
+      const next = await turn({ ...rest, id: c.id + '~', promptId: null });
+      return { ...next, card: next.card || go.card, say: [`Hole ${hole} has no score yet, and I kept ${DL.name(kept)} aside. Say "hole ${hole}" or "hole ${to}" for it when you're at the bag.`, next.say].filter(Boolean).join(' ') };
+    }
+    const WORD_N = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen'];
+    /** The shot kept aside on `from` goes on `to`, before the putts there. A finished hole that was waiting only for it is scored. */
+    async function keptOn(card, c, from, to) {
+      const cur = card.cursor, h = card.holeData[from], acts = H.actsOf(h), kept = H.unresolved(acts, 'which'), rest = acts.filter(a => !kept.includes(a));
+      if (to == null) return out('read', 'which_hole', `${DL.name(kept)} is still aside on hole ${from}.`);
+      const settled = kept.map(a => { const { why, ...x } = JSON.parse(JSON.stringify(a)); return { ...x, status: 'counted' }; }), cc = { ...c, id: c.id + '=' }; delete cc.cursorAtCapture;
+      const auth = (n) => n === cur ? { current: true } : { auth: { kind: 'spoken_hole', quote: `hole ${n}` } };
+      const before = (list) => { const at = list.findIndex(a => a.type === 'putt'); return H.derive(JSON.parse(JSON.stringify(at < 0 ? [...list, ...settled] : [...list.slice(0, at), ...settled, ...list.slice(at)]))); };
+      if (to === from) {
+        // Once play has gone on, the hole is scored from its strokes only when nothing else looks left out: par or worse, and the yards
+        // told within 50 of the hole. Otherwise the shot is placed and the score waits for "hole 1 was a 4".
+        const acts2 = before(rest), hit = H.counted(acts2), last = hit.slice(-1)[0], sw = hit.filter(a => a.type === 'swing'), yd = sw.every(a => a.total != null) ? sw.reduce((t, a) => t + a.total, 0) : null;
+        const sure = h.par != null && hit.length >= h.par && h.yards != null && yd != null && Math.abs(h.yards - yd) <= 50;
+        const score = from !== cur && h.score == null && inHole(last) && sure ? { strokes: hit.length } : {};
+        const r = await act({ kind: 'commit', reason: 'left_out', changes: [{ hole: from, par: h.par ?? null, ...auth(from), acts: acts2, ...score }] }, card, cc, {});
+        return from === cur || !r.card ? r : { ...r, say: score.strokes ? `${SP.result(score.strokes, h.par ?? null, from)}: ${DL.name(hit)}. Saved.` : `${DL.name(settled)} on hole ${from}. Saved. I count ${hit.length} there. Say "hole ${from} was" and the score to save it.` };
+      }
+      const there = card.holeData[to];
+      if (R.isClosed(there)) return out('read', 'which_hole', `Hole ${to} already has a score, so ${DL.name(kept)} is still aside on hole ${from}. Say "hole ${to} was" and the score to change it.`);
+      const changes = [{ hole: from, par: h.par ?? null, ...auth(from), acts: H.derive(JSON.parse(JSON.stringify(rest))) }, { hole: to, par: there.par ?? null, ...(to === cur ? { current: true } : { playFrom: true, auth: { kind: 'spoken_hole', quote: `hole ${to}` } }), acts: before(H.actsOf(there)) }];
+      return act({ kind: 'commit', reason: to === cur ? 'left_out' : 'kept_aside', changes, say: `${DL.name(settled)} on hole ${to}. Saved. Hole ${from} has no score yet.` }, card, cc, {});
     }
 
     /** "Chipped on, then two putts, first from 10 feet then made a 2 footer": the strokes up to the green, and then the putts. */
@@ -573,6 +631,7 @@
       if (r && r.reason === 'cancelled' && p.question.reason === 'clear_hole') r.say = 'Okay, nothing cleared.';
       if (r && r.reason === 'cancelled' && p.question.reason === 'left_out') r.say = 'Okay, not saved. Tell me the shot again with its hole, like "gap wedge 60 on hole 2".';
       if (r && r.reason === 'cancelled' && p.savedFirst && p.question.reason.includes('unlikely_yardage')) r.say = 'Okay. The shot counts, with no distance. Say "it went" and the yards to fill it in.';
+      if (r && r.reason === 'cancelled' && p.question.reason === 'which_hole') { pending = null; return keptOn(card, c, card.cursor, R.nextOpen(card, card.cursor)); }
       if (r && r.reason === 'cancelled' && p.question.reason === 'auto_score') leftOut = card.cursor;
       if (r && r.reason === 'cancelled' && p.question.reason === 'auto_score') r.say = "Okay, no score yet. Tell me the shot I missed, or say undo.";
       if (!r || r.fresh) return r;
@@ -663,7 +722,7 @@
         grant: { type: confirm ? 'readback' : 'answer', holes, expiresAt: now() + PROMPT_MS, version: card.version, strokes,
           closed: holes.filter(h => R.isClosed(card.holeData[h])), recount: d.reason === 'fewer_than_logged',
           ...(confirm ? { batch: R.toEvents(d.changes).map(({ auth, ...e }) => R.digest(e)) } : {}) } };
-      return { kind: d.kind, reason: d.reason, say: saved && saved.say && !(saved.waiting && NAMED_IN_QUESTION.includes(d.reason)) ? `${saved.say} ${words}` : words, promptId: id, decision: d, ...(saved ? { receipt: saved.receipt, saved } : {}) };
+      return { kind: d.kind, reason: d.reason, say: saved && saved.say && !((saved.waiting || d.reason === 'which_hole') && NAMED_IN_QUESTION.includes(d.reason)) ? `${saved.say} ${words}` : words, promptId: id, decision: d, ...(saved ? { receipt: saved.receipt, saved } : {}) };
     }
 
     /**

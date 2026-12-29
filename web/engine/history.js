@@ -239,7 +239,7 @@
       if (!a || typeof a.id !== 'string' || !a.id || ids.has(a.id)) return 'act_id';
       ids.add(a.id);
       if (!TYPES.includes(a.type) || !['counted', 'replay', 'unresolved', 'announced'].includes(a.status) || (a.type === 'mulligan') !== (a.status === 'announced')) return 'act_type';
-      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally', 'words'].includes(a.why)) return 'act_why';
+      if (a.status === 'unresolved' && !['replay', 'hole', 'next', 'tally', 'words', 'which'].includes(a.why)) return 'act_why'; // which: kept aside, its hole not known yet
       if (!(a.club == null || typeof a.club === 'string')) return 'shot';
       if (a.total != null && !(a.total > 0 && a.total < 1000)) return 'shot';
     }
