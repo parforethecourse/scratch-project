@@ -113,6 +113,10 @@
       if (MADE.has(t.w) || tap || in_) {
         // "Made the tap in" is one putt; "missed, tapped in" and "missed tapped in" are two (overnight 2026-12-28: the second was dropped).
         if (tap && t.w !== 'tapped' && t.w !== 'tapping' && a !== ',' && (MADE.has(a) || MISS.has(a) || ['the', 'a', 'my', 'that', 'his', 'her'].includes(a) && (MISS.has(w(i - 2)) || MADE.has(w(i - 2))))) continue;
+        // "Putted from 12 feet, tapped in", "first from 16, then a tap in": a tap-in told after a longer putt is the next putt
+        // (round day 2026-12-29: these were one putt made from 12, or the 16 was put on the tap-in).
+        let j = i - 1; while (['a', 'an', 'the', 'my'].includes(w(j))) j--;
+        if (tap && cur && cur.from != null && cur.from > 3 && cur.made == null && cur.leave == null && [',', 'then', 'and'].includes(w(j))) { cur.made = false; open(); cur.made = true; cur.tap = true; have = false; continue; }
         if (!cur || done() || nextOne(i)) open(cur ? {} : { fresh: true });
         cur.made = true; if (tap) cur.tap = true; have = false; continue;
       }

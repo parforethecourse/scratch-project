@@ -38,3 +38,26 @@ run([
   [S + 'three putts 18 3 1', CLUBS + ', P3 [from=18 made=false / from=3 made=false / from=1 made=true], score 5 @2'],
   ['driver 240 > 7 iron 165 two putts from 20 and 3', '1 Driver 240, 7 Iron 165, P2 [from=20 made=false / from=3 made=true], score 4 @2'],
 ]);
+
+// Wrong saves the 50 recaps found: a tap-in told after a longer putt is another putt.
+run([
+  [S + 'putted from 12 feet, tapped in', CLUBS + ', P2 [from=12 made=false / made=true], score 4 @2'],
+  [S + 'two putts, first from 16, then a tap in', CLUBS + ', P2 [from=16 made=false / made=true], score 4 @2'],
+  [S + '40 footer then 8 feet then tapped in', CLUBS + ', P3 [from=40 made=false / from=8 made=false / made=true], score 5 @2'],
+  [S + '8 foot putt missed, tapped in', CLUBS + ', P2 [from=8 made=false / made=true], score 4 @2'],
+  [S + 'two putts, made the tap in', CLUBS + ', P2 [made=false / made=true], score 4 @2'],
+]);
+
+// 50 two- and three-putt recaps written before items 1 and 2 were fixed (round-day/recaps-50.json). Wrong must be 0, said right
+// after the recap and again once the next tee shot is told with any question left unanswered.
+test('50 recaps: no wrong number saved', async () => {
+  const { grade } = require('./round-day/grade.cjs'), J = require('./round-day/recaps-50.json'), now = {}, then = {}, wrong = [], held = [];
+  for (const [said, want] of J.recaps) {
+    const x = await go(['driver 240', 'gap wedge 60', said, '7 iron 165']), a = grade(x[2].card.holeData[1], x[2].asks, want), b = grade(x[3].card.holeData[1], false, want);
+    now[a.grade] = (now[a.grade] || 0) + 1; then[b.grade] = (then[b.grade] || 0) + 1;
+    if (a.grade === 'wrong' || b.grade === 'wrong') wrong.push(`${said}: ${a.why || b.why}`);
+    if (x[3].card.holeData[2].shots.length !== 1) held.push(said); // held for "save it" (Ben's rule for memos with other words), not saved anywhere
+  }
+  console.log('# 50 recaps', JSON.stringify(now), 'then next tee shot', JSON.stringify(then), 'tee shot held on hole 1:', JSON.stringify(held));
+  assert.deepEqual(wrong, []);
+});
