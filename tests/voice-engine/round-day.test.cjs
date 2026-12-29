@@ -54,6 +54,16 @@ run([
 
 // 50 two- and three-putt recaps written before items 1 and 2 were fixed (round-day/recaps-50.json). Wrong must be 0, said right
 // after the recap and again once the next tee shot is told with any question left unanswered.
+test('38 more recaps written after the fixes: no wrong number saved', async () => {
+  const { grade } = require('./round-day/grade.cjs'), J = require('./round-day/recaps-more.json'), now = {}, wrong = [];
+  for (const [said, want] of J.recaps) {
+    const x = await go(['driver 240', 'gap wedge 60', said, '7 iron 165']), a = grade(x[2].card.holeData[1], x[2].asks, want), b = grade(x[3].card.holeData[1], false, want);
+    now[a.grade] = (now[a.grade] || 0) + 1; if (a.grade === 'wrong' || b.grade === 'wrong') wrong.push(`${said}: ${a.why || b.why}`);
+  }
+  console.log('# 38 more recaps', JSON.stringify(now));
+  assert.deepEqual(wrong, []);
+});
+
 test('50 recaps: no wrong number saved', async () => {
   const { grade } = require('./round-day/grade.cjs'), J = require('./round-day/recaps-50.json'), now = {}, then = {}, wrong = [], held = [];
   for (const [said, want] of J.recaps) {

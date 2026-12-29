@@ -72,7 +72,7 @@
     if (!T.every((t, i) => t.n != null || t.w === ',' || PUTT.has(t.w) || MADE.has(t.w) || MISS.has(t.w) || TAP.has(t.w) || SIDE.has(t.w) || PAST.has(t.w) || SHORT.has(t.w) || LEFT.has(t.w) || HAVE.has(t.w) || FILL.has(t.w) || ORD[t.w] || RESULT[t.w] || t.w === 'to' || t.w === 'for')) return null;
     // "From 25 and 1": the last distance of a list, not the word "one".
     const counted = T.some((t, i) => t.n != null && !t.unit && PUTT.has(w(i + 1)));
-    T.forEach((t, i) => { if (t.w === 'one' && (['and', ','].includes(w(i - 1)) && T[i - 2] && T[i - 2].n != null || counted && T[i - 1] && T[i - 1].n != null) && (i === N - 1 || w(i + 1) === ',')) { delete t.w; t.n = 1; t.unit = null; } });
+    T.forEach((t, i) => { if (t.w === 'one' && (['and', ',', 'then'].includes(w(i - 1)) && T[i - 2] && T[i - 2].n != null || counted && T[i - 1] && T[i - 1].n != null) && (i === N - 1 || w(i + 1) === ',')) { delete t.w; t.n = 1; t.unit = null; } });
     const putts = []; let cur = null, count = null, result = null, have = false, listed = null;
     const open = (o = {}) => { cur = { ...o }; putts.push(cur); return cur; };
     const done = () => cur && (cur.made != null || cur.leave != null);
