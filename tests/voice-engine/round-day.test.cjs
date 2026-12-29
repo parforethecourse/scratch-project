@@ -94,3 +94,17 @@ run([
   ['driver 240 > two putts > no gap wedge 60 > 7 iron 165', '1 Driver 240, Gap Wedge 60, P2, score 4 + 2 7 Iron 165 @2'],
   ['driver 240 > two putts > no gap wedge 60 > undo', CLUBS + ' @1'],
 ]);
+
+// 5. A reload before the yes or no is answered. The question is worked out again from the saved card.
+const OPEN = S + 'first putt from 20 feet second putt from 3 feet', HOLE1 = CLUBS + ', P2 [from=20 made=false / from=3], score 4';
+run([
+  [OPEN + ' > RELOAD > 7 iron 165 > two putts from 30 and 2', HOLE1 + ' + 2 7 Iron 165, P2 [from=30 made=false / from=2 made=true], score 3 @3'],
+  [OPEN + ' > 7 iron 165 > two putts from 30 and 2', HOLE1 + ' + 2 7 Iron 165, P2 [from=30 made=false / from=2 made=true], score 3 @3'],
+  [OPEN + ' > RELOAD > yes', HOLE1 + ' @2'],
+  [OPEN + ' > RELOAD > no', CLUBS + ', P2 [from=20 made=false / from=3] @1'],
+  [OPEN + ' > RELOAD > bogey', CLUBS + ', P2 [from=20 made=false / from=3], score 5 @2'],
+  ['driver 240 > two putts > RELOAD > yes', '1 Driver 240, P2, score 3 @2'],
+  ['driver 240 > two putts > RELOAD > 7 iron 165', '1 Driver 240, P2 + 2 7 Iron 165 @2'],
+  ['driver 240 > two putts > RELOAD > gap wedge 60', '1 Driver 240, P2, waiting Gap Wedge @1', true],
+  ['driver 300 > made a 12 footer > RELOAD > 7 iron 165', '1 Driver 300, P1 [from=12 made=true], score 2 + 2 7 Iron 165 @2'],
+]);

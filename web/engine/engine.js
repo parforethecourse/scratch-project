@@ -147,6 +147,22 @@
       if (!pending && filled && filled.version === card.version && !frame.shots.length && !frame.results.length && frame.tokens.length <= 10 && (frame.leadingDeny || frame.tokens.some(t => ['not', "wasn't", 'were'].includes(t.t))) && /\b(second|another|separate|different|new|two)\b/i.test(text)) {
         const d = D.twoAfterAll(card, filled, options(c)); if (d) return act(d, card, c, {});
       }
+      // Round day 2026-12-29: the count was read back and the page was reloaded before the answer. The question lived only in memory,
+      // so the next tee shot was stuck on the hole. It is worked out again from the saved card: yes, no and the next shot answer it
+      // as they would have before the reload.
+      const lost = !pending ? countAsked(card) : null;
+      if (lost && !frame.holes.length && !frame.question && !frame.undo) {
+        const yesOnly = bareYes && (frame.saveIt || R.EXPLICIT_YES.has(String(frame.leadingAffirm.quote.text).toLowerCase())), noOnly = frame.leadingDeny && !EV.hasFacts(frame) && !frame.unexplained.length;
+        if (yesOnly || lost.sure && frame.shots.length && !frame.leadingAffirm && !frame.leadingDeny) {
+          const { cursorAtCapture, ...rest } = c, s = await act({ kind: 'commit', reason: 'auto_score', changes: [lost.change] }, card, { ...rest, id: c.id + '#' }, {});
+          if (s.kind === 'commit' && s.card) {
+            const said = `${SP.result(lost.change.strokes, lost.change.par, lost.hole)}. Saved.`;
+            if (yesOnly) return { ...s, say: `${said}${s.card.complete ? ' That was the last hole.' : ` Now on hole ${s.card.cursor}.`}` };
+            const next = await turn({ ...rest, id: c.id + '~' }); return { ...next, say: [said, next.say].filter(Boolean).join(' ') };
+          }
+        }
+        if (noOnly) { leftOut = card.cursor; return out('read', 'cancelled', "Okay, no score yet. Tell me the shot I missed, or say undo."); }
+      }
       // The count was read back, nobody answered, and the next shot is told: play has moved on, so the count is the score. Not
       // when a shot looks left out (distances well short of the hole, only putts, a penalty): then the usual question stands.
       if (pending && pending.question.reason === 'auto_score' && pending.question.sure && frame.shots.length && !frame.leadingAffirm && !frame.leadingDeny && !frame.holes.length && card.version === pending.version) {
@@ -273,6 +289,27 @@
       // Too small a gap to stop play for, big enough to be a chip nobody mentioned.
       const gap = h.yards != null && !last.holed && rest.every(a => a.type === 'penalty' || a.type === 'swing' && a.total != null) ? h.yards - yards : 0;
       return { ...done, say: `${score}. Saved.${gap > 25 ? ` That's ${Math.round(yards)} of ${h.yards} yards, so say undo if you left out a chip.` : ''}${done.card.complete ? ' That was the last hole.' : ` Now on hole ${done.card.cursor}.`}` };
+    }
+
+    /**
+     * The count scored() would read back for the open hole, worked out from the saved card alone (round day 2026-12-29), so the question
+     * outlives a reload: { hole, change, sure }, or null when no such question would stand. What lives only in memory (a "no" to the
+     * count, a read-back nobody answered) is not here; after a reload a shot that fits the gap is asked about instead (movedOn).
+     */
+    function countAsked(card) {
+      if (!cfg.autoScore || card.complete || !card.cursor) return null;
+      const hole = card.cursor, h = card.holeData[hole]; if (R.isClosed(h) || leftOut === hole) return null;
+      const acts = H.actsOf(h); if (H.waiting(acts) || H.unresolved(acts).length || H.counted(acts).some(a => a.doubt)) return null;
+      const hit = H.counted(acts), last = hit[hit.length - 1]; if (!last || last.type !== 'putt') return null;
+      const memo = memoOf(last.src && last.src.c), told = hit.filter(a => a.type === 'putt' && memoOf(a.src && a.src.c) === memo).length;
+      const open = last.made == null && !last.stated && told >= 2; if (!inHole(last) && !open) return null;
+      const n = hit.length, par = h.par ?? null, rest = hit.filter(a => a.type !== 'putt'), swings = rest.filter(a => a.type === 'swing');
+      const yards = swings.reduce((t, a) => t + (a.unit === 'm' ? a.total * 1.094 : a.total || 0), 0);
+      const short = h.yards != null && rest.every(a => a.type === 'penalty' || a.type === 'swing' && a.total != null) && h.yards - yards > (par != null && n < par ? 25 : 50) && !last.holed;
+      const wet = rest.some(a => ['water', 'ob', 'hazard'].includes(a.lie)) && !rest.some(a => a.type === 'penalty');
+      const why = open ? 'last_putt' : !rest.length ? 'only_putts' : wet ? 'no_penalty' : par != null && n <= par - 2 ? 'low' : short ? 'short' : null;
+      if (!why) return null;
+      return { hole, sure: why === 'low' && !short || why === 'last_putt', change: { hole, par, strokes: n, current: true } };
     }
 
     /**
