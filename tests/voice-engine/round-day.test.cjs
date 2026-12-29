@@ -159,3 +159,10 @@ test('400 four-hole stretches with every question ignored and random reloads', a
   console.log(`# ${holes} holes, ${scored} scored, ${differ.length} differ from the same memos without a reload, ${known.length} saved one short after a left-out shot of 26 to 50 yards (known limit)`);
   assert.deepEqual(bad, []);
 });
+
+// Claude's check, 2026-12-29: a hole with nothing on it but a "28 footer then tapped in" recap lost its putts, and every tee shot after that went one hole too low.
+test('a footer and a tap-in are putts even when the tee shot is kept aside, so the next tee shot goes on the next hole', async () => {
+  const { show } = require('./qa009/harness.cjs'), { go } = require('./round-day/go.cjs');
+  const out = await go(['driver 180', 'two putts', 'pitching wedge 120', '28 footer then tapped in from 4 feet', 'driver 250']), card = out.at(-1).card || out.card;
+  assert.equal(show(card), '1 Driver 180, P2, waiting Pitching Wedge + 2 P2 [from=28 made=false / from=4 made=true] + 3 Driver 250 @3');
+});

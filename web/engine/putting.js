@@ -66,7 +66,7 @@
     const dist = T.filter(t => t.n != null && t.unit).length, green = on.last === 'putt' || on.last === 'green';
     // A sound-alike of "putt" counts where only the noun can stand.
     T.forEach((t, i) => { if (PUTT_SOUND.has(t.w) && (T[i - 1] && T[i - 1].n != null && T[i - 1].unit || ORD[w(i - 1)] || w(i - 1) === 'my' || i > 0 && ['next', 'last'].includes(w(i - 1)) || RESULT[w(i - 1)] && t.w !== 'part')) t.w = 'putt'; }); // "my birdie butt"
-    const putter = any(PUTT) || T.some(t => ORD[t.w]) && dist > 0 || /\bfooters?\b/i.test(text) && T.some(t => MADE.has(t.w) || MISS.has(t.w)) || dist >= 2 && any(MISS) && (any(MADE) || any(TAP));
+    const putter = any(PUTT) || T.some(t => ORD[t.w]) && dist > 0 || /\bfooters?\b/i.test(text) && (T.some(t => MADE.has(t.w) || MISS.has(t.w)) || any(TAP)) || dist >= 2 && any(MISS) && (any(MADE) || any(TAP));
     if (!putter && !green) return null;
     if (T.some(t => t.w === 'hit' || t.w === 'stopped') && !any(PUTT)) return null; // "hit it to 10 feet" is an approach
     if (!T.every((t, i) => t.n != null || t.w === ',' || PUTT.has(t.w) || MADE.has(t.w) || MISS.has(t.w) || TAP.has(t.w) || SIDE.has(t.w) || PAST.has(t.w) || SHORT.has(t.w) || LEFT.has(t.w) || HAVE.has(t.w) || FILL.has(t.w) || ORD[t.w] || RESULT[t.w] || t.w === 'to' || t.w === 'for')) return null;
