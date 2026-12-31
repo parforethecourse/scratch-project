@@ -35,7 +35,7 @@
 <body>
 <nav class="tabs"><a href="demo.html">Round</a><a href="practice.html" aria-current="page">Practice</a></nav>
 <h1>Practice</h1>
-<p><b>Version: Dec 31, practice 1</b></p>
+<p><b>Version: Dec 31, practice 2</b></p>
 <p class="note">Chips, putts and bunker shots by voice, your launch monitor file, and one summary per practice day. It never touches a
 round, uses no AI, and keeps everything on this phone (<code>scratch.practice-sets.v1</code> and <code>scratch.practice-launch.v1</code>).</p>
 
@@ -73,10 +73,11 @@ round, uses no AI, and keeps everything on this phone (<code>scratch.practice-se
 
 <section>
 <h2>Session summary</h2>
-<div class="tools"><label>Day <select id="day"></select></label> <button type="button" id="say" class="secondary">🔊 Read it out</button></div>
+<div class="tools"><label>Day <select id="day"></select></label> <button type="button" id="say" class="secondary">🔊 Read it out</button> <button type="button" id="clearday" class="secondary">Delete this day</button></div>
 <div id="summary" aria-live="polite"></div>
 </section>
 
+<div class="tools"><button type="button" id="clearlog" class="secondary">Clear log</button></div>
 <div id="log"></div>
 
 <script src="lexicon.js?v=1231a"></script>
@@ -198,7 +199,17 @@ round, uses no AI, and keeps everything on this phone (<code>scratch.practice-se
     $('summary').innerHTML = out.join('');
     return s;
   }
-  $('day').onchange = () => drawSummary($('day').value);
+  $('day').onchange = () => { calm(); drawSummary($('day').value); };
+  $('clearlog').onclick = () => { $('log').textContent = ''; status('Log cleared. Saved sets stay until you delete them or their day.'); };
+  // Two taps: the sets of the day shown, and its launch monitor file. A file with other days in it stays for those.
+  let sure = null; const calm = () => { clearTimeout(sure); sure = null; $('clearday').textContent = 'Delete this day'; };
+  $('clearday').onclick = () => {
+    const day = $('day').value; if (!day) return;
+    if (!sure) { $('clearday').textContent = `Tap again to delete ${day}`; sure = setTimeout(calm, 5000); return; }
+    calm(); for (const s of log.sets(day)) log.remove(s.id);
+    keepFiles(files().map(f => ({ ...f, days: f.days.filter(d => d !== day) })).filter(f => f.days.length));
+    $('day').value = ''; drawToday(); drawFiles(); drawDays(); status(`Deleted ${day}.`);
+  };
   $('say').onclick = () => { unlockSpeech(); if (last) speak(last.spoken); };
   $('file').onchange = async (e) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;

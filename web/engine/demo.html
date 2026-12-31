@@ -47,7 +47,7 @@
 <body>
 <nav class="tabs"><a href="demo.html" aria-current="page">Round</a><a href="practice.html">Practice</a></nav>
 <h1>Voice engine sandbox</h1>
-<p><b>Version: Dec 31, round day 2 + practice tab</b></p>
+<p><b>Version: Dec 31, clear log fix</b></p>
 <p class="note">Developer page for the new voice engine. Not linked from the app and it never touches app rounds: it uses its own on-device key
 (<code>scratch.voice-engine.v1:sandbox</code>), rounds kept on this phone, and no AI. Speak or type what a golfer would say.</p>
 <form id="f">
@@ -92,6 +92,7 @@
   <input id="tester" type="text" autocomplete="off" placeholder="Your name">
   <button type="button" id="share" class="secondary">Send my log</button>
   <button type="button" id="clearlog" class="secondary">Clear log</button>
+  <button type="button" id="clearall" class="secondary">Clear everything</button>
 </div>
 <div class="wide"><table id="card"></table></div>
 <div id="totals" style="margin:6px 0;font-weight:600"></div>
@@ -279,7 +280,18 @@
     try { await navigator.clipboard.writeText(body); status('Log downloaded and copied.'); } catch (_) { status('Log downloaded.'); }
   }
   $('share').onclick = shareLog;
-  $('clearlog').onclick = () => { session = []; localStorage.removeItem(LOG_KEY); stats(); };
+  // The log is what is kept to send and what is shown on the page: both go. Rounds are not the log, so they stay.
+  function clearLog() { session = []; lastHeard = null; localStorage.removeItem(LOG_KEY); $('log').textContent = ''; stats(); }
+  $('clearlog').onclick = () => { clearLog(); status('Log cleared. Your round is still here. Clear everything removes rounds too.'); };
+  // Two taps, like deleting a round: every round on this phone and the log go, and a new practice card opens.
+  let sureAll = null; const calmAll = () => { clearTimeout(sureAll); sureAll = null; $('clearall').textContent = 'Clear everything'; };
+  $('clearall').onclick = async () => {
+    if (memo) return status('Finish what you are saying first.', 'error');
+    if (!sureAll) { const k = book.all().length; $('clearall').textContent = `Tap again: delete ${k} round${k === 1 ? '' : 's'} and the log`; sureAll = setTimeout(calmAll, 5000); return; }
+    calmAll(); calm(); for (const r of book.all()) book.remove(r.id);
+    localStorage.removeItem(V.store.PREFIX + OWNER); // the cards themselves, sandbox only
+    clearLog(); await resume(); status('Everything is cleared. Pick your course, or tap Cancel to practice.');
+  };
   let handsFree = false;
   const status = (text, cls = '') => { $('status').textContent = text; $('status').className = cls; };
   // iPhone Safari only plays speech that was first started from a tap; a silent utterance unlocks it.
