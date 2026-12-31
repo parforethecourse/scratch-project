@@ -27,11 +27,15 @@
   #log .you { background: #eef4ff; }
   label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
   select { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; background: #fff; color: inherit; }
+  nav.tabs { display: flex; gap: 0; margin: 0 0 12px; border-bottom: 2px solid #dfe6e0; }
+  nav.tabs a { flex: 1; text-align: center; padding: 10px 12px; font-size: 16px; font-weight: 600; color: #2f6b45; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  nav.tabs a[aria-current=page] { border-bottom-color: #2f6b45; color: #1d2a22; }
 </style>
 </head>
 <body>
+<nav class="tabs"><a href="demo.html">Round</a><a href="practice.html" aria-current="page">Practice</a></nav>
 <h1>Practice</h1>
-<p><b>Version: Dec 31, practice 1</b> · <a href="demo.html">Round sandbox</a></p>
+<p><b>Version: Dec 31, practice 1</b></p>
 <p class="note">Chips, putts and bunker shots by voice, your launch monitor file, and one summary per practice day. It never touches a
 round, uses no AI, and keeps everything on this phone (<code>scratch.practice-sets.v1</code> and <code>scratch.practice-launch.v1</code>).</p>
 
