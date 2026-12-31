@@ -137,7 +137,6 @@
   function takeNoise(s, ignored) {
     return s.replace(/\b(?:for |in |about |like )?(\d+(?:\.\d+)?) (?:minutes?|mins?|hours?|hrs?|seconds?|secs?|pm|am|p m|a m|o'?clock|bucks|dollars|holes|days?|weeks?|months?|years?|times? a week|balls? on the range|range balls?|buckets?)\b/g, (m) => { ignored.push(m.trim()); return ' '; })
       .replace(/\b(\d+(?:\.\d+)?) (?:in|ft|cups?) (?:of )?(?:break|left|right|outside|of the hole break)\b/g, (m) => { ignored.push(m.trim()); return ' '; })
-      .replace(/\b(?:at|by) (\d{1,2})(?::\d\d)?\b(?! (?:ft|yd|in))/g, (m) => /\bat \d+$/.test(m) && false ? m : m)
       .replace(/\b(?:hole|number|#) ?(\d+)\b/g, (m) => { ignored.push(m.trim()); return ' '; });
   }
 
@@ -319,7 +318,7 @@
       // A number with no role is read back.
       for (const x of (r.rest || '').replace(/\u27E6[^\u27E7]*\u27E7/g, ' ').matchAll(/\b\d+(?:\.\d+)?\b/g)) unused.push(Number(x[0]));
     });
-    for (const s2 of sets) { if (!s2.unit) s2.unit = s2.distance != null && s2.kind === 'Putting' ? 'ft' : s2.unit; if (s2.approx === undefined) delete s2.approx; if (s2.distances === undefined) delete s2.distances; }
+    for (const s2 of sets) { if (!s2.unit && (s2.distance == null || s2.kind === 'Putting')) s2.unit = 'ft'; if (s2.approx === undefined) delete s2.approx; if (s2.distances === undefined) delete s2.distances; }
     return { sets, problems, ignored, unused, commands: [] };
   }
 
@@ -533,20 +532,31 @@
       return { kind: saved.length ? 'saved' : 'none', say: line, saved };
     }
 
+    /** Not known: the doubtful value of the open question is saved as not said, where the set can still stand. */
+    function drop(d) {
+      const p = d.problems.find(x => ask(x, d.sets[x.set])); if (!p) return;
+      const set = d.sets[p.set];
+      if (p.type === 'count' || p.type === 'over') { if (p.field && p.field !== 'inside' && set[p.field] != null && p.field !== 'made' && p.field !== 'missed') set[p.field] = null; else set.success = null; }
+      if (p.type === 'doubt') set[p.field === 'distance' ? 'distance' : p.field === 'radius' ? 'radius' : p.field === 'attempts' ? 'attempts' : 'success'] = null;
+      if (p.type === 'mismatch') set.success = null;
+      if (p.type === 'unit') { set.distance = null; set.unit = 'ft'; }
+      if (p.type === 'split') { set.attempts = null; set.distance = null; }
+      if (p.type === 'kind' && set._generic) { set.success = null; }
+      d.problems = d.problems.filter(x => x !== p);
+    }
     function handle(text) {
       const raw = String(text || '').trim(), s = normal(raw).trim();
       if (!s) return { kind: 'none', say: '', saved: [] };
       if (pending) {
         const p = pending.problem, set = pending.sets[p.set];
         if (isCancel(s) || no(s) && !/\d/.test(s) && !['kind', 'split'].includes(p.type)) { pending = null; return { kind: 'cancelled', say: 'Okay, nothing saved from that.', saved: [] }; }
-        if (isSkip(s)) {
-          // Not known: the doubtful value is saved as not said, where the set can still stand.
-          if (p.type === 'count' || p.type === 'over') { set.success = null; if (p.field && p.field !== 'inside') set[p.field] = null; }
-          if (p.type === 'doubt') set[p.field === 'distance' ? 'distance' : p.field === 'radius' ? 'radius' : p.field === 'attempts' ? 'attempts' : 'success'] = null;
-          if (p.type === 'mismatch') set.success = null;
-          if (p.type === 'unit') set.distance = null;
-          pending.problems = pending.problems.filter(x => x !== p);
-          return next(pending);
+        if (isSkip(s)) { drop(pending); return next(pending); }
+        // A whole new set, said instead of an answer: the open one is kept with its doubtful values left out.
+        const fresh = parse(raw, { kind: lastSet() && lastSet().kind });
+        if (fresh.sets.some(x => x.attempts != null && x.kind && (x.distance != null || x.distances || x.success != null))) {
+          const old = pending; while (old.problems.some(x => ask(x, old.sets[x.set]))) drop(old);
+          const kept = next(old), r = handle(raw);
+          return { ...r, say: (kept.saved.length ? kept.say + ' ' : '') + r.say, saved: [...kept.saved, ...r.saved] };
         }
         const answered = answer(p, set, raw, pending.sets);
         if (answered) {
@@ -558,9 +568,6 @@
           if (p.type === 'count' || p.type === 'attempts') { const st = pending.sets[p.set]; if (st.success != null && st.success > st.attempts) pending.problems.unshift({ type: 'over', set: p.set, success: st.success }); }
           return next(pending);
         }
-        // Not an answer. A new set? Save what can stand, with the doubtful value left out, then hear the new words.
-        const fresh = parse(raw, { kind: lastSet() && lastSet().kind });
-        if (fresh.sets.length) { const old = pending; old.problems = []; const kept = next(old); const r = handle(raw); return { ...r, say: (kept.saved.length ? kept.say + ' ' : '') + r.say, saved: [...kept.saved, ...r.saved] }; }
         return { kind: 'question', say: ask(p, set), saved: [], repeat: true };
       }
       if (isUndo(s)) {

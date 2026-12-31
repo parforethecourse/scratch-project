@@ -155,8 +155,12 @@ function workOn(clubs,direction){
  return out;
 }
 
-function analyze(text){
- const {shots,skipped,has}=read(text);findMisreads(shots);
+function analyze(text,{date=null}={}){
+ const all=read(text),{skipped,has}=all;
+ // A file can hold more than one day. With a date, only that day's shots count.
+ const shots=date&&all.shots.some(s=>isoDay(s.date))?all.shots.filter(s=>isoDay(s.date)===date):all.shots;
+ if(!shots.length)throw Error(`This file has no shots from ${date}.`);
+ findMisreads(shots);
  const groups=new Map();for(const s of shots){if(!groups.has(s.club.key))groups.set(s.club.key,[]);groups.get(s.club.key).push(s);}
  const clubs=[...groups.values()].map(analyzeClub).sort((a,b)=>a.ref.order-b.ref.order||a.name.localeCompare(b.name));
  const good=shots.filter(s=>s.kind!=='misread'),ready=clubs.filter(c=>c.enough&&!c.scattered),top=(k)=>good.filter(s=>s[k]!=null).reduce((a,b)=>!a||b[k]>a[k]?b:a,null);
@@ -251,7 +255,7 @@ function highsLows(launch){
 // One practice session: launch monitor shots, chip/putt/bunker sets, or both. A session is one day.
 // With a file and no date, the file's days are used. Good, bad and what to improve come out of the same rules.
 function session({csv=null,sets=[],date=null}={}){
- const launch=csv==null?null:analyze(csv),usable=(Array.isArray(sets)?sets:[]).filter(validSet);
+ const launch=csv==null?null:analyze(csv,{date}),usable=(Array.isArray(sets)?sets:[]).filter(validSet);
  const days=date?[date]:launch?launch.dates.map(isoDay).filter(Boolean):[usable.map(d=>d.date).sort().pop()].filter(Boolean);
  const groups=groupSets(usable.filter(d=>days.includes(d.date)));
  if(!launch&&!groups.length)throw Error('There is nothing recorded for that practice yet.');
@@ -271,6 +275,7 @@ function spoken({good,workOn,launch,groups}){
  return parts.join(' ');
 }
 function isoDay(v){let m=String(v).match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return [m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('-');m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?[m[3],m[1].padStart(2,'0'),m[2].padStart(2,'0')].join('-'):null;}
-const api={session,analyze,read,club,number,validSet,groupSets,highsLows,tourMake,RULES,REF};
+const fileDays=text=>[...new Set(read(text).shots.map(s=>isoDay(s.date)).filter(Boolean))].sort();
+const api={session,analyze,read,club,number,validSet,groupSets,highsLows,tourMake,fileDays,isoDay,RULES,REF};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LaunchInsights=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

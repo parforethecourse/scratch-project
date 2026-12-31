@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 760px; color: #1d2a22; background: #f6f8f5; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 12px 0 4px; }
+  p.note { margin: 0 0 12px; color: #55645a; font-size: 14px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  input[type=text] { flex: 1 1 100%; padding: 10px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; }
+  button { padding: 10px 14px; font-size: 16px; border-radius: 8px; border: 1px solid #2f6b45; background: #2f6b45; color: #fff; }
+  button.secondary { background: #fff; color: #2f6b45; } button.small { padding: 4px 8px; font-size: 13px; }
+  section { background: #fff; border: 1px solid #dfe6e0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  #status { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #dfe6e0; font-weight: 600; }
+  #status.listening { background: #e7f6ea; border-color: #2f6b45; } #status.speaking { background: #eef4ff; }
+  #status.error { background: #fdecea; border-color: #b3261e; color: #8a1c15; } #status.ask { background: #fff6d6; border-color: #c9a227; }
+  #yesno { display: flex; gap: 8px; margin: 10px 0; } #yesno[hidden] { display: none; } #yesno button { flex: 1; padding: 14px; font-size: 18px; }
+  ul { margin: 4px 0; padding-left: 20px; } li { margin: 2px 0; }
+  .sets li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0; }
+  td, th { border: 1px solid #dfe6e0; padding: 4px 6px; text-align: center; } td:first-child, th:first-child { text-align: left; }
+  .good { color: #2f6b45; } .work { color: #8a4b00; } .muted { color: #55645a; font-size: 14px; }
+  .item { margin: 8px 0; } .item b { display: block; } .item .try { margin-top: 2px; } .item .unless { color: #55645a; font-size: 13px; }
+  #log > div { padding: 6px 10px; border-radius: 8px; margin: 6px 0; background: #fff; border: 1px solid #dfe6e0; font-size: 14px; }
+  #log .you { background: #eef4ff; }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  select { padding: 8px; font-size: 16px; border: 1px solid #b9c6bc; border-radius: 8px; background: #fff; color: inherit; }
+</style>
+</head>
+<body>
+<h1>Practice</h1>
+<p><b>Version: Dec 31, practice 1</b> · <a href="demo.html">Round sandbox</a></p>
+<p class="note">Chips, putts and bunker shots by voice, your launch monitor file, and one summary per practice day. It never touches a
+round, uses no AI, and keeps everything on this phone (<code>scratch.practice-sets.v1</code> and <code>scratch.practice-launch.v1</code>).</p>
+
+<section>
+<h2>Log a set</h2>
+<form id="f">
+  <input id="t" type="text" autocomplete="off" placeholder="hit 20 putts from 5 feet, made 18">
+  <button>Say</button>
+  <button type="button" id="mic" class="secondary">🎤 Speak</button>
+  <button type="button" id="undo" class="secondary">Undo</button>
+  <label class="inline"><input type="checkbox" id="readback" checked> Read back what I save</label>
+</form>
+<div id="yesno" hidden><button type="button" id="yes">Yes</button> <button type="button" id="no" class="secondary">No</button></div>
+<div id="status" role="status" aria-live="polite">Tap Speak and say a set, like "chipped 10 from 20 feet with my sand wedge, 5 inside 5 feet". Tap Done when you finish.</div>
+<details><summary>What you can say</summary>
+<ul>
+  <li>"Hit 20 putts from 5 feet, made 18." "Missed 2 of 20 from 4 feet."</li>
+  <li>"20 lag putts from 35 feet, 17 inside 3 feet." A distance to finish inside makes it lag putting.</li>
+  <li>"Chipped 15 from 12 yards with my gap wedge, high and soft, 9 within 4 feet, holed 1."</li>
+  <li>"12 bunker shots, 10 out, 4 within 6 feet."</li>
+  <li>"10 each from 3, 6 and 9 feet, made 10, 8 and 5." "3 sets of 10 putts from 5 feet, made 8, 9 and 9."</li>
+  <li>After a set: "made 18" fills in a missing result, "actually 17" changes it, "undo" removes it.</li>
+  <li>"Summary" or "that's it for today" reads out the session.</li>
+</ul></details>
+<h3>Today</h3>
+<ul id="today" class="sets"></ul>
+</section>
+
+<section>
+<h2>Launch monitor file</h2>
+<p class="muted">The CSV export from your SC4 Pro. The average row at the top is skipped.</p>
+<input id="file" type="file" accept=".csv,.tsv,text/csv">
+<ul id="files"></ul>
+</section>
+
+<section>
+<h2>Session summary</h2>
+<div class="tools"><label>Day <select id="day"></select></label> <button type="button" id="say" class="secondary">🔊 Read it out</button></div>
+<div id="summary" aria-live="polite"></div>
+</section>
+
+<div id="log"></div>
+
+<script src="lexicon.js?v=1231a"></script>
+<script src="listen.js?v=1231a"></script>
+<script src="practice.js?v=1231a"></script>
+<script src="launch-insights.js?v=1231a"></script>
+<script>
+(function () {
+  'use strict';
+  const V = window.ScratchVoice, LI = window.LaunchInsights, $ = (id) => document.getElementById(id);
+  const FILES = 'scratch.practice-launch.v1';
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const log = V.practice.createLog({ storage: localStorage, today });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const r0 = (x) => x == null ? '–' : String(Math.round(x)), r1 = (x) => x == null ? '–' : String(Math.round(x * 10) / 10);
+
+  // ---------- launch monitor files, kept on this phone ----------
+  function files() { try { const x = JSON.parse(localStorage.getItem(FILES)); if (x && x.version === 1 && Array.isArray(x.files)) return x.files; } catch (_) {} return []; }
+  function keepFiles(list) { localStorage.setItem(FILES, JSON.stringify({ version: 1, files: list })); }
+  function addFile(name, text) {
+    LI.read(text); // throws with a plain reason when the file can't be read
+    const days = LI.fileDays(text), list = files().filter(f => f.text !== text);
+    list.push({ name: String(name || 'launch monitor file'), days: days.length ? days : [today()], text, at: new Date().toISOString() });
+    keepFiles(list); return days.length ? days : [today()];
+  }
+  const fileFor = (day) => files().filter(f => f.days.includes(day)).pop() || null;
+
+  // ---------- talking ----------
+  function status(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
+  function note(cls, text) { const d = document.createElement('div'); d.className = cls; d.textContent = text; $('log').prepend(d); }
+  let unlocked = false;
+  function unlockSpeech() { if (unlocked || !('speechSynthesis' in window)) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (_) {} }
+  function speak(text) {
+    return new Promise((res) => {
+      if (!text || !('speechSynthesis' in window)) return res(false);
+      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 1.05; u.onend = () => res(true); u.onerror = () => res(false); speechSynthesis.speak(u); } catch (_) { res(false); }
+    });
+  }
+  async function reply(o, heard) {
+    if (heard) note('you', heard);
+    if (o.kind === 'summary') { const d = today(); drawDays(d); const s = drawSummary(d); if (s) { status('Summary for today.'); await speak(s.spoken); } else status('Nothing logged today yet.'); return o; }
+    if (o.say) note('', o.say);
+    $('yesno').hidden = !(o.kind === 'question' && /^(I heard|Was that \d+ \w+ from)/.test(o.say));
+    if (o.kind === 'question') { status(o.say, 'ask'); await speak(o.say); if (handsOn) listen(true); }
+    else { status(o.say || 'Ready.'); if ($('readback').checked || o.kind === 'none') await speak(o.say); }
+    drawToday(); drawDays(); return o;
+  }
+  function send(text) { const t = String(text || '').trim(); if (!t) return null; return reply(log.handle(t), t); }
+
+  // ---------- microphone ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let memo = null, handsOn = false;
+  if (!SR) { $('mic').disabled = true; status('This browser has no speech recognition. Type instead, or use Chrome.', 'error'); }
+  function listen(answering) {
+    if (!SR || memo || !V.listen) return;
+    handsOn = false;
+    memo = { finish() {} };
+    const tapToEnd = !answering && !log.pending;
+    $('mic').textContent = tapToEnd ? '⏹ Done' : '⏹ Stop';
+    status(tapToEnd ? 'Listening… take your time, tap Done when finished.' : 'Listening for your answer…', 'listening');
+    const over = () => { memo = null; $('mic').textContent = '🎤 Speak'; };
+    memo = V.listen.capture({
+      create: () => { const r = new SR(); r.lang = 'en-US'; return r; },
+      silenceMs: tapToEnd ? null : 1500, maxMs: 120000,
+      onPartial: (t) => status('Listening… ' + t, 'listening'),
+      onText: (text) => { over(); handsOn = true; send(text).then(() => { handsOn = false; }); }, // a spoken question is answered by voice
+      onEnd: () => { over(); status(log.pending ? log.pending.ask : 'Ready.', log.pending ? 'ask' : ''); },
+      onError: (code) => { over(); status(`Microphone error: ${code}. Tap Speak to try again.`, 'error'); }
+    });
+  }
+  $('mic').onclick = () => { unlockSpeech(); if (memo) memo.finish(); else { if ('speechSynthesis' in window) speechSynthesis.cancel(); listen(!!log.pending); } };
+  $('f').onsubmit = (e) => { e.preventDefault(); unlockSpeech(); const t = $('t').value; $('t').value = ''; send(t); };
+  $('undo').onclick = () => send('undo');
+  $('yes').onclick = () => send('yes'); $('no').onclick = () => send('no');
+
+  // ---------- drawing ----------
+  function drawToday() {
+    const list = log.sets(today());
+    $('today').innerHTML = list.length ? list.map(s => `<li><span>${esc(V.practice.describe(s))}</span><button type="button" class="secondary small" data-id="${esc(s.id)}">Delete</button></li>`).join('') : '<li class="muted">Nothing yet.</li>';
+    for (const b of $('today').querySelectorAll ? $('today').querySelectorAll('button[data-id]') : []) b.onclick = () => { if (confirm('Delete this set?')) { log.remove(b.dataset.id); drawToday(); drawDays(); } };
+  }
+  function drawFiles() {
+    const list = files();
+    $('files').innerHTML = list.map((f, i) => `<li>${esc(f.name)} · ${esc(f.days.join(', '))} <button type="button" class="secondary small" data-file="${i}">Remove</button></li>`).join('');
+    for (const b of $('files').querySelectorAll ? $('files').querySelectorAll('button[data-file]') : []) b.onclick = () => { if (confirm('Remove this file from the phone?')) { const l = files(); l.splice(Number(b.dataset.file), 1); keepFiles(l); drawFiles(); drawDays(); } };
+  }
+  function drawDays(pick) {
+    const days = [...new Set([...log.dates(), ...files().flatMap(f => f.days)])].sort().reverse(), cur = pick || $('day').value || days[0] || '';
+    $('day').innerHTML = days.length ? days.map(d => `<option value="${esc(d)}"${d === cur ? ' selected' : ''}>${esc(d)}</option>`).join('') : '<option value="">No practice yet</option>';
+    $('day').value = days.includes(cur) ? cur : days[0] || '';
+    drawSummary($('day').value);
+  }
+  const items = (list, cls) => list.map(x => `<div class="item"><b class="${cls}">${esc(x.title)}</b><ul>${x.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${x.tryThis ? `<div class="try"><b>Try this:</b> ${esc(x.tryThis)}</div>` : ''}${x.unless ? `<div class="unless">${esc(x.unless)}</div>` : ''}</div>`).join('');
+  let last = null;
+  function drawSummary(day) {
+    last = null;
+    if (!day) { $('summary').innerHTML = '<p class="muted">Log a set or add a file to see a summary.</p>'; return null; }
+    const f = fileFor(day);
+    let s;
+    try { s = LI.session({ csv: f ? f.text : null, sets: log.sets(day), date: day }); }
+    catch (e) { $('summary').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return null; }
+    last = s;
+    const L = s.launch, out = [];
+    const shots = L ? `${L.count} launch monitor shots` : '', reps = s.sets.reduce((a, g) => a + g.attempts, 0);
+    out.push(`<p><b>${esc(day)}</b>: ${esc([shots, reps ? reps + ' chips, putts and bunker shots' : ''].filter(Boolean).join(' and '))}.</p>`);
+    out.push('<h3>Went well</h3>' + (s.good.length ? items(s.good, 'good') : '<p class="muted">Nothing stood out as good enough to call yet.</p>'));
+    out.push('<h3>To work on</h3>' + (s.workOn.length ? items(s.workOn, 'work') : '<p class="muted">Nothing needs work from this session.</p>'));
+    if (s.highs.length || s.lows.length) out.push(`<h3>Highs and lows</h3><ul>${s.highs.map(x => `<li class="good">${esc(x)}</li>`).join('')}${s.lows.map(x => `<li class="work">${esc(x)}</li>`).join('')}</ul>`);
+    if (L) {
+      out.push('<h3>Your clubs</h3><div class="wide"><table><tr><th>Club</th><th>Shots</th><th>Counted</th><th>Typical carry</th><th>Typical total</th><th>Best</th><th>Worst</th><th>Launch</th><th>Smash</th></tr>' +
+        L.clubs.map(c => `<tr><td>${esc(c.name)}</td><td>${c.shots.length}</td><td>${c.counted.length}</td><td>${c.scattered ? 'too scattered' : r0(c.carry)}</td><td>${c.scattered ? '–' : r0(c.total)}</td><td>${c.best ? r0(c.best.carry) : '–'}</td><td>${c.worst ? r0(c.worst.carry) : '–'}</td><td>${r1(c.launch)}</td><td>${c.smash == null ? '–' : (Math.round(c.smash * 100) / 100).toFixed(2)}</td></tr>`).join('') +
+        '</table></div><p class="muted">Typical = the middle shot (median) of the shots counted. Mishits and likely misreads are left out of it.</p>');
+      if (L.misreads.length) out.push(`<h3>Likely misreads</h3><ul>${L.misreads.map(x => `<li>Shot ${esc(x.no)}, ${esc(x.club.name.toLowerCase())}: ${esc(x.why)}</li>`).join('')}</ul>`);
+      if (L.setAside.length) out.push(`<h3>Left out as mishits</h3><ul>${L.setAside.map(x => `<li>Shot ${esc(x.no)}, ${esc(x.club.name.toLowerCase())}: ${esc(x.why)}</li>`).join('')}</ul>`);
+      if (L.notes.length) out.push(`<h3>About the monitor</h3><ul>${L.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+    }
+    if (s.sets.length) out.push('<h3>Chips, putts and bunker shots</h3><div class="wide"><table><tr><th>Set</th><th>Result</th><th></th></tr>' +
+      s.sets.map(g => `<tr><td>${esc(g.label)}</td><td>${esc(g.result)}${g.mark ? `<br><span class="muted">${esc(g.mark)}</span>` : ''}${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</td><td class="${g.verdict || ''}">${g.verdict === 'good' ? 'Good' : g.verdict === 'work' ? 'Work on' : ''}</td></tr>`).join('') + '</table></div>');
+    $('summary').innerHTML = out.join('');
+    return s;
+  }
+  $('day').onchange = () => drawSummary($('day').value);
+  $('say').onclick = () => { unlockSpeech(); if (last) speak(last.spoken); };
+  $('file').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try { if (f.size > 2e6) throw Error('Use a CSV file below 2 MB.'); const days = addFile(f.name, (await f.text()).replace(/^\uFEFF/, '')); drawFiles(); drawDays(days[days.length - 1]); status(`Read ${f.name}.`); }
+    catch (err) { status(err.message, 'error'); }
+    e.target.value = '';
+  };
+
+  drawToday(); drawFiles(); drawDays();
+  window.__practice = { send, addFile: (name, text) => { const d = addFile(name, text); drawFiles(); drawDays(d[d.length - 1]); return d; }, summary: (day) => drawSummary(day), log };
+})();
+</script>
+</body>
+</html>
